@@ -1455,6 +1455,29 @@ function requireString() {
       return str.length;
     }
     StringUtils2.length = length;
+    function utf8ByteLength(str) {
+      let bytes = 0;
+      for (let i = 0; i < str.length; i++) {
+        const unit = str.charCodeAt(i);
+        if (unit < 128) {
+          bytes += 1;
+        } else if (unit < 2048) {
+          bytes += 2;
+        } else if (unit >= 55296 && unit <= 56319 && i + 1 < str.length) {
+          const next = str.charCodeAt(i + 1);
+          if (next >= 56320 && next <= 57343) {
+            bytes += 4;
+            i++;
+          } else {
+            bytes += 3;
+          }
+        } else {
+          bytes += 3;
+        }
+      }
+      return bytes;
+    }
+    StringUtils2.utf8ByteLength = utf8ByteLength;
     function charCodeAt(str, index) {
       return str.charCodeAt(index);
     }
@@ -1613,6 +1636,106 @@ function requireUniqueset() {
   return uniqueset;
 }
 var functionDefs = {};
+var tileIds = {};
+var assert = {};
+var hasRequiredAssert;
+function requireAssert() {
+  if (hasRequiredAssert) return assert;
+  hasRequiredAssert = 1;
+  Object.defineProperty(assert, "__esModule", { value: true });
+  assert.assertUnreachable = assertUnreachable;
+  const error_1 = /* @__PURE__ */ requireError();
+  function assertUnreachable(value2) {
+    throw new error_1.Error(`Unhandled case: ${value2}`);
+  }
+  return assert;
+}
+var hasRequiredTileIds;
+function requireTileIds() {
+  if (hasRequiredTileIds) return tileIds;
+  hasRequiredTileIds = 1;
+  Object.defineProperty(tileIds, "__esModule", { value: true });
+  tileIds.CoreParameterId = void 0;
+  tileIds.mkTileId = mkTileId;
+  tileIds.parseTileId = parseTileId;
+  tileIds.mkSensorTileId = mkSensorTileId;
+  tileIds.mkUserActionKey = mkUserActionKey;
+  tileIds.mkPrivateArgId = mkPrivateArgId;
+  tileIds.mkScopedOutputName = mkScopedOutputName;
+  tileIds.mkAnonParameterId = mkAnonParameterId;
+  tileIds.mkActuatorTileId = mkActuatorTileId;
+  tileIds.mkActionTileId = mkActionTileId;
+  tileIds.mkParameterTileId = mkParameterTileId;
+  tileIds.mkModifierTileId = mkModifierTileId;
+  tileIds.mkOutputTileId = mkOutputTileId;
+  tileIds.mkOutputVarKey = mkOutputVarKey;
+  const assert_1 = /* @__PURE__ */ requireAssert();
+  const string_1 = /* @__PURE__ */ requireString();
+  function mkTileId(area, id3) {
+    return `tile.${area}->${id3}`;
+  }
+  function parseTileId(tileId) {
+    const kPrefix = "tile.";
+    const kSep = "->";
+    if (!string_1.StringUtils.startsWith(tileId, kPrefix))
+      return void 0;
+    const rest = string_1.StringUtils.substring(tileId, string_1.StringUtils.length(kPrefix));
+    const sepIdx = string_1.StringUtils.indexOf(rest, kSep);
+    if (sepIdx <= 0)
+      return void 0;
+    return {
+      area: string_1.StringUtils.substring(rest, 0, sepIdx),
+      id: string_1.StringUtils.substring(rest, sepIdx + string_1.StringUtils.length(kSep))
+    };
+  }
+  function mkSensorTileId(sensorId) {
+    return mkTileId("sensor", sensorId);
+  }
+  function mkUserActionKey(namespace, kind, actionId) {
+    return `${namespace}:user.${kind}.${actionId}`;
+  }
+  function mkPrivateArgId(namespace, actionId, argName) {
+    return `${namespace}:user.${actionId}.${argName}`;
+  }
+  function mkScopedOutputName(namespace, outputName) {
+    return `${namespace}:${outputName}`;
+  }
+  function mkAnonParameterId(typeName) {
+    return `anon.${typeName}`;
+  }
+  function mkActuatorTileId(actuatorId) {
+    return mkTileId("actuator", actuatorId);
+  }
+  function mkActionTileId(kind, actionId) {
+    switch (kind) {
+      case "sensor":
+        return mkSensorTileId(actionId);
+      case "actuator":
+        return mkActuatorTileId(actionId);
+      default:
+        return (0, assert_1.assertUnreachable)(kind);
+    }
+  }
+  function mkParameterTileId(parameterId) {
+    return mkTileId("parameter", parameterId);
+  }
+  function mkModifierTileId(modifierId) {
+    return mkTileId("modifier", modifierId);
+  }
+  function mkOutputTileId(typeId, name) {
+    return mkTileId("out", `${typeId}.${name}`);
+  }
+  function mkOutputVarKey(typeId, name) {
+    return `__out.${typeId}.${name}`;
+  }
+  var CoreParameterId;
+  (function(CoreParameterId2) {
+    CoreParameterId2["AnonymousBoolean"] = "anon.boolean";
+    CoreParameterId2["AnonymousNumber"] = "anon.number";
+    CoreParameterId2["AnonymousString"] = "anon.string";
+  })(CoreParameterId || (tileIds.CoreParameterId = CoreParameterId = {}));
+  return tileIds;
+}
 var value = {};
 var typeDefs = {};
 var hasRequiredTypeDefs;
@@ -2042,21 +2165,37 @@ function requireFunctionDefs() {
   if (hasRequiredFunctionDefs) return functionDefs;
   hasRequiredFunctionDefs = 1;
   Object.defineProperty(functionDefs, "__esModule", { value: true });
+  functionDefs.isDeclaredArgSlot = isDeclaredArgSlot;
   functionDefs.mkCallDef = mkCallDef;
   functionDefs.getSlotId = getSlotId;
+  functionDefs.getPresenceSlotId = getPresenceSlotId;
+  functionDefs.findPresenceSlotId = findPresenceSlotId;
   functionDefs.callSpecToArgSlots = callSpecToArgSlots;
   functionDefs.mkActionDescriptor = mkActionDescriptor;
   const error_1 = /* @__PURE__ */ requireError();
   const list_1 = /* @__PURE__ */ requireList();
   const types_1 = /* @__PURE__ */ requireTypes$1();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
   const value_1 = /* @__PURE__ */ requireValue();
-  function validateArgSpec(argSpec) {
+  function validateArgSpec(argSpec, repeated) {
+    var _a;
     const where = argSpec.name ?? argSpec.tileId;
     if (argSpec.default !== void 0 && argSpec.derived !== void 0) {
       throw new error_1.Error(`Arg ${where} declares both a default and derived; an empty slot means one or the other`);
     }
     if (argSpec.required === true && (argSpec.default !== void 0 || argSpec.derived !== void 0)) {
       throw new error_1.Error(`Arg ${where} is required and declares what an empty slot means; a required slot is never empty`);
+    }
+    if (argSpec.optionalValue === true) {
+      if (argSpec.anonymous === true) {
+        throw new error_1.Error(`Arg ${argSpec.tileId} declares optionalValue on an anonymous slot; an anonymous slot has no word`);
+      }
+      if (((_a = (0, tile_ids_1.parseTileId)(argSpec.tileId)) == null ? void 0 : _a.area) === "modifier") {
+        throw new error_1.Error(`Arg ${argSpec.tileId} declares optionalValue on a modifier; a modifier has no value`);
+      }
+      if (repeated === true) {
+        throw new error_1.Error(`Arg ${argSpec.tileId} declares optionalValue inside a repeat; a repeated parameter gathers its values into one list`);
+      }
     }
     const range = argSpec.range;
     if (range === void 0)
@@ -2105,6 +2244,9 @@ function requireFunctionDefs() {
     };
     visit(callSpec2);
   }
+  function isDeclaredArgSlot(slot) {
+    return slot.kind === "declared";
+  }
   function mkCallDef(callSpec2) {
     validateSpecNames(callSpec2);
     const argSlots = callSpecToArgSlots(callSpec2);
@@ -2114,24 +2256,46 @@ function requireFunctionDefs() {
     };
   }
   function getSlotId(callDef2, tileIdOrSpec) {
-    const tileId = types_1.TypeUtils.isString(tileIdOrSpec) ? tileIdOrSpec : tileIdOrSpec.tileId;
-    const idx = callDef2.argSlots.findIndex((s) => s.argSpec.tileId === tileId);
+    const tileId = argTileId(tileIdOrSpec);
+    const idx = callDef2.argSlots.findIndex((s) => isDeclaredArgSlot(s) && s.argSpec.tileId === tileId);
     if (idx === -1) {
       throw new error_1.Error(`No arg slot found for tileId: ${tileId}`);
     }
     return idx;
   }
+  function getPresenceSlotId(callDef2, tileIdOrSpec) {
+    const idx = findPresenceSlotId(callDef2.argSlots, getSlotId(callDef2, tileIdOrSpec));
+    if (idx === void 0) {
+      throw new error_1.Error(`No presence slot found for tileId: ${argTileId(tileIdOrSpec)}; its parameter does not declare optionalValue`);
+    }
+    return idx;
+  }
+  function findPresenceSlotId(argSlots, valueSlotId) {
+    const idx = argSlots.findIndex((s) => !isDeclaredArgSlot(s) && s.presenceOf === valueSlotId);
+    return idx === -1 ? void 0 : idx;
+  }
+  function argTileId(tileIdOrSpec) {
+    return types_1.TypeUtils.isString(tileIdOrSpec) ? tileIdOrSpec : tileIdOrSpec.tileId;
+  }
   let nextChoiceGroupId = 0;
   function callSpecToArgSlots(callSpec2) {
     const argList = list_1.List.empty();
     callSpecToArgSlotsImpl(callSpec2, argList, void 0, void 0);
+    const declaredCount = argList.size();
+    for (let i = 0; i < declaredCount; i++) {
+      const slot = argList.get(i);
+      if (isDeclaredArgSlot(slot) && slot.argSpec.optionalValue === true) {
+        argList.push({ kind: "presence", slotId: argList.size(), presenceOf: slot.slotId });
+      }
+    }
     return argList.asReadonly();
   }
   function callSpecToArgSlotsImpl(callSpec2, argList, choiceGroup, repeated) {
     switch (callSpec2.type) {
       case "arg":
-        validateArgSpec(callSpec2);
+        validateArgSpec(callSpec2, repeated);
         argList.push({
+          kind: "declared",
           slotId: argList.size(),
           argSpec: callSpec2,
           choiceGroup,
@@ -5374,7 +5538,8 @@ function requireVm() {
       }
       return { t: type_defs_1.NativeType.Struct, typeId: v.typeId, v: newFields, native: nativeHandle };
     }
-    function isTruthy(v) {
+    function isTruthy(v, types2, ctx) {
+      var _a;
       switch (v.t) {
         case type_defs_1.NativeType.Unknown:
         case type_defs_1.NativeType.Void:
@@ -5383,7 +5548,7 @@ function requireVm() {
         case type_defs_1.NativeType.Boolean:
           return v.v;
         case type_defs_1.NativeType.Number:
-          return v.v !== 0;
+          return v.v !== 0 && !math_1.MathOps.isNaN(v.v);
         case type_defs_1.NativeType.String:
           return string_1.StringUtils.length(v.v) > 0;
         case type_defs_1.NativeType.Enum:
@@ -5392,8 +5557,10 @@ function requireVm() {
           return v.v.size() > 0;
         case type_defs_1.NativeType.Map:
           return v.v.size() > 0;
-        case type_defs_1.NativeType.Struct:
-          return true;
+        case type_defs_1.NativeType.Struct: {
+          const exists = (_a = types2.get(v.typeId)) == null ? void 0 : _a.exists;
+          return exists === void 0 || exists(v, ctx);
+        }
         case type_defs_1.NativeType.Function:
           return true;
         case type_defs_1.NativeType.Buffer:
@@ -5997,13 +6164,13 @@ function requireVm() {
       execJmpIfFalse(fiber, ins, frame) {
         const rel = (ins.a ?? 0) | 0;
         const v = this.pop(fiber);
-        frame.pc = isTruthy(v) ? frame.pc + 1 : frame.pc + rel;
+        frame.pc = isTruthy(v, this.runtime.types, fiber.executionContext) ? frame.pc + 1 : frame.pc + rel;
         return void 0;
       }
       execJmpIfTrue(fiber, ins, frame) {
         const rel = (ins.a ?? 0) | 0;
         const v = this.pop(fiber);
-        frame.pc = isTruthy(v) ? frame.pc + rel : frame.pc + 1;
+        frame.pc = isTruthy(v, this.runtime.types, fiber.executionContext) ? frame.pc + rel : frame.pc + 1;
         return void 0;
       }
       execCall(fiber, ins, frame) {
@@ -6428,7 +6595,7 @@ function requireVm() {
         const brain2 = fiber.executionContext.services.brain;
         const ruleFuncId = this.resolveFrameRuleFuncId(fiber.executionContext, frame);
         brain2.ruleVars.setByName(ruleFuncId, "__whenResult", whenResult);
-        const fired = presenceGated ? whenResult.t !== type_defs_1.NativeType.Nil : isTruthy(whenResult);
+        const fired = presenceGated ? whenResult.t !== type_defs_1.NativeType.Nil : isTruthy(whenResult, this.runtime.types, fiber.executionContext);
         brain2.ruleFiring.set(ruleFuncId, chained ? this.chainedFiringState(brain2, ruleFuncId, fired) : fired ? rule_services_1.RuleFiringState.DID_FIRE : rule_services_1.RuleFiringState.DID_NOT_FIRE);
         (_b = (_a = this.events) == null ? void 0 : _a.onRuleWhenGate) == null ? void 0 : _b.call(_a, { ruleFuncId, result: whenResult, fired });
         frame.pc += fired ? 1 : ins.a ?? 0;
@@ -7632,6 +7799,7 @@ function requireBrainRuntime() {
   const program_1 = /* @__PURE__ */ requireProgram();
   const rule_services_1 = /* @__PURE__ */ requireRuleServices();
   const runtime_services_1 = /* @__PURE__ */ requireRuntimeServices();
+  const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
   const value_1 = /* @__PURE__ */ requireValue();
   const vm_1 = /* @__PURE__ */ requireVm();
   const vm_types_1 = /* @__PURE__ */ requireVmTypes();
@@ -7667,8 +7835,9 @@ function requireBrainRuntime() {
       __publicField(this, "variables", list_1.List.empty());
       /**
        * Starting value of each slot in {@link variables}, or `undefined` for a slot
-       * whose type declares none. Slots are seeded with these at program load and
-       * returned to them by {@link clearVariable} / {@link clearVariables}.
+       * whose type declares none: the program's pooled constant itself, never
+       * stored in a slot. Slots are seeded with a fresh copy of it at program load
+       * and returned to a fresh copy by {@link clearVariable} / {@link clearVariables}.
        */
       __publicField(this, "variableZeros", list_1.List.empty());
       /**
@@ -7893,8 +8062,8 @@ function requireBrainRuntime() {
       this.varSlotByName.set(varId, newSlot);
     }
     /**
-     * Clear a variable by its name. Resets the underlying slot to its type's
-     * starting value, or to holding no value when the type declares none; the
+     * Clear a variable by its name. Resets the underlying slot to a fresh copy
+     * of its type's starting value, or to holding no value when the type declares none; the
      * slot itself is retained so subsequent bytecode operands remain valid (a
      * slot holding no value reads as `NIL_VALUE`).
      *
@@ -7909,8 +8078,8 @@ function requireBrainRuntime() {
       }
     }
     /**
-     * Reset every slot to its type's starting value, or to holding no value when
-     * the type declares none, while preserving the program-derived slot layout
+     * Reset every slot to a fresh copy of its type's starting value, or to
+     * holding no value when the type declares none, while preserving the program-derived slot layout
      * (slot ids and `varSlotByName` mappings remain stable).
      */
     clearVariables() {
@@ -7918,11 +8087,11 @@ function requireBrainRuntime() {
         this.variables.set(i, this.zeroForSlot(i));
       }
     }
-    /** Starting value of `slotId`, or `undefined` when its type declares none. */
+    /** A fresh copy of the starting value of `slotId`, or `undefined` when its type declares none. */
     zeroForSlot(slotId) {
       if (slotId < 0 || slotId >= this.variableZeros.size())
         return void 0;
-      return this.variableZeros.get(slotId);
+      return freshSeed(this.variableZeros.get(slotId));
     }
     /**
      * Read a variable by its compiler-assigned slot id. Returns the slot's
@@ -8092,6 +8261,7 @@ function requireBrainRuntime() {
      * Wire variable storage to `program`'s `variableNames` pool.
      * Allocates one slot per pool entry, builds a fresh name->slot map,
      * resolves each slot's starting value from `program.variableInitValues`,
+     * seeds each slot new to the program with a fresh copy of it,
      * and copies any previously-set values forward by name -- preserving values
      * for variables that exist in both the previous and the new program.
      * Variables present only in the previous program are dropped; variables
@@ -8116,7 +8286,7 @@ function requireBrainRuntime() {
         if (oldSlot !== void 0 && oldSlot < previousValues.size()) {
           newValues.push(previousValues.get(oldSlot));
         } else {
-          newValues.push(zero);
+          newValues.push(freshSeed(zero));
         }
       }
       this.variables = newValues;
@@ -8446,6 +8616,18 @@ function requireBrainRuntime() {
     }
   }
   brainRuntime.BrainRuntime = BrainRuntime;
+  function freshSeed(zero) {
+    if (zero === void 0 || !(0, value_1.isStructValue)(zero))
+      return zero;
+    const fields = list_1.List.empty();
+    const source = zero.v;
+    if (source) {
+      for (let i = 0; i < source.size(); i++) {
+        fields.push(freshSeed(source.get(i)));
+      }
+    }
+    return { t: type_defs_1.NativeType.Struct, typeId: zero.typeId, v: fields };
+  }
   return brainRuntime;
 }
 var bufferBuiltins = {};
@@ -8505,106 +8687,6 @@ function requireBufferBuiltins() {
   return bufferBuiltins;
 }
 var callSpec = {};
-var tileIds = {};
-var assert = {};
-var hasRequiredAssert;
-function requireAssert() {
-  if (hasRequiredAssert) return assert;
-  hasRequiredAssert = 1;
-  Object.defineProperty(assert, "__esModule", { value: true });
-  assert.assertUnreachable = assertUnreachable;
-  const error_1 = /* @__PURE__ */ requireError();
-  function assertUnreachable(value2) {
-    throw new error_1.Error(`Unhandled case: ${value2}`);
-  }
-  return assert;
-}
-var hasRequiredTileIds;
-function requireTileIds() {
-  if (hasRequiredTileIds) return tileIds;
-  hasRequiredTileIds = 1;
-  Object.defineProperty(tileIds, "__esModule", { value: true });
-  tileIds.CoreParameterId = void 0;
-  tileIds.mkTileId = mkTileId;
-  tileIds.parseTileId = parseTileId;
-  tileIds.mkSensorTileId = mkSensorTileId;
-  tileIds.mkUserActionKey = mkUserActionKey;
-  tileIds.mkPrivateArgId = mkPrivateArgId;
-  tileIds.mkScopedOutputName = mkScopedOutputName;
-  tileIds.mkAnonParameterId = mkAnonParameterId;
-  tileIds.mkActuatorTileId = mkActuatorTileId;
-  tileIds.mkActionTileId = mkActionTileId;
-  tileIds.mkParameterTileId = mkParameterTileId;
-  tileIds.mkModifierTileId = mkModifierTileId;
-  tileIds.mkOutputTileId = mkOutputTileId;
-  tileIds.mkOutputVarKey = mkOutputVarKey;
-  const assert_1 = /* @__PURE__ */ requireAssert();
-  const string_1 = /* @__PURE__ */ requireString();
-  function mkTileId(area, id3) {
-    return `tile.${area}->${id3}`;
-  }
-  function parseTileId(tileId) {
-    const kPrefix = "tile.";
-    const kSep = "->";
-    if (!string_1.StringUtils.startsWith(tileId, kPrefix))
-      return void 0;
-    const rest = string_1.StringUtils.substring(tileId, string_1.StringUtils.length(kPrefix));
-    const sepIdx = string_1.StringUtils.indexOf(rest, kSep);
-    if (sepIdx <= 0)
-      return void 0;
-    return {
-      area: string_1.StringUtils.substring(rest, 0, sepIdx),
-      id: string_1.StringUtils.substring(rest, sepIdx + string_1.StringUtils.length(kSep))
-    };
-  }
-  function mkSensorTileId(sensorId) {
-    return mkTileId("sensor", sensorId);
-  }
-  function mkUserActionKey(namespace, kind, actionId) {
-    return `${namespace}:user.${kind}.${actionId}`;
-  }
-  function mkPrivateArgId(namespace, actionId, argName) {
-    return `${namespace}:user.${actionId}.${argName}`;
-  }
-  function mkScopedOutputName(namespace, outputName) {
-    return `${namespace}:${outputName}`;
-  }
-  function mkAnonParameterId(typeName) {
-    return `anon.${typeName}`;
-  }
-  function mkActuatorTileId(actuatorId) {
-    return mkTileId("actuator", actuatorId);
-  }
-  function mkActionTileId(kind, actionId) {
-    switch (kind) {
-      case "sensor":
-        return mkSensorTileId(actionId);
-      case "actuator":
-        return mkActuatorTileId(actionId);
-      default:
-        return (0, assert_1.assertUnreachable)(kind);
-    }
-  }
-  function mkParameterTileId(parameterId) {
-    return mkTileId("parameter", parameterId);
-  }
-  function mkModifierTileId(modifierId) {
-    return mkTileId("modifier", modifierId);
-  }
-  function mkOutputTileId(typeId, name) {
-    return mkTileId("out", `${typeId}.${name}`);
-  }
-  function mkOutputVarKey(typeId, name) {
-    return `__out.${typeId}.${name}`;
-  }
-  var CoreParameterId;
-  (function(CoreParameterId2) {
-    CoreParameterId2["AnonymousBoolean"] = "anon.boolean";
-    CoreParameterId2["AnonymousNumber"] = "anon.number";
-    CoreParameterId2["AnonymousString"] = "anon.string";
-  })(CoreParameterId || (tileIds.CoreParameterId = CoreParameterId = {}));
-  return tileIds;
-}
 var hasRequiredCallSpec;
 function requireCallSpec() {
   if (hasRequiredCallSpec) return callSpec;
@@ -9113,7 +9195,7 @@ function requireConversions() {
           const numVal = args.get(0);
           return {
             t: type_defs_1.NativeType.Boolean,
-            v: numVal.v !== 0
+            v: numVal.v !== 0 && !math_1.MathOps.isNaN(numVal.v)
           };
         }
       }
@@ -9143,7 +9225,7 @@ function requireConversions() {
           const strVal = args.get(0);
           return {
             t: type_defs_1.NativeType.Boolean,
-            v: string_1.StringUtils.length(string_1.StringUtils.trim(strVal.v)) > 0
+            v: string_1.StringUtils.length(strVal.v) > 0
           };
         }
       }
@@ -9552,499 +9634,527 @@ var hasRequiredOperators$1;
 function requireOperators$1() {
   if (hasRequiredOperators$1) return operators$1;
   hasRequiredOperators$1 = 1;
-  Object.defineProperty(operators$1, "__esModule", { value: true });
-  operators$1.OperatorOverloads = operators$1.OperatorTable = operators$1.RegisteredOperator = void 0;
-  operators$1.asValidNumber = asValidNumber;
-  operators$1.asValidString = asValidString;
-  operators$1.safeNumBinary = safeNumBinary;
-  operators$1.safeNumUnary = safeNumUnary;
-  operators$1.safeNumCompare = safeNumCompare;
-  operators$1.safeStrConcat = safeStrConcat;
-  operators$1.safeStrCompare = safeStrCompare;
-  operators$1.registerCoreOperators = registerCoreOperators;
-  const dict_1 = /* @__PURE__ */ requireDict();
-  const error_1 = /* @__PURE__ */ requireError();
-  const math_1 = /* @__PURE__ */ requireMath();
-  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
-  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
-  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
-  const operator_defs_1 = /* @__PURE__ */ requireOperatorDefs();
-  const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
-  const value_1 = /* @__PURE__ */ requireValue();
-  const Precedence = {
-    // ---------------------------------------------------------------------------
-    // Precedence (higher binds tighter), matching JS operator precedence.
-    //
-    // 150: prefix unary (not, neg, bitnot)
-    // 140: **
-    // 130: * / %
-    // 120: + -
-    // 110: << >>
-    // 100: < <= > >=
-    //  90: == !=
-    //  80: &
-    //  70: ^
-    //  60: |
-    //  50: &&
-    //  40: ||
-    //  10: assign
-    // ---------------------------------------------------------------------------
-    [operator_defs_1.CoreOpId.Not]: { fixity: "prefix", precedence: 150 },
-    [operator_defs_1.CoreOpId.Negate]: { fixity: "prefix", precedence: 150 },
-    [operator_defs_1.CoreOpId.BitwiseNot]: { fixity: "prefix", precedence: 150 },
-    [operator_defs_1.CoreOpId.Power]: { fixity: "infix", precedence: 140, assoc: "right" },
-    [operator_defs_1.CoreOpId.Multiply]: { fixity: "infix", precedence: 130, assoc: "left" },
-    [operator_defs_1.CoreOpId.Divide]: { fixity: "infix", precedence: 130, assoc: "left" },
-    [operator_defs_1.CoreOpId.Modulo]: { fixity: "infix", precedence: 130, assoc: "left" },
-    [operator_defs_1.CoreOpId.Add]: { fixity: "infix", precedence: 120, assoc: "left" },
-    [operator_defs_1.CoreOpId.Subtract]: { fixity: "infix", precedence: 120, assoc: "left" },
-    [operator_defs_1.CoreOpId.LeftShift]: { fixity: "infix", precedence: 110, assoc: "left" },
-    [operator_defs_1.CoreOpId.RightShift]: { fixity: "infix", precedence: 110, assoc: "left" },
-    [operator_defs_1.CoreOpId.LessThan]: { fixity: "infix", precedence: 100, assoc: "none" },
-    [operator_defs_1.CoreOpId.LessThanOrEqualTo]: { fixity: "infix", precedence: 100, assoc: "none" },
-    [operator_defs_1.CoreOpId.GreaterThan]: { fixity: "infix", precedence: 100, assoc: "none" },
-    [operator_defs_1.CoreOpId.GreaterThanOrEqualTo]: { fixity: "infix", precedence: 100, assoc: "none" },
-    [operator_defs_1.CoreOpId.EqualTo]: { fixity: "infix", precedence: 90, assoc: "none" },
-    [operator_defs_1.CoreOpId.NotEqualTo]: { fixity: "infix", precedence: 90, assoc: "none" },
-    [operator_defs_1.CoreOpId.BitwiseAnd]: { fixity: "infix", precedence: 80, assoc: "left" },
-    [operator_defs_1.CoreOpId.BitwiseXor]: { fixity: "infix", precedence: 70, assoc: "left" },
-    [operator_defs_1.CoreOpId.BitwiseOr]: { fixity: "infix", precedence: 60, assoc: "left" },
-    [operator_defs_1.CoreOpId.And]: { fixity: "infix", precedence: 50, assoc: "left" },
-    [operator_defs_1.CoreOpId.Or]: { fixity: "infix", precedence: 40, assoc: "left" },
-    [operator_defs_1.CoreOpId.Assign]: { fixity: "infix", precedence: 10, assoc: "right" }
-  };
-  function argsKey(argTypes) {
-    return argTypes.join("|");
-  }
-  class RegisteredOperator {
-    constructor(op) {
-      __publicField(this, "id");
-      __publicField(this, "parse");
-      __publicField(this, "overload");
-      this.id = op.id;
-      this.parse = op.parse;
-      this.overload = new dict_1.Dict();
+  (function(exports$1) {
+    Object.defineProperty(exports$1, "__esModule", { value: true });
+    exports$1.OperatorOverloads = exports$1.OperatorTable = exports$1.RegisteredOperator = exports$1.OperatorOverloadErrorCode = void 0;
+    exports$1.asValidNumber = asValidNumber;
+    exports$1.asValidString = asValidString;
+    exports$1.safeNumBinary = safeNumBinary;
+    exports$1.safeNumUnary = safeNumUnary;
+    exports$1.safeNumCompare = safeNumCompare;
+    exports$1.safeStrConcat = safeStrConcat;
+    exports$1.safeStrCompare = safeStrCompare;
+    exports$1.registerCoreOperators = registerCoreOperators;
+    const dict_1 = /* @__PURE__ */ requireDict();
+    const error_1 = /* @__PURE__ */ requireError();
+    const math_1 = /* @__PURE__ */ requireMath();
+    const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+    const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+    const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+    const operator_defs_1 = /* @__PURE__ */ requireOperatorDefs();
+    const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
+    const value_1 = /* @__PURE__ */ requireValue();
+    const Precedence = {
+      // ---------------------------------------------------------------------------
+      // Precedence (higher binds tighter), matching JS operator precedence.
+      //
+      // 150: prefix unary (not, neg, bitnot)
+      // 140: **
+      // 130: * / %
+      // 120: + -
+      // 110: << >>
+      // 100: < <= > >=
+      //  90: == !=
+      //  80: &
+      //  70: ^
+      //  60: |
+      //  50: &&
+      //  40: ||
+      //  10: assign
+      // ---------------------------------------------------------------------------
+      [operator_defs_1.CoreOpId.Not]: { fixity: "prefix", precedence: 150 },
+      [operator_defs_1.CoreOpId.Negate]: { fixity: "prefix", precedence: 150 },
+      [operator_defs_1.CoreOpId.BitwiseNot]: { fixity: "prefix", precedence: 150 },
+      [operator_defs_1.CoreOpId.Power]: { fixity: "infix", precedence: 140, assoc: "right" },
+      [operator_defs_1.CoreOpId.Multiply]: { fixity: "infix", precedence: 130, assoc: "left" },
+      [operator_defs_1.CoreOpId.Divide]: { fixity: "infix", precedence: 130, assoc: "left" },
+      [operator_defs_1.CoreOpId.Modulo]: { fixity: "infix", precedence: 130, assoc: "left" },
+      [operator_defs_1.CoreOpId.Add]: { fixity: "infix", precedence: 120, assoc: "left" },
+      [operator_defs_1.CoreOpId.Subtract]: { fixity: "infix", precedence: 120, assoc: "left" },
+      [operator_defs_1.CoreOpId.LeftShift]: { fixity: "infix", precedence: 110, assoc: "left" },
+      [operator_defs_1.CoreOpId.RightShift]: { fixity: "infix", precedence: 110, assoc: "left" },
+      [operator_defs_1.CoreOpId.LessThan]: { fixity: "infix", precedence: 100, assoc: "none" },
+      [operator_defs_1.CoreOpId.LessThanOrEqualTo]: { fixity: "infix", precedence: 100, assoc: "none" },
+      [operator_defs_1.CoreOpId.GreaterThan]: { fixity: "infix", precedence: 100, assoc: "none" },
+      [operator_defs_1.CoreOpId.GreaterThanOrEqualTo]: { fixity: "infix", precedence: 100, assoc: "none" },
+      [operator_defs_1.CoreOpId.EqualTo]: { fixity: "infix", precedence: 90, assoc: "none" },
+      [operator_defs_1.CoreOpId.NotEqualTo]: { fixity: "infix", precedence: 90, assoc: "none" },
+      [operator_defs_1.CoreOpId.BitwiseAnd]: { fixity: "infix", precedence: 80, assoc: "left" },
+      [operator_defs_1.CoreOpId.BitwiseXor]: { fixity: "infix", precedence: 70, assoc: "left" },
+      [operator_defs_1.CoreOpId.BitwiseOr]: { fixity: "infix", precedence: 60, assoc: "left" },
+      [operator_defs_1.CoreOpId.And]: { fixity: "infix", precedence: 50, assoc: "left" },
+      [operator_defs_1.CoreOpId.Or]: { fixity: "infix", precedence: 40, assoc: "left" },
+      [operator_defs_1.CoreOpId.Assign]: { fixity: "infix", precedence: 10, assoc: "right" }
+    };
+    function argsKey(argTypes) {
+      return argTypes.join("|");
     }
-    /**
-     * Adds an operator overload for a specific set of argument types.
-     * @param overload - The overload definition including argument types and result type
-     * @throws {Error} If an overload with the same argument types already exists
-     */
-    add(overload) {
-      const key = argsKey(overload.argTypes);
-      if (this.overload.has(key)) {
-        throw new error_1.Error(`Duplicate overload for op ${this.id} with args (${key})`);
+    exports$1.OperatorOverloadErrorCode = {
+      /** The overload names an operator id the operator table does not hold. */
+      UnknownOperator: "OPERATOR_OVERLOAD_UNKNOWN_OPERATOR",
+      /** The operator already holds an overload for the same operand types; that earlier overload stands. */
+      Duplicate: "OPERATOR_OVERLOAD_DUPLICATE"
+    };
+    class RegisteredOperator {
+      constructor(op) {
+        __publicField(this, "id");
+        __publicField(this, "parse");
+        __publicField(this, "overload");
+        this.id = op.id;
+        this.parse = op.parse;
+        this.overload = new dict_1.Dict();
       }
-      this.overload.set(key, overload);
-    }
-    remove(argTypes) {
-      return this.overload.delete(argsKey(argTypes));
-    }
-    /**
-     * Retrieves the operator overload for a specific set of argument types.
-     * @param argTypes - The array of type IDs for the arguments
-     * @returns The matching overload, or undefined if not found
-     */
-    get(argTypes) {
-      const key = argsKey(argTypes);
-      return this.overload.get(key);
-    }
-    /**
-     * Returns all registered overloads for this operator.
-     */
-    overloads() {
-      return this.overload.values();
-    }
-  }
-  operators$1.RegisteredOperator = RegisteredOperator;
-  class OperatorTable {
-    constructor() {
-      __publicField(this, "table", new dict_1.Dict());
-    }
-    /**
-     * Adds or retrieves an operator specification.
-     * If the operator already exists, validates that the parsing information matches.
-     * @param op - The operator specification including ID and parsing information
-     * @returns The registered operator instance
-     * @throws {Error} If an operator with conflicting parsing information already exists
-     */
-    add(op) {
-      let reg = this.table.get(op.id);
-      if (reg) {
-        if (reg.parse.fixity !== op.parse.fixity || reg.parse.precedence !== op.parse.precedence || reg.parse.assoc !== op.parse.assoc) {
-          throw new error_1.Error(`Conflicting op registration for ${op.id}`);
+      /**
+       * Adds an operator overload for a specific set of argument types.
+       * @param overload - The overload definition including argument types and result type
+       * @throws {Error} If an overload with the same argument types already exists
+       */
+      add(overload) {
+        const key = argsKey(overload.argTypes);
+        if (this.overload.has(key)) {
+          throw new error_1.Error(`Duplicate overload for op ${this.id} with args (${key})`);
         }
-      } else {
-        reg = new RegisteredOperator(op);
-        this.table.set(op.id, reg);
+        this.overload.set(key, overload);
       }
-      return reg;
-    }
-    /**
-     * Retrieves a registered operator by its ID.
-     * @param id - The operator identifier
-     * @returns The registered operator, or undefined if not found
-     */
-    get(id3) {
-      return this.table.get(id3);
-    }
-  }
-  operators$1.OperatorTable = OperatorTable;
-  const binaryCallDef = (0, function_defs_1.mkCallDef)({
-    type: "seq",
-    items: [
-      { type: "arg", tileId: "", name: "lhs", required: true },
-      { type: "arg", tileId: "", name: "rhs", required: true }
-    ]
-  });
-  const unaryCallDef = (0, function_defs_1.mkCallDef)({
-    type: "seq",
-    items: [{ type: "arg", tileId: "", name: "arg", required: true }]
-  });
-  class OperatorOverloads {
-    constructor(table_, functions2) {
-      __publicField(this, "table_");
-      __publicField(this, "functions");
-      this.table_ = table_;
-      this.functions = functions2;
-    }
-    table() {
-      return this.table_;
-    }
-    /**
-     * Registers a binary operator overload with specific left-hand, right-hand, and result types.
-     * @param op - The operator identifier
-     * @param lhs - The type ID of the left operand
-     * @param rhs - The type ID of the right operand
-     * @param resultType - The type ID of the operation result
-     * @param fnId - Author-assigned stable funcId for the implementing host function
-     * @returns The registered operator instance
-     * @throws {Error} If the operator is not found in the table
-     */
-    binary(op, lhs, rhs, resultType, fnId, fn, isAsync = false) {
-      const fnName = `$$op_${op}_${lhs}_${rhs}_to_${resultType}`;
-      const fnEntry = this.functions.register(fnId, fnName, isAsync, fn, binaryCallDef);
-      const reg = this.table_.get(op);
-      if (!reg) {
-        throw new error_1.Error(`No such op ${op}`);
+      remove(argTypes) {
+        return this.overload.delete(argsKey(argTypes));
       }
-      reg.add({
-        argTypes: [lhs, rhs],
-        resultType,
-        fnEntry
-      });
-      return reg;
+      /**
+       * Retrieves the operator overload for a specific set of argument types.
+       * @param argTypes - The array of type IDs for the arguments
+       * @returns The matching overload, or undefined if not found
+       */
+      get(argTypes) {
+        const key = argsKey(argTypes);
+        return this.overload.get(key);
+      }
+      /**
+       * Returns all registered overloads for this operator.
+       */
+      overloads() {
+        return this.overload.values();
+      }
     }
-    /**
-     * Registers a unary operator overload with specific argument and result types.
-     * @param op - The operator identifier
-     * @param arg - The type ID of the operand
-     * @param resultType - The type ID of the operation result
-     * @param fnId - Author-assigned stable funcId for the implementing host function
-     * @returns The registered operator instance
-     * @throws {Error} If the operator is not found in the table
-     */
-    unary(op, arg, resultType, fnId, fn, isAsync = false) {
-      const fnName = `$$op_${op}_${arg}_to_${resultType}`;
-      const fnEntry = this.functions.register(fnId, fnName, isAsync, fn, unaryCallDef);
-      const reg = this.table_.get(op);
-      if (!reg) {
-        throw new error_1.Error(`No such op ${op}`);
+    exports$1.RegisteredOperator = RegisteredOperator;
+    class OperatorTable {
+      constructor() {
+        __publicField(this, "table", new dict_1.Dict());
       }
-      reg.add({
-        argTypes: [arg],
-        resultType,
-        fnEntry
-      });
-      return reg;
+      /**
+       * Adds or retrieves an operator specification.
+       * If the operator already exists, validates that the parsing information matches.
+       * @param op - The operator specification including ID and parsing information
+       * @returns The registered operator instance
+       * @throws {Error} If an operator with conflicting parsing information already exists
+       */
+      add(op) {
+        let reg = this.table.get(op.id);
+        if (reg) {
+          if (reg.parse.fixity !== op.parse.fixity || reg.parse.precedence !== op.parse.precedence || reg.parse.assoc !== op.parse.assoc) {
+            throw new error_1.Error(`Conflicting op registration for ${op.id}`);
+          }
+        } else {
+          reg = new RegisteredOperator(op);
+          this.table.set(op.id, reg);
+        }
+        return reg;
+      }
+      /**
+       * Retrieves a registered operator by its ID.
+       * @param id - The operator identifier
+       * @returns The registered operator, or undefined if not found
+       */
+      get(id3) {
+        return this.table.get(id3);
+      }
     }
-    remove(op, argTypes) {
-      const reg = this.table_.get(op);
-      if (!reg) {
-        return false;
+    exports$1.OperatorTable = OperatorTable;
+    const binaryCallDef = (0, function_defs_1.mkCallDef)({
+      type: "seq",
+      items: [
+        { type: "arg", tileId: "", name: "lhs", required: true },
+        { type: "arg", tileId: "", name: "rhs", required: true }
+      ]
+    });
+    const unaryCallDef = (0, function_defs_1.mkCallDef)({
+      type: "seq",
+      items: [{ type: "arg", tileId: "", name: "arg", required: true }]
+    });
+    class OperatorOverloads {
+      constructor(table_, functions2) {
+        __publicField(this, "table_");
+        __publicField(this, "functions");
+        this.table_ = table_;
+        this.functions = functions2;
       }
-      const overload = reg.get(argTypes);
-      if (!overload) {
-        return false;
+      table() {
+        return this.table_;
       }
-      reg.remove(argTypes);
-      if (overload.fnEntry) {
-        this.functions.unregister(overload.fnEntry.name);
+      /**
+       * The registered operator `op`, checked to hold no overload for
+       * `argTypes` yet, before anything is registered for a new overload.
+       * Throws an error whose message starts with
+       * {@link OperatorOverloadErrorCode.UnknownOperator} when the table holds
+       * no operator `op`, or with {@link OperatorOverloadErrorCode.Duplicate}
+       * when it already holds an overload for `argTypes`.
+       */
+      operatorOpenTo(op, argTypes) {
+        const reg = this.table_.get(op);
+        if (!reg) {
+          throw new error_1.Error(`${exports$1.OperatorOverloadErrorCode.UnknownOperator}: no operator '${op}'`);
+        }
+        if (reg.get(argTypes)) {
+          throw new error_1.Error(`${exports$1.OperatorOverloadErrorCode.Duplicate}: operator '${op}' already has an overload for (${argsKey(argTypes)})`);
+        }
+        return reg;
       }
-      return true;
+      /**
+       * Registers a binary operator overload with specific left-hand, right-hand, and result types.
+       * @param op - The operator identifier
+       * @param lhs - The type ID of the left operand
+       * @param rhs - The type ID of the right operand
+       * @param resultType - The type ID of the operation result
+       * @param fnId - Author-assigned stable funcId for the implementing host function
+       * @returns The registered operator instance
+       * @throws {Error} Coded {@link OperatorOverloadErrorCode.UnknownOperator} if the operator is not found in
+       *   the table, or {@link OperatorOverloadErrorCode.Duplicate} if it already has an overload for `lhs` and
+       *   `rhs`; either way nothing is registered
+       */
+      binary(op, lhs, rhs, resultType, fnId, fn, isAsync = false) {
+        const reg = this.operatorOpenTo(op, [lhs, rhs]);
+        const fnName = `$$op_${op}_${lhs}_${rhs}_to_${resultType}`;
+        const fnEntry = this.functions.register(fnId, fnName, isAsync, fn, binaryCallDef);
+        reg.add({
+          argTypes: [lhs, rhs],
+          resultType,
+          fnEntry
+        });
+        return reg;
+      }
+      /**
+       * Registers a unary operator overload with specific argument and result types.
+       * @param op - The operator identifier
+       * @param arg - The type ID of the operand
+       * @param resultType - The type ID of the operation result
+       * @param fnId - Author-assigned stable funcId for the implementing host function
+       * @returns The registered operator instance
+       * @throws {Error} Coded {@link OperatorOverloadErrorCode.UnknownOperator} if the operator is not found in
+       *   the table, or {@link OperatorOverloadErrorCode.Duplicate} if it already has an overload for `arg`;
+       *   either way nothing is registered
+       */
+      unary(op, arg, resultType, fnId, fn, isAsync = false) {
+        const reg = this.operatorOpenTo(op, [arg]);
+        const fnName = `$$op_${op}_${arg}_to_${resultType}`;
+        const fnEntry = this.functions.register(fnId, fnName, isAsync, fn, unaryCallDef);
+        reg.add({
+          argTypes: [arg],
+          resultType,
+          fnEntry
+        });
+        return reg;
+      }
+      remove(op, argTypes) {
+        const reg = this.table_.get(op);
+        if (!reg) {
+          return false;
+        }
+        const overload = reg.get(argTypes);
+        if (!overload) {
+          return false;
+        }
+        reg.remove(argTypes);
+        if (overload.fnEntry) {
+          this.functions.unregister(overload.fnEntry.name);
+        }
+        return true;
+      }
+      /**
+       * Resolves an operator to its specific overload and parsing information.
+       * @param id - The operator identifier
+       * @param argTypes - The array of argument type IDs
+       * @returns An object containing the matching overload and parsing info, or undefined if not found
+       */
+      resolve(id3, argTypes) {
+        const reg = this.table_.get(id3);
+        if (!reg) {
+          return void 0;
+        }
+        const overload = reg.get(argTypes);
+        return overload ? { overload, parse: reg.parse } : void 0;
+      }
     }
-    /**
-     * Resolves an operator to its specific overload and parsing information.
-     * @param id - The operator identifier
-     * @param argTypes - The array of argument type IDs
-     * @returns An object containing the matching overload and parsing info, or undefined if not found
-     */
-    resolve(id3, argTypes) {
-      const reg = this.table_.get(id3);
-      if (!reg) {
+    exports$1.OperatorOverloads = OperatorOverloads;
+    function asValidNumber(v) {
+      if (v === void 0 || v.t !== type_defs_1.NativeType.Number) {
         return void 0;
       }
-      const overload = reg.get(argTypes);
-      return overload ? { overload, parse: reg.parse } : void 0;
-    }
-  }
-  operators$1.OperatorOverloads = OperatorOverloads;
-  function asValidNumber(v) {
-    if (v === void 0 || v.t !== type_defs_1.NativeType.Number) {
-      return void 0;
-    }
-    if (math_1.MathOps.isNaN(v.v)) {
-      return void 0;
-    }
-    return v.v;
-  }
-  function asValidString(v) {
-    if (v === void 0 || v.t !== type_defs_1.NativeType.String) {
-      return void 0;
-    }
-    return v.v;
-  }
-  function safeNumBinary(args, op) {
-    const a = asValidNumber(args.get(0));
-    const b = asValidNumber(args.get(1));
-    if (a === void 0 || b === void 0) {
-      return value_1.NIL_VALUE;
-    }
-    const result = op(a, b);
-    if (math_1.MathOps.isNaN(result)) {
-      return value_1.NIL_VALUE;
-    }
-    return (0, value_1.mkNumberValue)(result);
-  }
-  function safeNumUnary(args, op) {
-    const a = asValidNumber(args.get(0));
-    if (a === void 0) {
-      return value_1.NIL_VALUE;
-    }
-    const result = op(a);
-    if (math_1.MathOps.isNaN(result)) {
-      return value_1.NIL_VALUE;
-    }
-    return (0, value_1.mkNumberValue)(result);
-  }
-  function safeNumCompare(args, cmp) {
-    const a = asValidNumber(args.get(0));
-    const b = asValidNumber(args.get(1));
-    if (a === void 0 || b === void 0) {
-      return value_1.FALSE_VALUE;
-    }
-    return (0, value_1.mkBooleanValue)(cmp(a, b));
-  }
-  function safeStrConcat(args) {
-    const a = asValidString(args.get(0));
-    const b = asValidString(args.get(1));
-    if (a === void 0 || b === void 0) {
-      return value_1.NIL_VALUE;
-    }
-    return { t: type_defs_1.NativeType.String, v: `${a}${b}` };
-  }
-  function safeStrCompare(args, cmp) {
-    const a = asValidString(args.get(0));
-    const b = asValidString(args.get(1));
-    if (a === void 0 || b === void 0) {
-      return value_1.FALSE_VALUE;
-    }
-    return (0, value_1.mkBooleanValue)(cmp(a, b));
-  }
-  function registerCoreOperators(services2) {
-    const operatorTable = services2.runtime.operatorTable;
-    const operatorOverloads = services2.edit.operatorOverloads;
-    const numerics = services2.app.numerics;
-    operatorTable.add({ id: operator_defs_1.CoreOpId.And, parse: Precedence[operator_defs_1.CoreOpId.And] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Or, parse: Precedence[operator_defs_1.CoreOpId.Or] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Not, parse: Precedence[operator_defs_1.CoreOpId.Not] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Add, parse: Precedence[operator_defs_1.CoreOpId.Add] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Subtract, parse: Precedence[operator_defs_1.CoreOpId.Subtract] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Multiply, parse: Precedence[operator_defs_1.CoreOpId.Multiply] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Divide, parse: Precedence[operator_defs_1.CoreOpId.Divide] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Modulo, parse: Precedence[operator_defs_1.CoreOpId.Modulo] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Power, parse: Precedence[operator_defs_1.CoreOpId.Power] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Negate, parse: Precedence[operator_defs_1.CoreOpId.Negate] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseAnd, parse: Precedence[operator_defs_1.CoreOpId.BitwiseAnd] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseOr, parse: Precedence[operator_defs_1.CoreOpId.BitwiseOr] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseXor, parse: Precedence[operator_defs_1.CoreOpId.BitwiseXor] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseNot, parse: Precedence[operator_defs_1.CoreOpId.BitwiseNot] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.LeftShift, parse: Precedence[operator_defs_1.CoreOpId.LeftShift] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.RightShift, parse: Precedence[operator_defs_1.CoreOpId.RightShift] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.EqualTo, parse: Precedence[operator_defs_1.CoreOpId.EqualTo] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.NotEqualTo, parse: Precedence[operator_defs_1.CoreOpId.NotEqualTo] });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.LessThan, parse: Precedence[operator_defs_1.CoreOpId.LessThan] });
-    operatorTable.add({
-      id: operator_defs_1.CoreOpId.LessThanOrEqualTo,
-      parse: Precedence[operator_defs_1.CoreOpId.LessThanOrEqualTo]
-    });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.GreaterThan, parse: Precedence[operator_defs_1.CoreOpId.GreaterThan] });
-    operatorTable.add({
-      id: operator_defs_1.CoreOpId.GreaterThanOrEqualTo,
-      parse: Precedence[operator_defs_1.CoreOpId.GreaterThanOrEqualTo]
-    });
-    operatorTable.add({ id: operator_defs_1.CoreOpId.Assign, parse: Precedence[operator_defs_1.CoreOpId.Assign] });
-    operatorOverloads.binary(operator_defs_1.CoreOpId.And, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpAndBoolean, {
-      exec: (_ctx, args) => {
-        const a = args.get(0);
-        const b = args.get(1);
-        return (0, value_1.mkBooleanValue)(a.v && b.v);
+      if (math_1.MathOps.isNaN(v.v)) {
+        return void 0;
       }
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Or, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpOrBoolean, {
-      exec: (_ctx, args) => {
-        const a = args.get(0);
-        const b = args.get(1);
-        return (0, value_1.mkBooleanValue)(a.v || b.v);
+      return v.v;
+    }
+    function asValidString(v) {
+      if (v === void 0 || v.t !== type_defs_1.NativeType.String) {
+        return void 0;
       }
-    }, false);
-    operatorOverloads.unary(operator_defs_1.CoreOpId.Not, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotBoolean, {
-      exec: (_ctx, args) => {
-        const a = args.get(0);
-        return (0, value_1.mkBooleanValue)(!a.v);
+      return v.v;
+    }
+    function asValidBoolean(v) {
+      if (v === void 0 || v.t !== type_defs_1.NativeType.Boolean) {
+        return void 0;
       }
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Add, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpAddNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(a + b))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Subtract, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpSubtractNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(a - b))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Multiply, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpMultiplyNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(a * b))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Divide, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpDivideNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => {
-        if (b === 0) {
-          return 0 / 0;
-        }
-        return numerics.round(a / b);
-      })
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Modulo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpModuloNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => {
-        if (b === 0) {
-          return 0 / 0;
-        }
-        return numerics.round(a % b);
-      })
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Power, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpPowerNumber, { exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.pow(a, b)) }, false);
-    operatorOverloads.unary(operator_defs_1.CoreOpId.Negate, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpNegateNumber, { exec: (_ctx, args) => safeNumUnary(args, (a) => numerics.round(-a)) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.BitwiseAnd, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseAndNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.bitAnd(a, b)))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.BitwiseOr, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseOrNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.bitOr(a, b)))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.BitwiseXor, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseXorNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.bitXor(a, b)))
-    }, false);
-    operatorOverloads.unary(operator_defs_1.CoreOpId.BitwiseNot, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseNotNumber, {
-      exec: (_ctx, args) => safeNumUnary(args, (a) => numerics.round(math_1.MathOps.bitNot(a)))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.LeftShift, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpLeftShiftNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.leftShift(a, b)))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.RightShift, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpRightShiftNumber, {
-      exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.rightShift(a, b)))
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToBoolean, {
-      exec: (_ctx, args) => {
-        const a = args.get(0);
-        const b = args.get(1);
-        return (0, value_1.mkBooleanValue)(a.v === b.v);
+      return v.v;
+    }
+    function safeNumBinary(args, op) {
+      const a = asValidNumber(args.get(0));
+      const b = asValidNumber(args.get(1));
+      if (a === void 0 || b === void 0) {
+        return value_1.NIL_VALUE;
       }
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToBoolean, {
-      exec: (_ctx, args) => {
-        const a = args.get(0);
-        const b = args.get(1);
-        return (0, value_1.mkBooleanValue)(a.v !== b.v);
+      const result = op(a, b);
+      if (math_1.MathOps.isNaN(result)) {
+        return value_1.NIL_VALUE;
       }
-    }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a === b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a !== b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.LessThan, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpLessThanNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a < b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.LessThanOrEqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpLessThanOrEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a <= b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.GreaterThan, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpGreaterThanNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a > b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.GreaterThanOrEqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpGreaterThanOrEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a >= b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.Add, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, abi_ids_1.CoreFuncId.OpAddString, { exec: (_ctx, args) => safeStrConcat(args) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToString, { exec: (_ctx, args) => safeStrCompare(args, (a, b) => a === b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToString, { exec: (_ctx, args) => safeStrCompare(args, (a, b) => a !== b) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToNil, { exec: () => (0, value_1.mkBooleanValue)(true) }, false);
-    operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToNil, { exec: () => (0, value_1.mkBooleanValue)(false) }, false);
-    operatorOverloads.unary(operator_defs_1.CoreOpId.Not, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotNil, { exec: () => (0, value_1.mkBooleanValue)(true) }, false);
-    const nilComparableTypes = [
-      {
-        typeId: core_types_1.CoreTypeIds.Number,
-        eqTypeNil: abi_ids_1.CoreFuncId.OpEqualToNumberNil,
-        eqNilType: abi_ids_1.CoreFuncId.OpEqualToNilNumber,
-        neTypeNil: abi_ids_1.CoreFuncId.OpNotEqualToNumberNil,
-        neNilType: abi_ids_1.CoreFuncId.OpNotEqualToNilNumber
-      },
-      {
-        typeId: core_types_1.CoreTypeIds.Boolean,
-        eqTypeNil: abi_ids_1.CoreFuncId.OpEqualToBooleanNil,
-        eqNilType: abi_ids_1.CoreFuncId.OpEqualToNilBoolean,
-        neTypeNil: abi_ids_1.CoreFuncId.OpNotEqualToBooleanNil,
-        neNilType: abi_ids_1.CoreFuncId.OpNotEqualToNilBoolean
-      },
-      {
-        typeId: core_types_1.CoreTypeIds.String,
-        eqTypeNil: abi_ids_1.CoreFuncId.OpEqualToStringNil,
-        eqNilType: abi_ids_1.CoreFuncId.OpEqualToNilString,
-        neTypeNil: abi_ids_1.CoreFuncId.OpNotEqualToStringNil,
-        neNilType: abi_ids_1.CoreFuncId.OpNotEqualToNilString
+      return (0, value_1.mkNumberValue)(result);
+    }
+    function safeNumUnary(args, op) {
+      const a = asValidNumber(args.get(0));
+      if (a === void 0) {
+        return value_1.NIL_VALUE;
       }
-    ];
-    for (const entry of nilComparableTypes) {
-      operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, entry.typeId, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, entry.eqTypeNil, {
+      const result = op(a);
+      if (math_1.MathOps.isNaN(result)) {
+        return value_1.NIL_VALUE;
+      }
+      return (0, value_1.mkNumberValue)(result);
+    }
+    function safeNumCompare(args, cmp) {
+      const a = asValidNumber(args.get(0));
+      const b = asValidNumber(args.get(1));
+      if (a === void 0 || b === void 0) {
+        return value_1.FALSE_VALUE;
+      }
+      return (0, value_1.mkBooleanValue)(cmp(a, b));
+    }
+    function safeStrConcat(args) {
+      const a = asValidString(args.get(0));
+      const b = asValidString(args.get(1));
+      if (a === void 0 || b === void 0) {
+        return value_1.NIL_VALUE;
+      }
+      return { t: type_defs_1.NativeType.String, v: `${a}${b}` };
+    }
+    function safeStrCompare(args, cmp) {
+      const a = asValidString(args.get(0));
+      const b = asValidString(args.get(1));
+      if (a === void 0 || b === void 0) {
+        return value_1.FALSE_VALUE;
+      }
+      return (0, value_1.mkBooleanValue)(cmp(a, b));
+    }
+    function safeBoolNegate(args) {
+      const a = asValidBoolean(args.get(0));
+      if (a === void 0) {
+        return value_1.TRUE_VALUE;
+      }
+      return (0, value_1.mkBooleanValue)(!a);
+    }
+    function safeBoolCompare(args, cmp) {
+      const a = asValidBoolean(args.get(0));
+      const b = asValidBoolean(args.get(1));
+      if (a === void 0 || b === void 0) {
+        return value_1.FALSE_VALUE;
+      }
+      return (0, value_1.mkBooleanValue)(cmp(a, b));
+    }
+    function registerCoreOperators(services2) {
+      const operatorTable = services2.runtime.operatorTable;
+      const operatorOverloads = services2.edit.operatorOverloads;
+      const numerics = services2.app.numerics;
+      operatorTable.add({ id: operator_defs_1.CoreOpId.And, parse: Precedence[operator_defs_1.CoreOpId.And] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Or, parse: Precedence[operator_defs_1.CoreOpId.Or] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Not, parse: Precedence[operator_defs_1.CoreOpId.Not] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Add, parse: Precedence[operator_defs_1.CoreOpId.Add] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Subtract, parse: Precedence[operator_defs_1.CoreOpId.Subtract] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Multiply, parse: Precedence[operator_defs_1.CoreOpId.Multiply] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Divide, parse: Precedence[operator_defs_1.CoreOpId.Divide] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Modulo, parse: Precedence[operator_defs_1.CoreOpId.Modulo] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Power, parse: Precedence[operator_defs_1.CoreOpId.Power] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Negate, parse: Precedence[operator_defs_1.CoreOpId.Negate] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseAnd, parse: Precedence[operator_defs_1.CoreOpId.BitwiseAnd] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseOr, parse: Precedence[operator_defs_1.CoreOpId.BitwiseOr] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseXor, parse: Precedence[operator_defs_1.CoreOpId.BitwiseXor] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.BitwiseNot, parse: Precedence[operator_defs_1.CoreOpId.BitwiseNot] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.LeftShift, parse: Precedence[operator_defs_1.CoreOpId.LeftShift] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.RightShift, parse: Precedence[operator_defs_1.CoreOpId.RightShift] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.EqualTo, parse: Precedence[operator_defs_1.CoreOpId.EqualTo] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.NotEqualTo, parse: Precedence[operator_defs_1.CoreOpId.NotEqualTo] });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.LessThan, parse: Precedence[operator_defs_1.CoreOpId.LessThan] });
+      operatorTable.add({
+        id: operator_defs_1.CoreOpId.LessThanOrEqualTo,
+        parse: Precedence[operator_defs_1.CoreOpId.LessThanOrEqualTo]
+      });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.GreaterThan, parse: Precedence[operator_defs_1.CoreOpId.GreaterThan] });
+      operatorTable.add({
+        id: operator_defs_1.CoreOpId.GreaterThanOrEqualTo,
+        parse: Precedence[operator_defs_1.CoreOpId.GreaterThanOrEqualTo]
+      });
+      operatorTable.add({ id: operator_defs_1.CoreOpId.Assign, parse: Precedence[operator_defs_1.CoreOpId.Assign] });
+      operatorOverloads.binary(operator_defs_1.CoreOpId.And, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpAndBoolean, {
         exec: (_ctx, args) => {
           const a = args.get(0);
-          return (0, value_1.mkBooleanValue)(a.t === type_defs_1.NativeType.Nil);
-        }
-      }, false);
-      operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Nil, entry.typeId, core_types_1.CoreTypeIds.Boolean, entry.eqNilType, {
-        exec: (_ctx, args) => {
           const b = args.get(1);
-          return (0, value_1.mkBooleanValue)(b.t === type_defs_1.NativeType.Nil);
+          return (0, value_1.mkBooleanValue)(a.v && b.v);
         }
       }, false);
-      operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, entry.typeId, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, entry.neTypeNil, {
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Or, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpOrBoolean, {
         exec: (_ctx, args) => {
           const a = args.get(0);
-          return (0, value_1.mkBooleanValue)(a.t !== type_defs_1.NativeType.Nil);
-        }
-      }, false);
-      operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Nil, entry.typeId, core_types_1.CoreTypeIds.Boolean, entry.neNilType, {
-        exec: (_ctx, args) => {
           const b = args.get(1);
-          return (0, value_1.mkBooleanValue)(b.t !== type_defs_1.NativeType.Nil);
+          return (0, value_1.mkBooleanValue)(a.v || b.v);
         }
       }, false);
+      operatorOverloads.unary(operator_defs_1.CoreOpId.Not, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotBoolean, { exec: (_ctx, args) => safeBoolNegate(args) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Add, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpAddNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(a + b))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Subtract, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpSubtractNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(a - b))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Multiply, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpMultiplyNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(a * b))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Divide, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpDivideNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => {
+          if (b === 0) {
+            return 0 / 0;
+          }
+          return numerics.round(a / b);
+        })
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Modulo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpModuloNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => {
+          if (b === 0) {
+            return 0 / 0;
+          }
+          return numerics.round(a % b);
+        })
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Power, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpPowerNumber, { exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.pow(a, b)) }, false);
+      operatorOverloads.unary(operator_defs_1.CoreOpId.Negate, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpNegateNumber, { exec: (_ctx, args) => safeNumUnary(args, (a) => numerics.round(-a)) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.BitwiseAnd, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseAndNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.bitAnd(a, b)))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.BitwiseOr, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseOrNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.bitOr(a, b)))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.BitwiseXor, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseXorNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.bitXor(a, b)))
+      }, false);
+      operatorOverloads.unary(operator_defs_1.CoreOpId.BitwiseNot, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpBitwiseNotNumber, {
+        exec: (_ctx, args) => safeNumUnary(args, (a) => numerics.round(math_1.MathOps.bitNot(a)))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.LeftShift, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpLeftShiftNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.leftShift(a, b)))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.RightShift, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, abi_ids_1.CoreFuncId.OpRightShiftNumber, {
+        exec: (_ctx, args) => safeNumBinary(args, (a, b) => numerics.round(math_1.MathOps.rightShift(a, b)))
+      }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToBoolean, { exec: (_ctx, args) => safeBoolCompare(args, (a, b) => a === b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToBoolean, { exec: (_ctx, args) => safeBoolCompare(args, (a, b) => a !== b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a === b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a !== b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.LessThan, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpLessThanNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a < b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.LessThanOrEqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpLessThanOrEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a <= b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.GreaterThan, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpGreaterThanNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a > b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.GreaterThanOrEqualTo, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Number, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpGreaterThanOrEqualToNumber, { exec: (_ctx, args) => safeNumCompare(args, (a, b) => a >= b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.Add, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, abi_ids_1.CoreFuncId.OpAddString, { exec: (_ctx, args) => safeStrConcat(args) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToString, { exec: (_ctx, args) => safeStrCompare(args, (a, b) => a === b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.String, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToString, { exec: (_ctx, args) => safeStrCompare(args, (a, b) => a !== b) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpEqualToNil, { exec: () => (0, value_1.mkBooleanValue)(true) }, false);
+      operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotEqualToNil, { exec: () => (0, value_1.mkBooleanValue)(false) }, false);
+      operatorOverloads.unary(operator_defs_1.CoreOpId.Not, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, abi_ids_1.CoreFuncId.OpNotNil, { exec: () => (0, value_1.mkBooleanValue)(true) }, false);
+      const nilComparableTypes = [
+        {
+          typeId: core_types_1.CoreTypeIds.Number,
+          eqTypeNil: abi_ids_1.CoreFuncId.OpEqualToNumberNil,
+          eqNilType: abi_ids_1.CoreFuncId.OpEqualToNilNumber,
+          neTypeNil: abi_ids_1.CoreFuncId.OpNotEqualToNumberNil,
+          neNilType: abi_ids_1.CoreFuncId.OpNotEqualToNilNumber
+        },
+        {
+          typeId: core_types_1.CoreTypeIds.Boolean,
+          eqTypeNil: abi_ids_1.CoreFuncId.OpEqualToBooleanNil,
+          eqNilType: abi_ids_1.CoreFuncId.OpEqualToNilBoolean,
+          neTypeNil: abi_ids_1.CoreFuncId.OpNotEqualToBooleanNil,
+          neNilType: abi_ids_1.CoreFuncId.OpNotEqualToNilBoolean
+        },
+        {
+          typeId: core_types_1.CoreTypeIds.String,
+          eqTypeNil: abi_ids_1.CoreFuncId.OpEqualToStringNil,
+          eqNilType: abi_ids_1.CoreFuncId.OpEqualToNilString,
+          neTypeNil: abi_ids_1.CoreFuncId.OpNotEqualToStringNil,
+          neNilType: abi_ids_1.CoreFuncId.OpNotEqualToNilString
+        }
+      ];
+      for (const entry of nilComparableTypes) {
+        operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, entry.typeId, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, entry.eqTypeNil, {
+          exec: (_ctx, args) => {
+            const a = args.get(0);
+            return (0, value_1.mkBooleanValue)(a.t === type_defs_1.NativeType.Nil);
+          }
+        }, false);
+        operatorOverloads.binary(operator_defs_1.CoreOpId.EqualTo, core_types_1.CoreTypeIds.Nil, entry.typeId, core_types_1.CoreTypeIds.Boolean, entry.eqNilType, {
+          exec: (_ctx, args) => {
+            const b = args.get(1);
+            return (0, value_1.mkBooleanValue)(b.t === type_defs_1.NativeType.Nil);
+          }
+        }, false);
+        operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, entry.typeId, core_types_1.CoreTypeIds.Nil, core_types_1.CoreTypeIds.Boolean, entry.neTypeNil, {
+          exec: (_ctx, args) => {
+            const a = args.get(0);
+            return (0, value_1.mkBooleanValue)(a.t !== type_defs_1.NativeType.Nil);
+          }
+        }, false);
+        operatorOverloads.binary(operator_defs_1.CoreOpId.NotEqualTo, core_types_1.CoreTypeIds.Nil, entry.typeId, core_types_1.CoreTypeIds.Boolean, entry.neNilType, {
+          exec: (_ctx, args) => {
+            const b = args.get(1);
+            return (0, value_1.mkBooleanValue)(b.t !== type_defs_1.NativeType.Nil);
+          }
+        }, false);
+      }
+      services2.runtime.functions.register(abi_ids_1.CoreFuncId.OpEqualToEnum, "$$op_eq_enum", false, {
+        exec: (_ctx, args) => {
+          const a = args.get(0);
+          const b = args.get(1);
+          if (!(0, value_1.isEnumValue)(a) || !(0, value_1.isEnumValue)(b) || a.typeId !== b.typeId) {
+            return value_1.FALSE_VALUE;
+          }
+          return (0, value_1.mkBooleanValue)(a.v === b.v);
+        }
+      }, binaryCallDef);
+      services2.runtime.functions.register(abi_ids_1.CoreFuncId.OpNotEqualToEnum, "$$op_ne_enum", false, {
+        exec: (_ctx, args) => {
+          const a = args.get(0);
+          const b = args.get(1);
+          if (!(0, value_1.isEnumValue)(a) || !(0, value_1.isEnumValue)(b) || a.typeId !== b.typeId) {
+            return value_1.FALSE_VALUE;
+          }
+          return (0, value_1.mkBooleanValue)(a.v !== b.v);
+        }
+      }, binaryCallDef);
     }
-    services2.runtime.functions.register(abi_ids_1.CoreFuncId.OpEqualToEnum, "$$op_eq_enum", false, {
-      exec: (_ctx, args) => {
-        const a = args.get(0);
-        const b = args.get(1);
-        if (!(0, value_1.isEnumValue)(a) || !(0, value_1.isEnumValue)(b) || a.typeId !== b.typeId) {
-          return value_1.FALSE_VALUE;
-        }
-        return (0, value_1.mkBooleanValue)(a.v === b.v);
-      }
-    }, binaryCallDef);
-    services2.runtime.functions.register(abi_ids_1.CoreFuncId.OpNotEqualToEnum, "$$op_ne_enum", false, {
-      exec: (_ctx, args) => {
-        const a = args.get(0);
-        const b = args.get(1);
-        if (!(0, value_1.isEnumValue)(a) || !(0, value_1.isEnumValue)(b) || a.typeId !== b.typeId) {
-          return value_1.FALSE_VALUE;
-        }
-        return (0, value_1.mkBooleanValue)(a.v !== b.v);
-      }
-    }, binaryCallDef);
-  }
+  })(operators$1);
   return operators$1;
 }
 var profileNumerics = {};
@@ -11499,6 +11609,10 @@ function requireTypeSystem() {
         }
         fieldCodecs.set(field.name, fieldTypeDef.codec);
       });
+      const zero = shape.zero;
+      if (zero !== void 0 && (!(0, value_1.isStructValue)(zero) || zero.typeId !== typeId || zero.native !== void 0)) {
+        throw new error_1.Error(`Struct type ${typeId} declares a zero that is not a plain value of the type`);
+      }
       const indexedFields = toStructFieldDefs(typeId, shape.fields, list_1.List.empty());
       const structTypeDef = {
         coreType: type_defs_1.NativeType.Struct,
@@ -11511,8 +11625,10 @@ function requireTypeSystem() {
         fieldGetter: shape.fieldGetter,
         fieldSetter: shape.fieldSetter,
         snapshotNative: shape.snapshotNative,
+        exists: shape.exists,
         methods: shape.methods,
-        atomId: shape.atomId
+        atomId: shape.atomId,
+        zero
       };
       this.add(structTypeDef);
       return typeId;
@@ -11575,6 +11691,8 @@ function requireTypeSystem() {
         structDef.fieldSetter = shape.fieldSetter;
       if (shape.snapshotNative)
         structDef.snapshotNative = shape.snapshotNative;
+      if (shape.exists)
+        structDef.exists = shape.exists;
       if (shape.methods)
         structDef.methods = shape.methods;
     }
@@ -14227,18 +14345,31 @@ function requireLvalue() {
       case "variable":
         return true;
       case "fieldAccess":
-        return !expr.accessor.readOnly && isLValue(expr.object);
+        return !expr.accessor.readOnly && isAssignableBase(expr.object, expr.accessor.routed);
       case "sensor":
+        return expr.tileDef.writableResult === true;
+      case "output":
         return expr.tileDef.writableResult === true;
       default:
         return false;
     }
+  }
+  function isAssignableBase(base, terminalRouted) {
+    if (base.kind === "fieldAccess") {
+      return !base.accessor.readOnly && isAssignableBase(base.object, terminalRouted);
+    }
+    if (base.kind === "literal") {
+      return terminalRouted;
+    }
+    return isLValue(base);
   }
   function isLValueTile(tileDef) {
     switch (tileDef.kind) {
       case "variable":
         return true;
       case "sensor":
+        return tileDef.writableResult === true;
+      case "output":
         return tileDef.writableResult === true;
       default:
         return false;
@@ -15625,6 +15756,7 @@ function requireDiagnostics() {
     CompilationDiagCode2[CompilationDiagCode2["MissingOperatorOverload"] = 3001] = "MissingOperatorOverload";
     CompilationDiagCode2[CompilationDiagCode2["UncompilableExpressionDropped"] = 3002] = "UncompilableExpressionDropped";
     CompilationDiagCode2[CompilationDiagCode2["VariableTypeConflict"] = 3003] = "VariableTypeConflict";
+    CompilationDiagCode2[CompilationDiagCode2["StringTooLarge"] = 3004] = "StringTooLarge";
   })(CompilationDiagCode || (diagnostics.CompilationDiagCode = CompilationDiagCode = {}));
   var LinkDiagCode;
   (function(LinkDiagCode2) {
@@ -15705,7 +15837,9 @@ function requireParser() {
   if (hasRequiredParser) return parser;
   hasRequiredParser = 1;
   Object.defineProperty(parser, "__esModule", { value: true });
+  parser.isArithmeticOperator = isArithmeticOperator;
   parser.parseBrainTiles = parseBrainTiles;
+  parser.beginsOperand = beginsOperand;
   parser.validateTilePlacement = validateTilePlacement;
   parser.validatePrecedingSiblingConsumers = validatePrecedingSiblingConsumers;
   parser.validateTriggerMode = validateTriggerMode;
@@ -15748,7 +15882,24 @@ function requireParser() {
         params: { tileId: cur.tileDef.tileId, tileLabel: sensorLabel }
       };
     }
+    if (cur.kind === "output") {
+      const outputLabel = (0, sentence_projection_1.tileSentenceWord)(cur.tileDef, localizer2);
+      return {
+        message: `Cannot assign to a field of "${outputLabel}" because its value is read-only`,
+        params: { tileId: cur.tileDef.tileId, tileLabel: outputLabel }
+      };
+    }
+    if (cur.kind === "literal") {
+      const literalLabel = (0, sentence_projection_1.tileSentenceWord)(cur.tileDef, localizer2);
+      return {
+        message: `Cannot assign to a field of "${literalLabel}" because it is a fixed value`,
+        params: { tileId: cur.tileDef.tileId, tileLabel: literalLabel }
+      };
+    }
     return { message: `Cannot assign to a field of a read-only value` };
+  }
+  function isArithmeticOperator(opId) {
+    return opId === runtime_1.CoreOpId.Add || opId === runtime_1.CoreOpId.Subtract || opId === runtime_1.CoreOpId.Multiply || opId === runtime_1.CoreOpId.Divide || opId === runtime_1.CoreOpId.Modulo;
   }
   class BrainParser {
     constructor(src, localizer2, to = -1, from = 0, startNodeId = 0) {
@@ -15801,7 +15952,8 @@ function requireParser() {
           return !nextTok;
         },
         minOperatorPrecedence: 0,
-        primaryAdjacencyTerminates: false
+        primaryAdjacencyTerminates: false,
+        valueMode: "expression"
       });
       if (!this.atEnd()) {
         this.diags.push({
@@ -15895,14 +16047,16 @@ function requireParser() {
       const argSpecToSlotId = new dict_1.Dict();
       for (let i = 0; i < actionCall.action.callDef.argSlots.size(); i++) {
         const slot = actionCall.action.callDef.argSlots.get(i);
-        argSpecToSlotId.set(slot.argSpec, slot.slotId);
+        if ((0, runtime_1.isDeclaredArgSlot)(slot))
+          argSpecToSlotId.set(slot.argSpec, slot.slotId);
       }
       const ctx = {
         anons: list_1.List.empty(),
         parameters: list_1.List.empty(),
         modifiers: list_1.List.empty(),
         argSpecToSlotId,
-        matchedNames: new uniqueset_1.UniqueSet()
+        matchedNames: new uniqueset_1.UniqueSet(),
+        argValueMode: actionTok.kind === "sensor" ? "arithmetic" : "expression"
       };
       const parseSuccess = this.parseCallSpec(callSpec2, opts, ctx);
       if (!parseSuccess) {
@@ -15998,7 +16152,8 @@ function requireParser() {
     /**
      * Try to parse a spec with backtracking support.
      * If parsing succeeds, commits the results to the provided lists.
-     * If parsing fails, restores the parser position.
+     * If parsing fails, restores the parser position and drops the diagnostics
+     * the attempt reported.
      *
      * Backtracking is needed for choice specs where we need to try alternatives.
      * Example: choice([modifier: "quickly", parameter: "speed"]) requires trying
@@ -16017,12 +16172,14 @@ function requireParser() {
      */
     tryParseWithBacktrack(spec, opts, ctx, outerCtx) {
       const savePos = this.i;
+      const saveDiagCount = this.diags.size();
       const tempCtx = {
         anons: list_1.List.empty(),
         parameters: list_1.List.empty(),
         modifiers: list_1.List.empty(),
         argSpecToSlotId: ctx.argSpecToSlotId,
-        matchedNames: new uniqueset_1.UniqueSet()
+        matchedNames: new uniqueset_1.UniqueSet(),
+        argValueMode: ctx.argValueMode
       };
       if (this.parseCallSpec(spec, opts, tempCtx, outerCtx)) {
         const consumedTokens = this.i > savePos;
@@ -16032,22 +16189,32 @@ function requireParser() {
           ctx.modifiers.push(...tempCtx.modifiers.toArray());
           return true;
         } else {
-          this.i = savePos;
+          this.rollback(savePos, saveDiagCount);
           return false;
         }
       }
-      this.i = savePos;
+      this.rollback(savePos, saveDiagCount);
       return false;
     }
+    /** Restore the parser position to `pos` and drop every diagnostic after the first `diagCount`. */
+    rollback(pos, diagCount) {
+      this.i = pos;
+      while (this.diags.size() > diagCount) {
+        this.diags.pop();
+      }
+    }
     /**
-     * Parse a single argument (modifier or parameter).
-     *
-     * Handles three cases:
-     * 1. Anonymous expression (spec.anonymous === true) - any value expression
-     * 2. Specific modifier tile - exact tileId match required, no value
-     * 3. Specific parameter tile - exact tileId match required, followed by value expression
-     *
-     * Returns false if the argument doesn't match, allowing optional/choice specs to handle it.
+     * Parse a single argument: a bare value (spec.anonymous), a modifier tile
+     * (exact tileId match, no value), or a parameter tile (exact tileId match).
+     * A bare value is the expression at the next tile when that tile starts one
+     * (see `startsBareValue`); any other tile is left unconsumed and the bare
+     * value is absent, which matches an optional argument and fails a required
+     * one. A parameter's value is the expression after it when the next tile
+     * begins an operand; otherwise the word is lone, with no value and the next
+     * tile unconsumed, and reports `ExpectedExpressionInSubExpr` at the word unless
+     * its parameter declares `optionalValue`. Both values are parsed in the call's
+     * `argValueMode`. Every recorded argument carries `at`, the index of its first
+     * tile. Returns false if the argument does not match.
      */
     parseArgSpec(spec, opts, ctx) {
       const nextTok = this.peek();
@@ -16055,19 +16222,21 @@ function requireParser() {
         return spec.required === false;
       }
       if (spec.anonymous) {
-        if (nextTok.kind === "modifier" || nextTok.kind === "parameter") {
+        if (!this.startsBareValue(nextTok)) {
           return spec.required === false;
         }
+        const anonPos = this.i;
         const anonExpr = this.parseExpression({
           stop: (tok) => this.isPrimaryStart(tok) || opts.stop(tok),
           minOperatorPrecedence: 0,
-          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates
+          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
+          valueMode: ctx.argValueMode
         });
         if (opts.choiceTypeFilter && !this.isAnonTypeCompatible(spec, anonExpr)) {
           return false;
         }
         const slotId = ctx.argSpecToSlotId.get(spec);
-        ctx.anons.push({ slotId, expr: anonExpr });
+        ctx.anons.push({ slotId, expr: anonExpr, at: anonPos });
         return true;
       }
       if (nextTok.kind === "modifier") {
@@ -16078,6 +16247,7 @@ function requireParser() {
           const slotId = ctx.argSpecToSlotId.get(spec);
           ctx.modifiers.push({
             slotId,
+            at: modPos,
             expr: {
               nodeId: this.nextNodeId(),
               kind: "modifier",
@@ -16092,19 +16262,29 @@ function requireParser() {
         if (paramTok.tileId === spec.tileId) {
           const paramPos = this.i;
           this.consume();
-          const paramExpr = this.parseExpression({
+          const value2 = beginsOperand(this.peek()) ? this.parseExpression({
             stop: (tok) => this.isPrimaryStart(tok) || opts.stop(tok),
             minOperatorPrecedence: 0,
-            primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates
-          });
+            primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
+            valueMode: ctx.argValueMode
+          }) : void 0;
+          if (value2 === void 0 && spec.optionalValue !== true) {
+            this.diags.push({
+              code: diagnostics_1.ParseDiagCode.ExpectedExpressionInSubExpr,
+              message: `Expected a value after the parameter`,
+              span: { from: paramPos, to: this.i },
+              params: { tileId: paramTok.tileId }
+            });
+          }
           const slotId = ctx.argSpecToSlotId.get(spec);
           ctx.parameters.push({
             slotId,
+            at: paramPos,
             expr: {
               nodeId: this.nextNodeId(),
               kind: "parameter",
               tileDef: paramTok,
-              value: paramExpr,
+              value: value2,
               span: { from: paramPos, to: this.i }
             }
           });
@@ -16112,6 +16292,21 @@ function requireParser() {
         }
       }
       return false;
+    }
+    /**
+     * Whether `tok`, the tile at the current position, starts a bare value: it
+     * begins an operand (see `beginsOperand`), or it is a statement-level sensor
+     * tile, which starts a bare value although it does not begin an operand,
+     * unless it stands directly after a parameter word.
+     */
+    startsBareValue(tok) {
+      if (beginsOperand(tok))
+        return true;
+      return tok.kind === "sensor" && !this.afterParameterWord();
+    }
+    /** Whether the tile before the current position is a parameter word. */
+    afterParameterWord() {
+      return this.i > this.from && this.src.get(this.i - 1).kind === "parameter";
     }
     /**
      * Parse all items in sequence
@@ -16262,6 +16457,9 @@ function requireParser() {
      *    a. Consume operator
      *    b. Recursively parse right side with higher min precedence (for left-associativity)
      *    c. Build binary operation node
+     *
+     * In the `arithmetic` value mode the loop also ends at an operator tile that
+     * is not an arithmetic operator, leaving it unconsumed.
      */
     parseExpression(opts) {
       const startPos = this.i;
@@ -16291,6 +16489,9 @@ function requireParser() {
         }
         const opTok = nextTok;
         const op = opTok.op;
+        if (opts.valueMode === "arithmetic" && !isArithmeticOperator(op.id)) {
+          break;
+        }
         const opPrecedence = op.parse.precedence;
         if (opPrecedence < opts.minOperatorPrecedence) {
           break;
@@ -16299,7 +16500,8 @@ function requireParser() {
         const right = this.parseExpression({
           stop: opts.stop,
           minOperatorPrecedence: op.id === runtime_1.CoreOpId.Assign ? opPrecedence : opPrecedence + 1,
-          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates
+          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
+          valueMode: opts.valueMode
         });
         if (op.id === runtime_1.CoreOpId.Assign) {
           if (left.kind !== "variable" && left.kind !== "fieldAccess") {
@@ -16472,7 +16674,8 @@ function requireParser() {
         const right = this.parseExpression({
           stop: opts.stop,
           minOperatorPrecedence: op.parse.precedence,
-          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates
+          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
+          valueMode: opts.valueMode
         });
         return {
           nodeId: this.nextNodeId(),
@@ -16512,7 +16715,8 @@ function requireParser() {
           },
           minOperatorPrecedence: 0,
           // Reset precedence inside parens
-          primaryAdjacencyTerminates: false
+          primaryAdjacencyTerminates: false,
+          valueMode: "expression"
         });
         const closeParen = this.peek();
         if ((closeParen == null ? void 0 : closeParen.kind) === "controlFlow" && closeParen.cfId === interfaces_1.CoreControlFlowId.CloseParen) {
@@ -16543,16 +16747,6 @@ function requireParser() {
         };
       }
     }
-    /**
-     * Check if a token can start a "primary" expression (parameter, modifier, or action call).
-     *
-     * This is used with primaryAdjacencyTerminates to prevent ambiguous parsing.
-     * Example: "move forward" should parse as action_call("move") + expression("forward"),
-     * not as action_call("move", anon=variable("forward")).
-     *
-     * When parsing anonymous arguments for an action, we stop if we see another primary,
-     * assuming it's the start of the next statement.
-     */
     /**
      * Check if an anonymous expression's type is compatible with the expected
      * anonymous param type. Used inside choice specs to discriminate between
@@ -16589,6 +16783,16 @@ function requireParser() {
       const actualName = string_1.StringUtils.substring(actualTypeId, ltIdx + 1, gtIdx);
       return expectedName === actualName;
     }
+    /**
+     * Check if a token can start a "primary" expression (parameter, modifier, or action call).
+     *
+     * This is used with primaryAdjacencyTerminates to prevent ambiguous parsing.
+     * Example: "move forward" should parse as action_call("move") + expression("forward"),
+     * not as action_call("move", anon=variable("forward")).
+     *
+     * When parsing anonymous arguments for an action, we stop if we see another primary,
+     * assuming it's the start of the next statement.
+     */
     isPrimaryStart(tok) {
       if (!tok) {
         return false;
@@ -16649,6 +16853,25 @@ function requireParser() {
   function parseBrainTiles(src, localizer2, to = -1, from = 0, startNodeId = 0) {
     const parser2 = new BrainParser(src, localizer2, to, from, startNodeId);
     return parser2.parse();
+  }
+  function beginsOperand(tok) {
+    if (tok === void 0)
+      return false;
+    switch (tok.kind) {
+      case "literal":
+      case "page":
+      case "variable":
+      case "output":
+        return true;
+      case "sensor":
+        return (0, interfaces_1.isInlineTileDef)(tok);
+      case "controlFlow":
+        return tok.cfId === interfaces_1.CoreControlFlowId.OpenParen;
+      case "operator":
+        return tok.op.parse.fixity === "prefix";
+      default:
+        return false;
+    }
   }
   function validateTilePlacement(tiles2, side, localizer2) {
     const diags = list_1.List.empty();
@@ -17058,8 +17281,9 @@ function requireTileSuggestions() {
   }
   function findArgSlotBySpec(spec, argSlots) {
     for (let i = 0; i < argSlots.size(); i++) {
-      if (argSlots.get(i).argSpec === spec)
-        return argSlots.get(i);
+      const slot = argSlots.get(i);
+      if ((0, runtime_1.isDeclaredArgSlot)(slot) && slot.argSpec === spec)
+        return slot;
     }
     return void 0;
   }
@@ -17228,30 +17452,86 @@ function requireTileSuggestions() {
       }
     }
   }
-  function isParameterValueMissing(value2) {
+  function isUnfinishedValue(value2) {
     switch (value2.kind) {
       case "empty":
       case "errorExpr":
         return true;
       case "binaryOp":
-        return isParameterValueMissing(value2.right);
+        return isUnfinishedValue(value2.right);
       case "unaryOp":
-        return isParameterValueMissing(value2.operand);
+        return isUnfinishedValue(value2.operand);
       case "assignment":
-        return isParameterValueMissing(value2.value);
+        return isUnfinishedValue(value2.value);
       default:
         return false;
     }
   }
-  function hasParametersNeedingValues(actionExpr, excludeSlotId) {
+  function isEmptyOpenGroup(value2) {
+    return value2.kind === "errorExpr" && value2.parenGroup === "unclosed";
+  }
+  function hasUnfinishedValue(expr) {
+    return expr.kind === "parameter" && expr.value !== void 0 && isUnfinishedValue(expr.value);
+  }
+  function isLoneWord(expr) {
+    return expr.kind === "parameter" && expr.value === void 0;
+  }
+  function declaresOptionalValue(actionExpr, slotId) {
+    return (0, runtime_1.findPresenceSlotId)(actionExpr.tileDef.action.callDef.argSlots, slotId) !== void 0;
+  }
+  function valueOfWordAt(actionExpr, tileIndex) {
+    for (let i = 0; i < actionExpr.parameters.size(); i++) {
+      const slot = actionExpr.parameters.get(i);
+      if (slot.at === tileIndex && slot.expr.kind === "parameter")
+        return slot.expr.value;
+    }
+    return void 0;
+  }
+  function wordAwaitingValueAt(actionExpr, tileIndex) {
+    for (let i = 0; i < actionExpr.parameters.size(); i++) {
+      const slot = actionExpr.parameters.get(i);
+      const word = slot.expr;
+      if (word.kind !== "parameter" || slot.at + 1 !== tileIndex)
+        continue;
+      return word.value === void 0 || word.span.to === tileIndex + 1 ? { ...slot, expr: word } : void 0;
+    }
+    return void 0;
+  }
+  function hasParametersNeedingValues(actionExpr, awaitedWord, excludeSlotId) {
+    if (awaitedWord !== void 0 && !declaresOptionalValue(actionExpr, awaitedWord.slotId))
+      return true;
     for (let i = 0; i < actionExpr.parameters.size(); i++) {
       if (actionExpr.parameters.get(i).slotId === excludeSlotId)
         continue;
-      const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind === "parameter" && isParameterValueMissing(slotExpr.value))
+      if (hasUnfinishedValue(actionExpr.parameters.get(i).expr))
         return true;
     }
     return false;
+  }
+  function holdsStrandedLoneWord(expr, sideEnd, replacedIndex) {
+    switch (expr.kind) {
+      case "binaryOp":
+        return holdsStrandedLoneWord(expr.left, sideEnd, replacedIndex) || holdsStrandedLoneWord(expr.right, sideEnd, replacedIndex);
+      case "unaryOp":
+        return holdsStrandedLoneWord(expr.operand, sideEnd, replacedIndex);
+      case "assignment":
+        return holdsStrandedLoneWord(expr.value, sideEnd, replacedIndex);
+      case "fieldAccess":
+        return holdsStrandedLoneWord(expr.object, sideEnd, replacedIndex);
+      case "sensor":
+      case "actuator":
+        for (let i = 0; i < expr.parameters.size(); i++) {
+          const slot = expr.parameters.get(i);
+          const word = slot.expr;
+          if (!isLoneWord(word) || declaresOptionalValue(expr, slot.slotId))
+            continue;
+          if (word.span.to !== sideEnd && word.span.to !== replacedIndex && slot.at !== replacedIndex)
+            return true;
+        }
+        return false;
+      default:
+        return false;
+    }
   }
   function hasIncompleteAnonValues(actionExpr, excludeSlotId) {
     for (let i = 0; i < actionExpr.anons.size(); i++) {
@@ -17275,7 +17555,7 @@ function requireTileSuggestions() {
       case "assignment":
         return holdsUnclosedParenGroup(expr.target) || holdsUnclosedParenGroup(expr.value);
       case "parameter":
-        return holdsUnclosedParenGroup(expr.value);
+        return expr.value !== void 0 && holdsUnclosedParenGroup(expr.value);
       case "fieldAccess":
         return holdsUnclosedParenGroup(expr.object);
       case "errorExpr":
@@ -17299,11 +17579,11 @@ function requireTileSuggestions() {
   function hasUnclosedParenGroupInArgs(actionExpr, excludeSlotId) {
     return slotsHoldUnclosedParenGroup(actionExpr.anons, excludeSlotId) || slotsHoldUnclosedParenGroup(actionExpr.parameters, excludeSlotId);
   }
-  function actionCallTakesArgs(actionExpr, unclosedParenDepth) {
+  function actionCallTakesArgs(actionExpr, awaitedWord, unclosedParenDepth) {
     const callDef2 = actionExpr.tileDef.action.callDef;
     const availableArgSlots = list_1.List.empty();
     collectAvailableArgSlots(callDef2.callSpec, callDef2.argSlots, collectFilledSlotIds(actionExpr), availableArgSlots, 1, callDef2.callSpec);
-    return availableArgSlots.size() > 0 || hasParametersNeedingValues(actionExpr) || hasIncompleteAnonValues(actionExpr) || (unclosedParenDepth ?? 0) > 0 && hasUnclosedParenGroupInArgs(actionExpr);
+    return availableArgSlots.size() > 0 || awaitedWord !== void 0 || hasParametersNeedingValues(actionExpr, awaitedWord) || hasIncompleteAnonValues(actionExpr) || (unclosedParenDepth ?? 0) > 0 && hasUnclosedParenGroupInArgs(actionExpr);
   }
   function hasStructValuePendingAccessor(actionExpr, catalogs, types2, excludeSlotId) {
     for (let i = 0; i < actionExpr.parameters.size(); i++) {
@@ -17312,7 +17592,7 @@ function requireTileSuggestions() {
       const slotExpr = actionExpr.parameters.get(i).expr;
       if (slotExpr.kind !== "parameter")
         continue;
-      if (!isCompleteValueExpr(slotExpr.value))
+      if (slotExpr.value === void 0 || !isCompleteValueExpr(slotExpr.value))
         continue;
       const outputType = getExprOutputType(slotExpr.value);
       if (outputType === void 0 || outputType === slotExpr.tileDef.dataType)
@@ -17336,8 +17616,9 @@ function requireTileSuggestions() {
         continue;
       const slotId = actionExpr.anons.get(i).slotId;
       for (let j = 0; j < callDef2.argSlots.size(); j++) {
-        if (callDef2.argSlots.get(j).slotId === slotId) {
-          const argTileDef = findTileInCatalogs(callDef2.argSlots.get(j).argSpec.tileId, catalogs);
+        const slotDef = callDef2.argSlots.get(j);
+        if ((0, runtime_1.isDeclaredArgSlot)(slotDef) && slotDef.slotId === slotId) {
+          const argTileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
           if (argTileDef && argTileDef.kind === "parameter") {
             const expectedType = argTileDef.dataType;
             if (outputType !== expectedType)
@@ -17366,7 +17647,7 @@ function requireTileSuggestions() {
     }
     for (let i = 0; i < actionExpr.parameters.size(); i++) {
       const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind === "parameter" && isParameterValueMissing(slotExpr.value)) {
+      if (hasUnfinishedValue(slotExpr)) {
         expectedTypes2.push(slotExpr.tileDef.dataType);
       }
     }
@@ -17375,8 +17656,8 @@ function requireTileSuggestions() {
       const slotId = actionExpr.anons.get(i).slotId;
       const slotAcceptedTypes = list_1.List.empty();
       for (let j = 0; j < callDef2.argSlots.size(); j++) {
-        if (callDef2.argSlots.get(j).slotId === slotId) {
-          const slotDef = callDef2.argSlots.get(j);
+        const slotDef = callDef2.argSlots.get(j);
+        if ((0, runtime_1.isDeclaredArgSlot)(slotDef) && slotDef.slotId === slotId) {
           const argTileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
           if (argTileDef && argTileDef.kind === "parameter") {
             slotAcceptedTypes.push(argTileDef.dataType);
@@ -17384,6 +17665,8 @@ function requireTileSuggestions() {
           if (slotDef.choiceGroup !== void 0) {
             for (let k = 0; k < callDef2.argSlots.size(); k++) {
               const sibling = callDef2.argSlots.get(k);
+              if (!(0, runtime_1.isDeclaredArgSlot)(sibling))
+                continue;
               if (sibling.choiceGroup !== slotDef.choiceGroup || sibling.slotId === slotId)
                 continue;
               if (!sibling.argSpec.anonymous)
@@ -17431,6 +17714,112 @@ function requireTileSuggestions() {
         return isCompleteValueExpr(expr.value);
       default:
         return false;
+    }
+  }
+  function isArithmeticValueExpr(expr) {
+    if (expr.parenGroup !== void 0)
+      return true;
+    switch (expr.kind) {
+      case "binaryOp":
+        return (0, parser_1.isArithmeticOperator)(expr.operator.op.id) && isArithmeticValueExpr(expr.left) && isArithmeticValueExpr(expr.right);
+      case "unaryOp":
+        return isArithmeticValueExpr(expr.operand);
+      case "assignment":
+        return false;
+      default:
+        return true;
+    }
+  }
+  function operatorStandsInSensorValue(expr, tileIndex, inSensorValue) {
+    const inValue = inSensorValue && expr.parenGroup === void 0;
+    const within = (child, childInValue) => exprContainsTileIndex(child, tileIndex) && operatorStandsInSensorValue(child, tileIndex, childInValue);
+    switch (expr.kind) {
+      case "binaryOp":
+        if (exprContainsTileIndex(expr.left, tileIndex))
+          return operatorStandsInSensorValue(expr.left, tileIndex, inValue);
+        if (exprContainsTileIndex(expr.right, tileIndex))
+          return operatorStandsInSensorValue(expr.right, tileIndex, inValue);
+        return inValue;
+      case "assignment":
+        if (exprContainsTileIndex(expr.target, tileIndex))
+          return operatorStandsInSensorValue(expr.target, tileIndex, inValue);
+        if (exprContainsTileIndex(expr.value, tileIndex))
+          return operatorStandsInSensorValue(expr.value, tileIndex, inValue);
+        return inValue;
+      case "unaryOp":
+        return within(expr.operand, inValue);
+      case "fieldAccess":
+        return within(expr.object, inValue);
+      case "errorExpr":
+        return expr.expr !== void 0 && within(expr.expr, inValue);
+      case "sensor":
+      case "actuator": {
+        const callIsSensor = expr.kind === "sensor";
+        for (let i = 0; i < expr.anons.size(); i++) {
+          if (within(expr.anons.get(i).expr, callIsSensor))
+            return true;
+        }
+        for (let i = 0; i < expr.parameters.size(); i++) {
+          const word = expr.parameters.get(i).expr;
+          if (word.kind === "parameter" && word.value !== void 0 && within(word.value, callIsSensor))
+            return true;
+        }
+        return false;
+      }
+      default:
+        return false;
+    }
+  }
+  function resultTakerAfterSensorValue(root, call, filledSlotIds) {
+    const callDef2 = call.tileDef.action.callDef;
+    const hasRequiredArgs = !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec);
+    if (call.parenGroup !== void 0)
+      return hasRequiredArgs ? call : void 0;
+    if (call === root)
+      return void 0;
+    return resultTakerWithin(root, root, call, hasRequiredArgs);
+  }
+  function resultTakerWithin(expr, region, call, hasRequiredArgs) {
+    const top = expr.parenGroup !== void 0 ? expr : region;
+    if (expr === call)
+      return top !== void 0 && hasRequiredArgs ? call : void 0;
+    const holdsCall = (child) => exprContainsTileIndex(child, call.span.from);
+    switch (expr.kind) {
+      case "unaryOp":
+        if (expr.operand === call)
+          return top !== void 0 && hasRequiredArgs ? expr : void 0;
+        return resultTakerWithin(expr.operand, top, call, hasRequiredArgs);
+      case "binaryOp":
+        if (expr.right === call)
+          return top;
+        return resultTakerWithin(holdsCall(expr.left) ? expr.left : expr.right, top, call, hasRequiredArgs);
+      case "assignment":
+        if (expr.value === call)
+          return top;
+        return resultTakerWithin(holdsCall(expr.target) ? expr.target : expr.value, top, call, hasRequiredArgs);
+      case "fieldAccess":
+        return resultTakerWithin(expr.object, top, call, hasRequiredArgs);
+      case "errorExpr":
+        return expr.expr !== void 0 ? resultTakerWithin(expr.expr, top, call, hasRequiredArgs) : void 0;
+      case "sensor":
+      case "actuator": {
+        for (let i = 0; i < expr.anons.size(); i++) {
+          const value2 = expr.anons.get(i).expr;
+          if (holdsCall(value2)) {
+            return resultTakerWithin(value2, expr.kind === "actuator" ? value2 : void 0, call, hasRequiredArgs);
+          }
+        }
+        for (let i = 0; i < expr.parameters.size(); i++) {
+          const word = expr.parameters.get(i).expr;
+          if (word.kind === "parameter" && word.value !== void 0 && holdsCall(word.value)) {
+            const value2 = word.value;
+            return resultTakerWithin(value2, expr.kind === "actuator" ? value2 : void 0, call, hasRequiredArgs);
+          }
+        }
+        return void 0;
+      }
+      default:
+        return void 0;
     }
   }
   function afterClosedGroup(context2, expr) {
@@ -17481,6 +17870,35 @@ function requireTileSuggestions() {
         return void 0;
       default:
         return void 0;
+    }
+  }
+  function equalityTakesNilOnRight(operator, leftType, operatorOverloads) {
+    const opId = operator.op.id;
+    if (opId !== runtime_1.CoreOpId.EqualTo && opId !== runtime_1.CoreOpId.NotEqualTo)
+      return false;
+    return leftType !== void 0 && operatorOverloads.resolve(opId, [leftType, runtime_1.CoreTypeIds.Nil]) !== void 0;
+  }
+  function missingOperandTakesNil(expr, operatorOverloads, conversions2) {
+    switch (expr.kind) {
+      case "binaryOp": {
+        if (isCompleteValueExpr(expr.right))
+          return false;
+        if (expr.right.kind !== "empty" && expr.right.kind !== "errorExpr") {
+          return missingOperandTakesNil(expr.right, operatorOverloads);
+        }
+        const leftType = getExprOutputType(expr.left, operatorOverloads);
+        return equalityTakesNilOnRight(expr.operator, leftType, operatorOverloads);
+      }
+      case "unaryOp":
+        return !isCompleteValueExpr(expr.operand) && missingOperandTakesNil(expr.operand, operatorOverloads);
+      case "assignment":
+        if (isCompleteValueExpr(expr.value))
+          return false;
+        if (expr.value.kind === "empty" || expr.value.kind === "errorExpr")
+          return true;
+        return missingOperandTakesNil(expr.value, operatorOverloads);
+      default:
+        return false;
     }
   }
   function trailingPrimaryExpr(expr) {
@@ -17550,7 +17968,7 @@ function requireTileSuggestions() {
     }
     for (let i = 0; i < actionExpr.parameters.size(); i++) {
       const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind === "parameter" && isCompleteValueExpr(slotExpr.value)) {
+      if (slotExpr.kind === "parameter" && slotExpr.value !== void 0 && isCompleteValueExpr(slotExpr.value)) {
         const valueExpr = slotExpr.value;
         if (valueExpr.span.to > trailingEnd) {
           trailing = valueExpr;
@@ -17566,6 +17984,12 @@ function requireTileSuggestions() {
         return void 0;
       }
     }
+    for (let i = 0; i < actionExpr.parameters.size(); i++) {
+      const wordExpr = actionExpr.parameters.get(i).expr;
+      if (isLoneWord(wordExpr) && wordExpr.span.to > trailingEnd) {
+        return void 0;
+      }
+    }
     return trailing;
   }
   function slotValueEndingAt(actionExpr, tileIndex) {
@@ -17576,7 +18000,7 @@ function requireTileSuggestions() {
     }
     for (let i = 0; i < actionExpr.parameters.size(); i++) {
       const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind === "parameter" && isCompleteValueExpr(slotExpr.value) && slotExpr.value.span.to === tileIndex) {
+      if (slotExpr.kind === "parameter" && slotExpr.value !== void 0 && isCompleteValueExpr(slotExpr.value) && slotExpr.value.span.to === tileIndex) {
         return slotExpr.value;
       }
     }
@@ -17656,6 +18080,9 @@ function requireTileSuggestions() {
         return false;
     }
   }
+  function isNilLiteral(tileDef) {
+    return tileDef.kind === "literal" && tileDef.valueType === runtime_1.CoreTypeIds.Nil;
+  }
   function operandConstraint(operator, operandIndex, otherType, conversions2) {
     const overloads = operator.op.overloads();
     const operandTypes = list_1.List.empty();
@@ -17719,7 +18146,11 @@ function requireTileSuggestions() {
         }
         if (exprContainsTileIndex(expr.right, tileIndex)) {
           const leftType = getExprOutputType(expr.left, operatorOverloads);
-          return findReplacementRole(expr.right, tileIndex, { kind: "value", constraint: operandConstraint(expr.operator, 1, leftType, conversions2) }, operatorOverloads, conversions2);
+          const constraint = operandConstraint(expr.operator, 1, leftType, conversions2);
+          return findReplacementRole(expr.right, tileIndex, {
+            kind: "value",
+            constraint: (constraint == null ? void 0 : constraint.kind) === "operand" && equalityTakesNilOnRight(expr.operator, leftType, operatorOverloads) ? { ...constraint, takesNil: true } : constraint
+          }, operatorOverloads, conversions2);
         }
         return { kind: "infixOperator", leftExpr: expr.left, rightExpr: expr.right };
       }
@@ -17741,7 +18172,7 @@ function requireTileSuggestions() {
         }
         if (exprContainsTileIndex(expr.value, tileIndex)) {
           const expectedType = expr.target.kind === "fieldAccess" ? expr.target.accessor.fieldTypeId : expr.target.tileDef.varType;
-          return findReplacementRole(expr.value, tileIndex, { kind: "value", constraint: { kind: "typed", expectedType } }, operatorOverloads, conversions2);
+          return findReplacementRole(expr.value, tileIndex, { kind: "value", constraint: { kind: "typed", expectedType, takesNil: true } }, operatorOverloads, conversions2);
         }
         return { kind: "infixOperator", leftExpr: expr.target, rightExpr: expr.value };
       }
@@ -17757,11 +18188,26 @@ function requireTileSuggestions() {
           }
           return findReplacementRole(expr.object, tileIndex, { kind: "value", constraint }, operatorOverloads, conversions2);
         }
-        return { kind: "accessorPosition", structTypeId: expr.accessor.structTypeId };
+        return {
+          kind: "accessorPosition",
+          structTypeId: expr.accessor.structTypeId,
+          objectExpr: expr.object,
+          standsAlone: parentRole.kind === "expressionPosition"
+        };
       }
       case "parameter": {
-        if (exprContainsTileIndex(expr.value, tileIndex)) {
-          return findReplacementRole(expr.value, tileIndex, { kind: "value", constraint: { kind: "typed", expectedType: expr.tileDef.dataType } }, operatorOverloads, conversions2);
+        if (expr.value !== void 0 && exprContainsTileIndex(expr.value, tileIndex)) {
+          if (expr.span.to === expr.span.from + 2 && parentRole.kind === "actionCallArg") {
+            return { kind: "actionCallArg", actionExpr: parentRole.actionExpr };
+          }
+          return findReplacementRole(expr.value, tileIndex, {
+            kind: "value",
+            constraint: {
+              kind: "typed",
+              expectedType: expr.tileDef.dataType,
+              takesNil: expr.value.parenGroup !== void 0
+            }
+          }, operatorOverloads, conversions2);
         }
         return parentRole;
       }
@@ -17923,6 +18369,9 @@ function requireTileSuggestions() {
       }
       return result;
     }
+    if (expr.kind !== "empty" && expr.kind !== "errorExpr" && holdsStrandedLoneWord(expr, expr.parenGroup === "closed" ? void 0 : expr.span.to, context2.replaceTileIndex)) {
+      return result;
+    }
     if (context2.replaceTileIndex !== void 0 && expr.kind !== "empty") {
       if (exprContainsTileIndex(expr, context2.replaceTileIndex)) {
         const role = findReplacementRole(expr, context2.replaceTileIndex, { kind: "expressionPosition" }, operatorOverloads, conversions2);
@@ -17946,20 +18395,30 @@ function requireTileSuggestions() {
         }
         const callDef2 = expr.tileDef.action.callDef;
         const filledSlotIds = collectFilledSlotIds(expr);
-        const needsSlots = actionCallTakesArgs(expr, context2.unclosedParenDepth);
+        const awaitedWord = wordAwaitingValueAt(expr, expr.span.to);
+        const needsSlots = actionCallTakesArgs(expr, awaitedWord, context2.unclosedParenDepth);
         if (needsSlots) {
           suggestActionCallTiles(expr, expr.span.to, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth);
         }
         if (trailingValueExpr(expr) !== void 0 || expr.kind === "sensor" && !needsSlots && callDef2.argSlots.size() === 0 && (0, interfaces_1.isInlineTileDef)(expr.tileDef)) {
           const leftExpr = trailingValueExpr(expr) ?? expr;
           const leftType = operatorOverloads ? getExprOutputType(leftExpr, operatorOverloads) : void 0;
-          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftExpr);
+          const afterSensorValue = expr.kind === "sensor" && leftExpr !== expr;
+          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftExpr, afterSensorValue ? "arithmetic" : "all");
+          if (afterSensorValue && expr.parenGroup === "unclosed" && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec)) {
+            suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(expr), operatorOverloads, expr, "resultTaking");
+          }
           suggestCloseParenIfNeeded(context2, catalogs, result);
           const trailingForAccessor = trailingPrimaryExpr(leftExpr);
           const acceptedTypes = leftExpr === expr ? void 0 : collectActionCallExpectedTypes(expr, catalogs, types2);
           suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(trailingForAccessor, operatorOverloads) ?? getExprOutputType(trailingForAccessor), acceptedTypes);
-        } else if (expr.parenGroup === "unclosed" && !hasParametersNeedingValues(expr) && !hasIncompleteAnonValues(expr) && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec)) {
+        } else if (expr.parenGroup === "unclosed" && !hasParametersNeedingValues(expr, awaitedWord) && !hasIncompleteAnonValues(expr) && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec)) {
           suggestCloseParenIfNeeded(context2, catalogs, result);
+          if (expr.kind === "sensor" && awaitedWord !== void 0) {
+            const resultType = getExprOutputType(expr);
+            suggestInfixOperators(context2, catalogs, conversions2, result, resultType, operatorOverloads, expr);
+            suggestAccessorTiles(context2, catalogs, types2, conversions2, result, resultType);
+          }
         }
         break;
       }
@@ -17968,15 +18427,20 @@ function requireTileSuggestions() {
           const innerExpr = expr.operand;
           const callDef2 = innerExpr.tileDef.action.callDef;
           const filledSlotIds = collectFilledSlotIds(innerExpr);
-          const needsSlots = actionCallTakesArgs(innerExpr, context2.unclosedParenDepth);
+          const awaitedWord = wordAwaitingValueAt(innerExpr, expr.span.to);
+          const needsSlots = actionCallTakesArgs(innerExpr, awaitedWord, context2.unclosedParenDepth);
           if (needsSlots) {
             suggestActionCallTiles(innerExpr, expr.span.to, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth);
           }
-          const operandComplete = innerExpr.kind === "sensor" && !hasParametersNeedingValues(innerExpr) && !hasIncompleteAnonValues(innerExpr) && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec);
+          const operandComplete = innerExpr.kind === "sensor" && !hasParametersNeedingValues(innerExpr, awaitedWord) && !hasIncompleteAnonValues(innerExpr) && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec);
           if (trailingValueExpr(innerExpr) !== void 0 || operandComplete) {
             const leftExpr = trailingValueExpr(innerExpr) ?? expr;
             const leftType = operatorOverloads ? getExprOutputType(leftExpr, operatorOverloads) : void 0;
-            suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftExpr);
+            const afterSensorValue = innerExpr.kind === "sensor" && leftExpr !== expr;
+            suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftExpr, afterSensorValue ? "arithmetic" : "all");
+            if (afterSensorValue && operandComplete) {
+              suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(expr, operatorOverloads), operatorOverloads, expr, "resultTaking");
+            }
             suggestCloseParenIfNeeded(context2, catalogs, result);
             const trailingForAccessor = trailingPrimaryExpr(leftExpr);
             const innerAcceptedTypes = leftExpr === expr ? void 0 : collectActionCallExpectedTypes(innerExpr, catalogs, types2);
@@ -17992,6 +18456,9 @@ function requireTileSuggestions() {
           const expectedType = incompleteExprExpectedType(expr, operatorOverloads);
           const ctx = expectedType ? { ...context2, expectedType } : context2;
           suggestExpressionTiles(ctx, catalogs, conversions2, types2, availableWhenResult, result, true, true);
+          if (missingOperandTakesNil(expr, operatorOverloads)) {
+            suggestNilLiteral(context2.ruleSide, catalogs, result);
+          }
         }
         break;
       }
@@ -18003,17 +18470,27 @@ function requireTileSuggestions() {
       case "fieldAccess":
         if (isCompleteValueExpr(expr)) {
           const trailingExpr = trailingPrimaryExpr(expr);
-          if (trailingExpr.kind === "sensor" && actionCallTakesArgs(trailingExpr, context2.unclosedParenDepth)) {
+          const awaitedWord = trailingExpr.kind === "sensor" ? wordAwaitingValueAt(trailingExpr, expr.span.to) : void 0;
+          if (trailingExpr.kind === "sensor" && actionCallTakesArgs(trailingExpr, awaitedWord, context2.unclosedParenDepth)) {
             suggestActionCallTiles(trailingExpr, expr.span.to, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth);
           }
-          const leftType = operatorOverloads ? getExprOutputType(expr, operatorOverloads) : void 0;
-          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, expr);
-          suggestCloseParenIfNeeded(context2, catalogs, result);
-          suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(trailingExpr, operatorOverloads) ?? getExprOutputType(trailingExpr), trailingPrimaryAcceptedTypes(expr, operatorOverloads));
+          if (trailingExpr.kind !== "sensor" || !hasParametersNeedingValues(trailingExpr, awaitedWord)) {
+            const leftType = operatorOverloads ? getExprOutputType(expr, operatorOverloads) : void 0;
+            const sensorValue = trailingExpr.kind === "sensor" ? trailingValueExpr(trailingExpr) : void 0;
+            suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, expr, sensorValue !== void 0 ? "resultTaking" : "all");
+            if (sensorValue !== void 0) {
+              suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(sensorValue, operatorOverloads), operatorOverloads, sensorValue, "arithmetic");
+            }
+            suggestCloseParenIfNeeded(context2, catalogs, result);
+            suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(trailingExpr, operatorOverloads) ?? getExprOutputType(trailingExpr), trailingPrimaryAcceptedTypes(expr, operatorOverloads));
+          }
         } else {
           const expectedType = incompleteExprExpectedType(expr, operatorOverloads);
           const ctx = expectedType ? { ...context2, expectedType } : context2;
           suggestExpressionTiles(ctx, catalogs, conversions2, types2, availableWhenResult, result, true);
+          if (missingOperandTakesNil(expr, operatorOverloads)) {
+            suggestNilLiteral(context2.ruleSide, catalogs, result);
+          }
         }
         break;
     }
@@ -18048,6 +18525,12 @@ function requireTileSuggestions() {
         return;
       }
     }
+  }
+  function suggestNilLiteral(ruleSide, catalogs, result) {
+    const tileDef = findTileInCatalogs((0, interfaces_1.mkLiteralTileId)(runtime_1.CoreTypeIds.Nil, "nil"), catalogs);
+    if (tileDef === void 0 || tileDef.hidden || tileDef.deprecated || !isPlacementValid(tileDef, ruleSide))
+      return;
+    result.exact.push({ tileDef, compatibility: TileCompatibility.Exact, conversionCost: 0 });
   }
   function suggestExpressionTiles(context2, catalogs, conversions2, types2, availableWhenResult, result, valueOnly = false, allowNonInlineSensors = false, prefixOperandType) {
     const seen = new uniqueset_1.UniqueSet();
@@ -18090,6 +18573,8 @@ function requireTileSuggestions() {
         }
         if ((valueOnly || insideParens) && tileDef.kind === "actuator")
           continue;
+        if (valueOnly && isNilLiteral(tileDef))
+          continue;
         if (!isPlacementValid(tileDef, context2.ruleSide))
           continue;
         if (!areRequirementsMet(tileDef, context2.availableCapabilities, context2.availableOutputKeys))
@@ -18118,7 +18603,7 @@ function requireTileSuggestions() {
       }
     }
   }
-  function suggestInfixOperators(context2, catalogs, conversions2, result, leftOperandType, operatorOverloads, leftExpr) {
+  function suggestInfixOperators(context2, catalogs, conversions2, result, leftOperandType, operatorOverloads, leftExpr, operators2 = "all") {
     const seen = new uniqueset_1.UniqueSet();
     const canFilter = leftOperandType !== void 0 && operatorOverloads !== void 0;
     const lhsIsLValue = leftExpr !== void 0 && (leftExpr.kind === "variable" || leftExpr.kind === "fieldAccess") && (0, lvalue_1.isLValue)(leftExpr);
@@ -18133,6 +18618,8 @@ function requireTileSuggestions() {
           continue;
         const opDef = tileDef;
         if (opDef.op.parse.fixity !== "infix")
+          continue;
+        if (operators2 !== "all" && (0, parser_1.isArithmeticOperator)(opDef.op.id) !== (operators2 === "arithmetic"))
           continue;
         if (opDef.op.id === runtime_1.CoreOpId.Assign && !lhsIsLValue)
           continue;
@@ -18334,11 +18821,10 @@ function requireTileSuggestions() {
       }
     }
   }
-  function sensorAnonymousSlotAccepts(sensorDef, valueTypes, catalogs, conversions2, types2) {
-    const argSlots = sensorDef.action.callDef.argSlots;
+  function anonymousSlotAccepts(argSlots, valueTypes, catalogs, conversions2) {
     for (let i = 0; i < argSlots.size(); i++) {
       const slot = argSlots.get(i);
-      if (!slot.argSpec.anonymous)
+      if (!(0, runtime_1.isDeclaredArgSlot)(slot) || !slot.argSpec.anonymous)
         continue;
       const argTileDef = findTileInCatalogs(slot.argSpec.tileId, catalogs);
       if (!argTileDef || argTileDef.kind !== "parameter")
@@ -18373,9 +18859,9 @@ function requireTileSuggestions() {
           continue;
         if (seen.has(tileDef.tileId))
           continue;
-        if (!sensorAnonymousSlotAccepts(tileDef, absorbedTypes, catalogs, conversions2)) {
+        const argSlots = tileDef.action.callDef.argSlots;
+        if (!anonymousSlotAccepts(argSlots, absorbedTypes, catalogs, conversions2))
           continue;
-        }
         seen.add(tileDef.tileId);
         result.exact.push({
           tileDef,
@@ -18406,10 +18892,13 @@ function requireTileSuggestions() {
         if ((constraint == null ? void 0 : constraint.kind) === "operand") {
           const atExpressionHead = replacementIsAtExpressionHead(context2);
           suggestExpressionsForAnonymousSlots(constraint.types, context2.ruleSide, catalogs, conversions2, types2, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, context2.availableCapabilities, context2.availableOutputKeys, !atExpressionHead);
-          if (atExpressionHead) {
+          if (atExpressionHead && context2.expr !== void 0 && isArithmeticValueExpr(context2.expr)) {
             suggestValueAbsorbingSensors(context2, catalogs, conversions2, types2, availableWhenResult, constraint.types, result);
           }
           suggestPrefixOperatorsForValue(context2.ruleSide, catalogs, constraint.types, result, context2.availableCapabilities);
+          if (constraint.takesNil === true) {
+            suggestNilLiteral(context2.ruleSide, catalogs, result);
+          }
           suggestOpenParen(context2.ruleSide, catalogs, result);
           break;
         }
@@ -18422,12 +18911,19 @@ function requireTileSuggestions() {
           expectedType: (constraint == null ? void 0 : constraint.kind) === "typed" ? constraint.expectedType : context2.expectedType
         };
         suggestExpressionTiles(ctx, catalogs, conversions2, types2, availableWhenResult, result, true);
+        if ((constraint == null ? void 0 : constraint.kind) === "typed" && constraint.takesNil === true) {
+          suggestNilLiteral(context2.ruleSide, catalogs, result);
+        }
         break;
       }
       case "infixOperator": {
-        const leftType = role.leftExpr && operatorOverloads ? getExprOutputType(role.leftExpr, operatorOverloads) : void 0;
-        suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, role.leftExpr);
         const rightAbsent = role.rightExpr === void 0 || role.rightExpr.kind === "empty" || role.rightExpr.kind === "errorExpr";
+        if (suggestForWordBeforeReplacedTile(role.leftExpr, rightAbsent ? void 0 : role.rightExpr, true, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result)) {
+          break;
+        }
+        const leftType = role.leftExpr && operatorOverloads ? getExprOutputType(role.leftExpr, operatorOverloads) : void 0;
+        const inSensorValue = context2.expr !== void 0 && context2.replaceTileIndex !== void 0 && operatorStandsInSensorValue(context2.expr, context2.replaceTileIndex, false);
+        suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, role.leftExpr, inSensorValue ? "arithmetic" : "all");
         if (rightAbsent) {
           suggestCloseParenIfNeeded(context2, catalogs, result);
         }
@@ -18439,7 +18935,7 @@ function requireTileSuggestions() {
       case "prefixOperator": {
         const operandType = role.operandExpr ? getExprOutputType(role.operandExpr, operatorOverloads) : void 0;
         suggestPrefixOperators(context2, catalogs, result, operandType);
-        if (operandType !== void 0) {
+        if (operandType !== void 0 && (!replacementIsAtExpressionHead(context2) || context2.expr !== void 0 && isArithmeticValueExpr(context2.expr))) {
           suggestValueAbsorbingSensors(context2, catalogs, conversions2, types2, availableWhenResult, list_1.List.from([operandType]), result);
         }
         suggestOpenParen(context2.ruleSide, catalogs, result);
@@ -18450,22 +18946,48 @@ function requireTileSuggestions() {
         const leftValue = context2.replaceTileIndex !== void 0 ? slotValueEndingAt(role.actionExpr, context2.replaceTileIndex) : void 0;
         if (leftValue !== void 0) {
           const leftType = getExprOutputType(leftValue, operatorOverloads);
-          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftValue);
+          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftValue, role.actionExpr.kind === "sensor" ? "arithmetic" : "all");
+          const resultTaker = role.actionExpr.kind === "sensor" && context2.expr !== void 0 ? resultTakerAfterSensorValue(context2.expr, role.actionExpr, collectFilledSlotIds(role.actionExpr, role.excludeSlotId)) : void 0;
+          if (resultTaker !== void 0) {
+            suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(resultTaker, operatorOverloads), operatorOverloads, resultTaker, "resultTaking");
+          }
         }
         break;
       }
       case "accessorPosition":
+        if (suggestForWordBeforeReplacedTile(role.objectExpr, void 0, role.standsAlone, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result)) {
+          break;
+        }
         suggestAccessorTiles(context2, catalogs, types2, conversions2, result, role.structTypeId);
         break;
     }
   }
-  function suggestActionCallTiles(actionExpr, insertionTileIndex, ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSibling, result, excludeSlotId, availableCapabilities, availableOutputKeys, unclosedParenDepth) {
+  function suggestForWordBeforeReplacedTile(operand, displacedValue, callResultFits, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result) {
+    const call = operand !== void 0 ? trailingPrimaryExpr(operand) : void 0;
+    if (call === void 0 || call.kind !== "sensor" || context2.replaceTileIndex === void 0)
+      return false;
+    const awaitedWord = wordAwaitingValueAt(call, context2.replaceTileIndex);
+    if (awaitedWord === void 0)
+      return false;
+    if (callResultFits) {
+      suggestActionCallTiles(call, context2.replaceTileIndex, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth, displacedValue);
+    }
+    return !declaresOptionalValue(call, awaitedWord.slotId);
+  }
+  function suggestActionCallTiles(actionExpr, insertionTileIndex, ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSibling, result, excludeSlotId, availableCapabilities, availableOutputKeys, unclosedParenDepth, displacedValue) {
     const callDef2 = actionExpr.tileDef.action.callDef;
     const filledSlotIds = collectFilledSlotIds(actionExpr, excludeSlotId);
     const availableSlots = list_1.List.empty();
     collectAvailableArgSlots(callDef2.callSpec, callDef2.argSlots, filledSlotIds, availableSlots, 1, callDef2.callSpec);
-    const valuePending = (unclosedParenDepth ?? 0) > 0 && hasUnclosedParenGroupInArgs(actionExpr, excludeSlotId) || hasParametersNeedingValues(actionExpr, excludeSlotId) || hasIncompleteAnonValues(actionExpr, excludeSlotId) || hasStructValuePendingAccessor(actionExpr, catalogs, types2, excludeSlotId);
+    const awaitedWord = wordAwaitingValueAt(actionExpr, insertionTileIndex);
+    const replacedValueSlotId = excludeSlotId ?? (awaitedWord == null ? void 0 : awaitedWord.slotId);
+    const followingValue = awaitedWord !== void 0 ? displacedValue ?? valueOfWordAt(actionExpr, insertionTileIndex) : void 0;
+    const followingValueNeedsTaker = followingValue !== void 0 && !anonymousSlotAccepts(availableSlots, list_1.List.from([getExprOutputType(followingValue, operatorOverloads) ?? runtime_1.CoreTypeIds.Unknown]), catalogs, conversions2);
+    const valuePending = (unclosedParenDepth ?? 0) > 0 && hasUnclosedParenGroupInArgs(actionExpr, replacedValueSlotId) || hasParametersNeedingValues(actionExpr, awaitedWord, replacedValueSlotId) || hasIncompleteAnonValues(actionExpr, replacedValueSlotId) || hasStructValuePendingAccessor(actionExpr, catalogs, types2, replacedValueSlotId);
     const valueExpectedTypes = list_1.List.empty();
+    let bareSlotOpen = false;
+    let operandTakesNil = false;
+    let emptyGroupOpen = false;
     for (let i = 0; i < availableSlots.size(); i++) {
       const slot = availableSlots.get(i);
       const argTileDef = findTileInCatalogs(slot.argSpec.tileId, catalogs);
@@ -18474,8 +18996,9 @@ function requireTileSuggestions() {
       if (slot.argSpec.anonymous) {
         if (argTileDef.kind === "parameter") {
           valueExpectedTypes.push(argTileDef.dataType);
+          bareSlotOpen = true;
         }
-      } else if (!valuePending) {
+      } else if (!valuePending && !(followingValueNeedsTaker && argTileDef.kind === "modifier")) {
         if (!areRequirementsMet(argTileDef, availableCapabilities, void 0))
           continue;
         result.exact.push({
@@ -18486,11 +19009,16 @@ function requireTileSuggestions() {
       }
     }
     for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      if (actionExpr.parameters.get(i).slotId === excludeSlotId)
+      if (actionExpr.parameters.get(i).slotId === replacedValueSlotId)
         continue;
       const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind === "parameter" && isParameterValueMissing(slotExpr.value)) {
+      if (hasUnfinishedValue(slotExpr)) {
         valueExpectedTypes.push(slotExpr.tileDef.dataType);
+        if (slotExpr.value !== void 0 && isEmptyOpenGroup(slotExpr.value)) {
+          emptyGroupOpen = true;
+        } else if (slotExpr.value !== void 0 && missingOperandTakesNil(slotExpr.value, operatorOverloads)) {
+          operandTakesNil = true;
+        }
       }
     }
     const includeAnonErrors = (unclosedParenDepth ?? 0) > 0;
@@ -18500,8 +19028,12 @@ function requireTileSuggestions() {
       const isIncomplete = anonExpr.kind !== "empty" && anonExpr.kind !== "errorExpr" && !isCompleteValueExpr(anonExpr);
       const isErrorInUnclosedParen = includeAnonErrors && anonExpr.kind === "errorExpr";
       if (isIncomplete || isErrorInUnclosedParen) {
+        if (isEmptyOpenGroup(anonExpr))
+          emptyGroupOpen = true;
         let usedOperandType = false;
         if (isIncomplete) {
+          if (missingOperandTakesNil(anonExpr, opOverloads))
+            operandTakesNil = true;
           const operandType = incompleteExprExpectedType(anonExpr, opOverloads);
           if (operandType !== void 0) {
             valueExpectedTypes.push(operandType);
@@ -18511,8 +19043,9 @@ function requireTileSuggestions() {
         if (!usedOperandType) {
           const slotId = actionExpr.anons.get(i).slotId;
           for (let j = 0; j < callDef2.argSlots.size(); j++) {
-            if (callDef2.argSlots.get(j).slotId === slotId) {
-              const argTileDef = findTileInCatalogs(callDef2.argSlots.get(j).argSpec.tileId, catalogs);
+            const slotDef = callDef2.argSlots.get(j);
+            if ((0, runtime_1.isDeclaredArgSlot)(slotDef) && slotDef.slotId === slotId) {
+              const argTileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
               if (argTileDef && argTileDef.kind === "parameter") {
                 valueExpectedTypes.push(argTileDef.dataType);
               }
@@ -18522,9 +19055,18 @@ function requireTileSuggestions() {
         }
       }
     }
+    if (awaitedWord !== void 0) {
+      valueExpectedTypes.clear();
+      valueExpectedTypes.push(awaitedWord.expr.tileDef.dataType);
+    }
     if (valueExpectedTypes.size() > 0) {
-      suggestExpressionsForAnonymousSlots(valueExpectedTypes, ruleSide, catalogs, conversions2, types2, availableWhenResult, hasPrecedingSibling, result, availableCapabilities, availableOutputKeys);
-      if (slotValueEndingAt(actionExpr, insertionTileIndex) === void 0) {
+      if (!followingValueNeedsTaker) {
+        suggestExpressionsForAnonymousSlots(valueExpectedTypes, ruleSide, catalogs, conversions2, types2, availableWhenResult, hasPrecedingSibling, result, availableCapabilities, availableOutputKeys);
+        if (awaitedWord !== void 0 || bareSlotOpen && !valuePending || emptyGroupOpen || operandTakesNil) {
+          suggestNilLiteral(ruleSide, catalogs, result);
+        }
+      }
+      if (actionExpr.kind === "sensor" || slotValueEndingAt(actionExpr, insertionTileIndex) === void 0) {
         suggestPrefixOperatorsForValue(ruleSide, catalogs, valueExpectedTypes, result, availableCapabilities);
       }
       suggestOpenParen(ruleSide, catalogs, result);
@@ -18539,9 +19081,9 @@ function requireTileSuggestions() {
         const tileDef = allTiles.get(ti);
         if (tileDef.hidden || tileDef.deprecated)
           continue;
-        if (!isValueProducingTile(tileDef))
+        if (!isValueProducingTile(tileDef) || isNilLiteral(tileDef))
           continue;
-        if (tileDef.kind === "sensor" && !allowNonInlineSensors && !(0, interfaces_1.isInlineTileDef)(tileDef))
+        if (!allowNonInlineSensors && tileDef.kind !== "factory" && !(0, parser_1.beginsOperand)(tileDef))
           continue;
         if (!isPlacementValid(tileDef, ruleSide))
           continue;
@@ -19455,7 +19997,8 @@ function requireExpectedTypes() {
     visitParameter(expr) {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       typeInfo.expected = expr.tileDef.dataType;
-      (0, types_1.acceptExprVisitor)(expr.value, this);
+      if (expr.value !== void 0)
+        (0, types_1.acceptExprVisitor)(expr.value, this);
     }
     visitModifier(expr) {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
@@ -19552,11 +20095,45 @@ function requireInferredTypes() {
       }
       return void 0;
     }
+    /**
+     * Whether `expr` is the nil literal: a literal whose value type is the
+     * non-nullable nil type.
+     */
+    isNilLiteral(expr) {
+      if (expr.kind !== "literal")
+        return false;
+      const def = this.typeRegistry.get(expr.tileDef.valueType);
+      return def !== void 0 && !def.nullable && def.coreType === runtime_1.NativeType.Nil;
+    }
+    /**
+     * Checks the value of the placed argument `slotEntry` -- a bare value, or a
+     * parameter's value -- against the type of the slot it fills. Reports
+     * `TileNotFound` when the slot's tile is not registered and
+     * `TileTypeMismatch` when that tile is not a parameter. A value of the
+     * slot's type is valid as it is; a value a registered conversion reaches
+     * records that conversion on `slotEntry.expr`'s TypeInfo and reports
+     * `DataTypeConverted`; any other value reports `DataTypeMismatch`. In an
+     * anonymous slot of a choice group, the value is checked against the
+     * group's anonymous options instead: an option of its type, else the first
+     * option a conversion reaches, takes it, and `slotEntry` moves to that
+     * option's slot; with neither, it reports `DataTypeMismatch` naming every
+     * option.
+     *
+     * A parameter word with no value, an argument with no TypeInfo, and a slot
+     * that is not declared are skipped. The nil literal is held to the tile
+     * checks and, once past them, is valid in any slot: it reports nothing
+     * further, records no conversion, and stays in the slot the parser gave it.
+     * Every other value, including one of the nil type, is checked by type.
+     */
     validateActionCallSlot(slotEntry, argSlots, context2, slotType) {
+      if (slotEntry.expr.kind === "parameter" && slotEntry.expr.value === void 0)
+        return;
       const typeInfo = this.env.get(slotEntry.expr.nodeId);
       if (!typeInfo)
         return;
       const slotDef = argSlots.get(slotEntry.slotId);
+      if (!(0, runtime_1.isDeclaredArgSlot)(slotDef))
+        return;
       const tileId = slotDef.argSpec.tileId;
       const tileDef = this.findTileDefById(tileId);
       if (!tileDef) {
@@ -19579,10 +20156,13 @@ function requireInferredTypes() {
       }
       const parmTileDef = tileDef;
       const slotTileType = parmTileDef.dataType;
+      const value2 = slotEntry.expr.kind === "parameter" && slotEntry.expr.value ? slotEntry.expr.value : slotEntry.expr;
+      if (this.isNilLiteral(value2))
+        return;
       if (slotDef.choiceGroup !== void 0 && slotDef.argSpec.anonymous) {
         const options = [];
         argSlots.forEach((s) => {
-          if (s.choiceGroup !== slotDef.choiceGroup || !s.argSpec.anonymous)
+          if (!(0, runtime_1.isDeclaredArgSlot)(s) || s.choiceGroup !== slotDef.choiceGroup || !s.argSpec.anonymous)
             return;
           const td = this.findTileDefById(s.argSpec.tileId);
           if (td && td.kind === "parameter") {
@@ -19616,7 +20196,7 @@ function requireInferredTypes() {
         }
         const expectedTypes2 = [];
         argSlots.forEach((s) => {
-          if (s.choiceGroup !== slotDef.choiceGroup)
+          if (!(0, runtime_1.isDeclaredArgSlot)(s) || s.choiceGroup !== slotDef.choiceGroup)
             return;
           const td = this.findTileDefById(s.argSpec.tileId);
           if (td && td.kind === "parameter") {
@@ -19783,6 +20363,15 @@ function requireInferredTypes() {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       typeInfo.inferred = expr.tileDef.outputType;
     }
+    /**
+     * Infers an assignment's type, the type of the value it stores, and gives its
+     * target that type. The nil literal is valid for any target and stores nil
+     * with the target's type. A value of the target's type, or of an unknown type
+     * or assigned to a target of an unknown type, is stored with its own type. A
+     * value whose type a registered conversion turns into the target's type has
+     * that conversion recorded on its TypeInfo, is stored with the target's type,
+     * and reports `DataTypeConverted`; any other value reports `DataTypeMismatch`.
+     */
     visitAssignment(expr) {
       (0, types_1.acceptExprVisitor)(expr.target, this);
       const targetTypeInfo = this.ensureTypeInfo(expr.target.nodeId);
@@ -19791,7 +20380,9 @@ function requireInferredTypes() {
       const valueTypeInfo = this.env.get(expr.value.nodeId);
       const assignmentTypeInfo = this.ensureTypeInfo(expr.nodeId);
       let storedType = (valueTypeInfo == null ? void 0 : valueTypeInfo.inferred) || runtime_1.CoreTypeNames.Unknown;
-      if (valueTypeInfo && targetTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown && valueTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown && targetTypeInfo.inferred !== valueTypeInfo.inferred) {
+      if (this.isNilLiteral(expr.value)) {
+        storedType = targetTypeInfo.inferred;
+      } else if (valueTypeInfo && targetTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown && valueTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown && targetTypeInfo.inferred !== valueTypeInfo.inferred) {
         const convPath = this.conversions.findBestPath(valueTypeInfo.inferred, targetTypeInfo.inferred, runtime_1.MAX_COERCION_PATH_LENGTH);
         if (convPath && convPath.size() > 0) {
           const conversion = convPath.get(0);
@@ -19822,8 +20413,11 @@ function requireInferredTypes() {
       assignmentTypeInfo.inferred = storedType;
       targetTypeInfo.inferred = storedType;
     }
+    /** Infers a parameter's type as its value's; a lone word, with no value, keeps the unknown type. */
     visitParameter(expr) {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
+      if (expr.value === void 0)
+        return;
       (0, types_1.acceptExprVisitor)(expr.value, this);
       const valueTypeInfo = this.env.get(expr.value.nodeId);
       if (valueTypeInfo) {
@@ -19941,12 +20535,43 @@ function requireRuleCompiler() {
   const dict_1 = /* @__PURE__ */ requireDict();
   const list_1 = /* @__PURE__ */ requireList();
   const logger_1 = /* @__PURE__ */ requireLogger();
+  const stream_1 = /* @__PURE__ */ requireStream();
+  const string_1 = /* @__PURE__ */ requireString();
   const types_1 = /* @__PURE__ */ requireTypes$1();
   const runtime_1 = /* @__PURE__ */ requireRuntime();
   const value_1 = /* @__PURE__ */ requireValue();
   const interfaces_1 = /* @__PURE__ */ requireInterfaces();
   const diagnostics_1 = /* @__PURE__ */ requireDiagnostics();
   const types_2 = /* @__PURE__ */ requireTypes();
+  const kPresentFalsyTypes = list_1.List.from([
+    runtime_1.NativeType.Boolean,
+    runtime_1.NativeType.Number,
+    runtime_1.NativeType.String,
+    runtime_1.NativeType.List,
+    runtime_1.NativeType.Map,
+    runtime_1.NativeType.Buffer
+  ]);
+  function placedArgValues(anons, parameters2) {
+    const values = list_1.List.empty();
+    let a = 0;
+    let p = 0;
+    while (a < anons.size() || p < parameters2.size()) {
+      if (p < parameters2.size() && (a >= anons.size() || parameters2.get(p).at < anons.get(a).at)) {
+        const entry = parameters2.get(p);
+        p++;
+        if (entry.expr.kind !== "parameter" || entry.expr.value !== void 0) {
+          values.push(entry);
+        }
+      } else {
+        values.push(anons.get(a));
+        a++;
+      }
+    }
+    return values;
+  }
+  function placedValueNode(expr) {
+    return expr.kind === "parameter" && expr.value !== void 0 ? expr.value : expr;
+  }
   class ExprCompiler {
     constructor(emitter2, context2) {
       __publicField(this, "emitter");
@@ -19998,12 +20623,70 @@ function requireRuleCompiler() {
       this.pushNil();
       this.pushNil();
       (0, types_2.acceptExprVisitor)(expr.left, this);
-      this.emitConversionIfNeeded(expr.left.nodeId);
+      this.emitGuardedConversion(expr.left);
       this.emitter.stackSetRel(1);
       (0, types_2.acceptExprVisitor)(expr.right, this);
-      this.emitConversionIfNeeded(expr.right.nodeId);
+      this.emitGuardedConversion(expr.right);
       this.emitter.stackSetRel(0);
       this.emitBinaryOp(typeInfo);
+    }
+    /**
+     * Emits the conversion inference annotated on `value`, just evaluated onto
+     * the stack, behind {@link emitNothingTest}: a value that is nothing skips
+     * the conversion and NIL replaces it. A fixed literal (see
+     * {@link fixedLiteralType}) other than nil converts untested; the nil
+     * literal converts nothing and stands as NIL. Emits nothing when `value`
+     * carries no conversion.
+     *
+     * Stack effect: `[value] -> [converted value or NIL]`.
+     */
+    emitGuardedConversion(value2) {
+      var _a;
+      if (((_a = this.context.typeEnv.get(value2.nodeId)) == null ? void 0 : _a.conversion) === void 0) {
+        return;
+      }
+      const literalType = this.fixedLiteralType(value2);
+      if (literalType !== void 0) {
+        if (literalType !== runtime_1.NativeType.Nil) {
+          this.emitConversionIfNeeded(value2.nodeId);
+        }
+        return;
+      }
+      const nothingLabel = this.emitter.label();
+      const endLabel = this.emitter.label();
+      this.emitNothingTest(value2, nothingLabel);
+      this.emitConversionIfNeeded(value2.nodeId);
+      this.emitter.jmp(endLabel);
+      this.emitter.mark(nothingLabel);
+      this.emitter.pop();
+      this.pushNil();
+      this.emitter.mark(endLabel);
+    }
+    /**
+     * The native type of `value`'s value type when `value` is a fixed literal:
+     * the nil literal, or a literal tile of a non-nullable number, boolean,
+     * string, or enum type. Undefined for every other expression, a literal tile
+     * of any other type included.
+     */
+    fixedLiteralType(value2) {
+      if (value2.kind !== "literal") {
+        return void 0;
+      }
+      const def = this.context.typeRegistry.get(value2.tileDef.valueType);
+      if (def === void 0 || def.nullable) {
+        return void 0;
+      }
+      const coreType = def.coreType;
+      switch (coreType) {
+        case runtime_1.NativeType.Nil:
+        case runtime_1.NativeType.Number:
+        case runtime_1.NativeType.Boolean:
+        case runtime_1.NativeType.String:
+        case runtime_1.NativeType.Enum:
+          return coreType;
+        default:
+          return void 0;
+      }
     }
     /**
      * Emit a type-conversion call if the node's TypeInfo has a conversion.
@@ -20083,7 +20766,7 @@ function requireRuleCompiler() {
       }
       this.pushNil();
       (0, types_2.acceptExprVisitor)(expr.operand, this);
-      this.emitConversionIfNeeded(expr.operand.nodeId);
+      this.emitGuardedConversion(expr.operand);
       this.emitter.stackSetRel(0);
       this.emitUnaryOp(typeInfo);
     }
@@ -20106,7 +20789,27 @@ function requireRuleCompiler() {
     // Literals
     // ==========================================
     visitLiteral(expr) {
-      this.pushLiteralValue(expr.tileDef.value);
+      const value2 = expr.tileDef.value;
+      if (types_1.TypeUtils.isString(value2) && string_1.StringUtils.utf8ByteLength(value2) > stream_1.kMaxLongStringLength) {
+        this.reportStringTooLarge(expr.nodeId, "Text");
+        this.pushNilPlaceholder();
+        return;
+      }
+      this.pushLiteralValue(value2);
+    }
+    /**
+     * Record a {@link CompilationDiagCode.StringTooLarge} error for the string
+     * `what` names ("Text" or "A variable name") at node `nodeId`.
+     */
+    reportStringTooLarge(nodeId, what) {
+      const sideName = this.context.ruleSide === interfaces_1.RuleSide.When ? "WHEN" : "DO";
+      this.context.diags.push({
+        code: diagnostics_1.CompilationDiagCode.StringTooLarge,
+        severity: (0, diagnostics_1.diagnosticSeverity)(diagnostics_1.CompilationDiagCode.StringTooLarge),
+        message: `${what} in rule '${this.context.rulePath}' ${sideName} is too long to compile.`,
+        nodeId,
+        params: { rulePath: this.context.rulePath, side: this.context.ruleSide }
+      });
     }
     /**
      * Add `value` to the appropriate typed sub-pool and emit the matching
@@ -20169,6 +20872,7 @@ function requireRuleCompiler() {
       this.emitter.loadVarSlot(varNameIdx);
     }
     visitOutput(expr) {
+      this.pinStructType(expr.tileDef.outputType);
       this.pushNil();
       this.pushStringConstant(expr.tileDef.outputKey);
       this.emitter.hostCall(runtime_1.CoreFuncId.RuleContextGetVariable, 2, this.nextCallSiteId());
@@ -20178,17 +20882,22 @@ function requireRuleCompiler() {
      * records `varType` and resolves that type's starting value into the value
      * constant pool. A later occurrence of the same name at a different type
      * shares the slot and reports a
-     * {@link CompilationDiagCode.VariableTypeConflict}.
+     * {@link CompilationDiagCode.VariableTypeConflict}. Minting a slot for a
+     * name too long to compile reports a
+     * {@link CompilationDiagCode.StringTooLarge}.
      *
      * @param varName - Variable name carried by the variable tile.
      * @param varType - Data type the tile declares the variable at.
-     * @param nodeId - Node id the conflict diagnostic points at.
+     * @param nodeId - Node id the diagnostics point at.
      */
     getOrCreateVariableIndex(varName, varType, nodeId) {
       const existingIdx = this.context.variableIndices.get(varName);
       if (existingIdx !== void 0) {
         this.reportVariableTypeConflictIfAny(varName, varType, nodeId);
         return existingIdx;
+      }
+      if (string_1.StringUtils.utf8ByteLength(varName) > stream_1.kMaxLongStringLength) {
+        this.reportStringTooLarge(nodeId, "A variable name");
       }
       const newIdx = this.context.variableNames.size();
       this.context.variableIndices.set(varName, newIdx);
@@ -20242,31 +20951,125 @@ function requireRuleCompiler() {
       if (expr.target.kind === "fieldAccess") {
         const fieldId = (_a = this.context.typeEnv.get(expr.target.nodeId)) == null ? void 0 : _a.fieldId;
         if (fieldId !== void 0) {
-          (0, types_2.acceptExprVisitor)(expr.target.object, this);
-          (0, types_2.acceptExprVisitor)(expr.value, this);
-          this.emitConversionIfNeeded(expr.value.nodeId);
-          this.emitter.structDeepCopy();
-          this.emitter.structSetField(fieldId);
+          this.emitGuardedFieldStore(expr.target, expr.value, fieldId);
         } else {
           (0, types_2.acceptExprVisitor)(expr.target.object, this);
           this.pushStringConstant(expr.target.accessor.fieldName);
           (0, types_2.acceptExprVisitor)(expr.value, this);
-          this.emitConversionIfNeeded(expr.value.nodeId);
+          this.emitGuardedConversion(expr.value);
           this.emitter.setField();
         }
       } else {
         const varNameIdx = this.getOrCreateVariableIndex(expr.target.tileDef.varName, expr.target.tileDef.varType, expr.target.nodeId);
         (0, types_2.acceptExprVisitor)(expr.value, this);
-        this.emitConversionIfNeeded(expr.value.nodeId);
+        this.emitGuardedConversion(expr.value);
         this.emitter.dup();
         this.emitter.storeVarSlot(varNameIdx);
       }
     }
+    /**
+     * Lowers an assignment of `value` to the field `fieldId` of `target`'s object,
+     * whose static type is a concrete struct, as a write-back cascade over the
+     * chain of id-keyed field reads the object is.
+     *
+     * The chain's root is the first object down `target` that is not itself an
+     * id-keyed field read; a target with no such link above its own field is a
+     * chain of length one. Lowering runs in three phases:
+     *
+     * 1. Down: the root evaluates, then each link reads its field from the
+     *    intermediate below it, every intermediate staying on the stack. A falsy
+     *    intermediate (nil, void, unknown, or a struct whose type's existence
+     *    hook reports it gone) reads no further link: NIL stands for every
+     *    intermediate still unread.
+     * 2. Store: the value evaluates unconditionally and converts into the
+     *    field's type by {@link emitGuardedConversion} if inference annotated a
+     *    conversion. When the last intermediate -- the terminal object -- is
+     *    truthy, every intermediate is, and the value is deep-copied (preserving
+     *    the brain's struct value-semantics) and stored into it by numeric id.
+     * 3. Write-back: each intermediate is stored back into the field of its
+     *    parent it was read from, innermost first, by `STRUCT_SET_FIELD` with no
+     *    copy. Every write-back runs whatever its link is: a routed link's field
+     *    setter takes the updated intermediate to the host state behind the
+     *    parent, and a plain link re-stores the reference it read, which changes
+     *    nothing.
+     *
+     * A falsy terminal object skips the store and every write-back, and the
+     * value and the intermediates are discarded. Either way the root is left as
+     * the assignment's result.
+     *
+     * Each intermediate is treated as a copy whose one route back to its parent
+     * is its write-back, as a field getter returning a fresh snapshot makes it.
+     * A link whose getter returns a live reference into host state would make
+     * its own write-back and every write-back outside it a redundant identity
+     * store; lowering such a link differently takes a per-link signal this
+     * emission does not read.
+     *
+     * Stack effect: `[] -> [root]`. Down the chain the stack holds
+     * `[root, i1, ..., iN]`, one entry per intermediate.
+     */
+    emitGuardedFieldStore(target, value2, fieldId) {
+      var _a;
+      const skipLabel = this.emitter.label();
+      const endLabel = this.emitter.label();
+      const links = list_1.List.empty();
+      let root = target.object;
+      while (root.kind === "fieldAccess") {
+        const linkFieldId = (_a = this.context.typeEnv.get(root.nodeId)) == null ? void 0 : _a.fieldId;
+        if (linkFieldId === void 0) {
+          break;
+        }
+        links.push(linkFieldId);
+        root = root.object;
+      }
+      (0, types_2.acceptExprVisitor)(root, this);
+      if (links.size() > 0) {
+        const fillLabels = list_1.List.empty();
+        for (let i = links.size() - 1; i >= 0; i--) {
+          const fillLabel = this.emitter.label();
+          fillLabels.push(fillLabel);
+          this.emitter.dup();
+          this.emitter.jmpIfFalse(fillLabel);
+          this.emitter.dup();
+          this.emitter.structGetField(links.get(i));
+        }
+        const chainEndLabel = this.emitter.label();
+        this.emitter.jmp(chainEndLabel);
+        for (let i = 0; i < fillLabels.size(); i++) {
+          this.emitter.mark(fillLabels.get(i));
+          this.pushNil();
+        }
+        this.emitter.mark(chainEndLabel);
+      }
+      this.emitter.dup();
+      this.emitter.dup();
+      (0, types_2.acceptExprVisitor)(value2, this);
+      this.emitGuardedConversion(value2);
+      this.emitter.stackSetRel(1);
+      this.emitter.jmpIfFalse(skipLabel);
+      this.emitter.structDeepCopy();
+      this.emitter.structSetField(fieldId);
+      for (let i = 0; i < links.size(); i++) {
+        this.emitter.structSetField(links.get(i));
+      }
+      this.emitter.jmp(endLabel);
+      this.emitter.mark(skipLabel);
+      for (let i = 0; i <= links.size(); i++) {
+        this.emitter.pop();
+      }
+      this.emitter.mark(endLabel);
+    }
     // ==========================================
     // Parameters
     // ==========================================
+    /**
+     * Lowers a parameter's value onto the stack. A lone word has no value and
+     * emits nothing.
+     *
+     * Stack effect: `[] -> [value]`, or `[] -> []` for a lone word.
+     */
     visitParameter(expr) {
-      (0, types_2.acceptExprVisitor)(expr.value, this);
+      if (expr.value !== void 0)
+        (0, types_2.acceptExprVisitor)(expr.value, this);
     }
     // ==========================================
     // Modifiers
@@ -20276,22 +21079,183 @@ function requireRuleCompiler() {
     // ==========================================
     // Actuators
     // ==========================================
+    /** Lowers an actuator call; its result is left on the stack, where the DO side ignores it. */
     visitActuator(expr) {
-      const action = expr.tileDef.action;
-      const argSlots = action.callDef.argSlots;
-      this.emitActionArguments(argSlots, expr.anons, expr.parameters, expr.modifiers);
-      const callSiteId = this.nextCallSiteId();
-      this.emitActionDispatch(action, argSlots.size(), callSiteId, expr.nodeId);
+      this.emitActionCall(expr);
     }
     // ==========================================
     // Sensors (Queries/Readings)
     // ==========================================
+    /** Lowers a sensor call, leaving its reading on the stack. */
     visitSensor(expr) {
+      this.emitActionCall(expr);
+    }
+    /**
+     * Lowers an action call: its positional arg buffer, then its dispatch. Each
+     * placed value -- a bare value or a parameter's value -- other than a fixed
+     * literal (see {@link fixedLiteralType}) gates the call: when
+     * {@link emitNothingTest} finds it nothing, no later argument evaluates, the
+     * action is not dispatched, and NIL stands as the call's result. A fixed
+     * literal, the nil literal included, a lone parameter word, and an argument
+     * slot the author left empty gate nothing; a lone word's slot and an empty
+     * slot arrive as NIL.
+     *
+     * Stack effect: `[] -> [result]`.
+     */
+    emitActionCall(expr) {
       const action = expr.tileDef.action;
       const argSlots = action.callDef.argSlots;
-      this.emitActionArguments(argSlots, expr.anons, expr.parameters, expr.modifiers);
+      const argc = argSlots.size();
+      const gate = {};
+      this.emitActionArguments(argSlots, expr.anons, expr.parameters, expr.modifiers, gate);
       const callSiteId = this.nextCallSiteId();
-      this.emitActionDispatch(action, argSlots.size(), callSiteId, expr.nodeId);
+      this.emitActionDispatch(action, argc, callSiteId, expr.nodeId);
+      this.emitNothingGateTail(gate, argc);
+    }
+    /**
+     * The label of `gate` an argument jumps to when it evaluated to nothing,
+     * minted on first use.
+     *
+     * @param gate - The call's gate labels.
+     * @param element - Whether the argument is an element of a repeated slot, with its list below it.
+     */
+    nothingGateLabel(gate, element) {
+      if (element) {
+        gate.elementLabel = gate.elementLabel ?? this.emitter.label();
+        return gate.elementLabel;
+      }
+      gate.argLabel = gate.argLabel ?? this.emitter.label();
+      return gate.argLabel;
+    }
+    /**
+     * Emits the nothing test of `value`, just evaluated onto the stack: jumps to
+     * `nothingLabel`, the value still on the stack, when it is nothing, and
+     * falls through with it otherwise. A value of static type number, boolean,
+     * or string is nothing exactly when nil, tested with its type's `!= nil`
+     * operator. A value of any other static type is nothing when it is falsy
+     * and `TYPE_CHECK` finds it none of the boolean, number, string, list, map,
+     * and buffer types its static type admits; for a type admitting none of
+     * them, or no known type, truthiness alone decides.
+     *
+     * Stack effect: `[value] -> [value]`.
+     */
+    emitNothingTest(value2, nothingLabel) {
+      var _a;
+      this.emitter.dup();
+      const notNilFnId = this.notNilFnId(value2.nodeId);
+      if (notNilFnId !== void 0) {
+        this.pushNil();
+        this.emitter.hostCall(notNilFnId, 2, this.nextCallSiteId());
+        this.emitter.jmpIfFalse(nothingLabel);
+        return;
+      }
+      const falsyTypes = this.presentFalsyTypes((_a = this.context.typeEnv.get(value2.nodeId)) == null ? void 0 : _a.inferred);
+      if (falsyTypes.size() === 0) {
+        this.emitter.jmpIfFalse(nothingLabel);
+        return;
+      }
+      const passLabel = this.emitter.label();
+      this.emitter.jmpIfTrue(passLabel);
+      const last = falsyTypes.size() - 1;
+      for (let i = 0; i <= last; i++) {
+        this.emitter.dup();
+        this.emitter.typeCheck(falsyTypes.get(i));
+        if (i < last) {
+          this.emitter.jmpIfTrue(passLabel);
+        } else {
+          this.emitter.jmpIfFalse(nothingLabel);
+        }
+      }
+      this.emitter.mark(passLabel);
+    }
+    /**
+     * The native types among boolean, number, string, list, map, and buffer, in
+     * that order, that a value of static type `typeId` may hold: every one for
+     * `Any`, those of its members for a union, and the type's own native type
+     * otherwise. A nullable type holds those of its base. Empty for an absent or
+     * unregistered type.
+     */
+    presentFalsyTypes(typeId) {
+      const admitted = list_1.List.empty();
+      for (let i = 0; i < kPresentFalsyTypes.size(); i++) {
+        const nativeType = kPresentFalsyTypes.get(i);
+        if (this.admitsNativeType(typeId, nativeType)) {
+          admitted.push(nativeType);
+        }
+      }
+      return admitted;
+    }
+    /** Whether a value of static type `typeId` may be a value of native type `nativeType`. */
+    admitsNativeType(typeId, nativeType) {
+      let def = typeId === void 0 ? void 0 : this.context.typeRegistry.get(typeId);
+      if (def == null ? void 0 : def.nullable) {
+        def = this.context.typeRegistry.get(def.baseTypeId);
+      }
+      if (def === void 0) {
+        return false;
+      }
+      if (def.coreType === runtime_1.NativeType.Any) {
+        return true;
+      }
+      if (def.coreType === runtime_1.NativeType.Union) {
+        const members = def.memberTypeIds;
+        for (let i = 0; i < members.size(); i++) {
+          if (this.admitsNativeType(members.get(i), nativeType)) {
+            return true;
+          }
+        }
+        return false;
+      }
+      return def.coreType === nativeType;
+    }
+    /**
+     * The id of the `!= nil` host function for the static type of the value
+     * lowered from node `nodeId`, when that type is number, boolean, or string;
+     * otherwise undefined.
+     */
+    notNilFnId(nodeId) {
+      var _a, _b;
+      const typeId = (_a = this.context.typeEnv.get(nodeId)) == null ? void 0 : _a.inferred;
+      const coreType = typeId === void 0 ? void 0 : (_b = this.context.typeRegistry.get(typeId)) == null ? void 0 : _b.coreType;
+      switch (coreType) {
+        case runtime_1.NativeType.Number:
+          return runtime_1.CoreFuncId.OpNotEqualToNumberNil;
+        case runtime_1.NativeType.Boolean:
+          return runtime_1.CoreFuncId.OpNotEqualToBooleanNil;
+        case runtime_1.NativeType.String:
+          return runtime_1.CoreFuncId.OpNotEqualToStringNil;
+        default:
+          return void 0;
+      }
+    }
+    /**
+     * Emits the tail an action call's tested values jump to, after its
+     * dispatch: the dispatched call jumps past the tail, and the tail drops the
+     * arg buffer and the value that evaluated to nothing, then pushes NIL as the
+     * call's result. A repeated slot's element enters one instruction earlier,
+     * dropping its list too. Emits nothing when no value is tested.
+     *
+     * @param gate - The labels the call's arguments jumped to.
+     * @param argc - Width of the call's arg buffer.
+     */
+    emitNothingGateTail(gate, argc) {
+      if (gate.argLabel === void 0 && gate.elementLabel === void 0) {
+        return;
+      }
+      const endLabel = this.emitter.label();
+      this.emitter.jmp(endLabel);
+      if (gate.elementLabel !== void 0) {
+        this.emitter.mark(gate.elementLabel);
+        this.emitter.pop();
+      }
+      if (gate.argLabel !== void 0) {
+        this.emitter.mark(gate.argLabel);
+      }
+      for (let i = 0; i <= argc; i++) {
+        this.emitter.pop();
+      }
+      this.pushNil();
+      this.emitter.mark(endLabel);
     }
     /**
      * Resolve an action's binding and emit the matching call. A host action
@@ -20302,6 +21266,12 @@ function requireRuleCompiler() {
      * slot path so the operand stack stays balanced for error recovery.
      */
     emitActionDispatch(action, argc, callSiteId, nodeId) {
+      this.pinStructType(action.outputType);
+      if (action.outputs !== void 0) {
+        for (const output of action.outputs) {
+          this.pinStructType(output.type);
+        }
+      }
       const resolved = this.context.actionResolver.resolveAction(action);
       if (resolved && resolved.binding === "host") {
         const actionId = resolved.id ?? 0;
@@ -20331,11 +21301,37 @@ function requireRuleCompiler() {
       }
     }
     /**
-     * Emit action arguments as a fixed-width positional arg buffer.
+     * Intern a struct type a host action produces at runtime into the program
+     * type table, and record the table index in the pin set so the tree shaker
+     * keeps the entry. A nullable `typeId` interns its base type. A `typeId`
+     * that is absent, unregistered, or not struct-typed interns nothing.
+     */
+    pinStructType(typeId) {
+      if (typeId === void 0) {
+        return;
+      }
+      let def = this.context.typeRegistry.get(typeId);
+      if (def == null ? void 0 : def.nullable) {
+        def = this.context.typeRegistry.get(def.baseTypeId);
+      }
+      if (def === void 0 || def.coreType !== runtime_1.NativeType.Struct) {
+        return;
+      }
+      this.context.pinnedTypeIndices.add(this.context.constantPool.addType(def.typeId));
+    }
+    /**
+     * Emit action arguments as a fixed-width positional arg buffer. The bare
+     * values and the parameter values are emitted in one pass, in placement
+     * order (see {@link placedArgValues}); each value other than a fixed
+     * literal gates the call. A parameter with a value fills its value slot
+     * with it, and a lone word leaves that slot nil; either sets the
+     * parameter's presence slot, when it has one, to `true`. The presence
+     * slots, then the modifier counts, are emitted after the values. Every slot
+     * nothing fills holds nil.
      *
      * Stack effect: [] -> [slot0, slot1, ..., slotN]
      */
-    emitActionArguments(argSlots, anons, parameters2, modifiers2) {
+    emitActionArguments(argSlots, anons, parameters2, modifiers2, gate) {
       const argc = argSlots.size();
       for (let i = 0; i < argc; i++) {
         this.pushNil();
@@ -20344,8 +21340,15 @@ function requireRuleCompiler() {
         emitValue();
         this.emitter.stackSetRel(argc - 1 - slotId);
       };
-      this.emitSlotExprs(anons, argSlots, emitSlotEntry);
-      this.emitSlotExprs(parameters2, argSlots, emitSlotEntry);
+      this.emitSlotExprs(placedArgValues(anons, parameters2), argSlots, emitSlotEntry, gate);
+      for (let i = 0; i < parameters2.size(); i++) {
+        const presenceSlotId = (0, runtime_1.findPresenceSlotId)(argSlots, parameters2.get(i).slotId);
+        if (presenceSlotId !== void 0) {
+          emitSlotEntry(presenceSlotId, () => {
+            this.pushValueConstant(value_1.TRUE_VALUE);
+          });
+        }
+      }
       const modCounts = new dict_1.Dict();
       for (let i = 0; i < modifiers2.size(); i++) {
         const sid = modifiers2.get(i).slotId;
@@ -20359,45 +21362,68 @@ function requireRuleCompiler() {
       return argc;
     }
     /**
-     * Emit a list of slot expressions (the anonymous args or the named
-     * parameters) into their positional slots. A non-repeated slot takes the
-     * single value of its entry. A repeated slot (one from a `repeat` call-spec)
-     * gathers every entry that shares its slotId, in source order, into one
-     * `List<T>` value built with `LIST_NEW` + a `LIST_PUSH` per element; the list
-     * is emitted once, at the first entry of that slot, and the slot's remaining
-     * entries are folded into it. Per-element type conversions are applied to each
-     * element before its `LIST_PUSH`, exactly as a non-repeated slot converts its
-     * single value.
+     * Emit a call's placed argument values, in the order given, into their
+     * positional slots. A non-repeated slot takes the single value of its
+     * entry, emitted at that entry. A repeated slot (one from a `repeat`
+     * call-spec) gathers every entry that shares its slotId, in the order
+     * given, into one `List<T>` value built with `LIST_NEW` + a `LIST_PUSH` per
+     * element; the list is emitted once, at the first entry of that slot, and
+     * the slot's remaining entries are folded into it. Per-element type
+     * conversions are applied to each element before its `LIST_PUSH`, exactly as
+     * a non-repeated slot converts its single value.
+     *
+     * Every placed value other than a fixed literal (see
+     * {@link fixedLiteralType}) -- a bare value or a parameter's value, each
+     * element of a repeated slot included -- is tested before its conversion,
+     * jumping to `gate`'s tail when it evaluated to nothing.
      */
-    emitSlotExprs(slotExprs, argSlots, emitSlotEntry) {
+    emitSlotExprs(values, argSlots, emitSlotEntry, gate) {
       const gathered = new dict_1.Dict();
-      for (let i = 0; i < slotExprs.size(); i++) {
-        const slot = slotExprs.get(i);
+      for (let i = 0; i < values.size(); i++) {
+        const slot = values.get(i);
         const argSlot = argSlots.at(slot.slotId);
-        if (argSlot == null ? void 0 : argSlot.repeated) {
+        if (argSlot !== void 0 && (0, runtime_1.isDeclaredArgSlot)(argSlot) && argSlot.repeated) {
           if (gathered.get(slot.slotId)) {
             continue;
           }
           gathered.set(slot.slotId, true);
           emitSlotEntry(slot.slotId, () => {
-            this.emitter.listNew(this.repeatedSlotListTypeIdx(argSlot, slotExprs));
-            for (let j = 0; j < slotExprs.size(); j++) {
-              const entry = slotExprs.get(j);
+            this.emitter.listNew(this.repeatedSlotListTypeIdx(argSlot, values));
+            for (let j = 0; j < values.size(); j++) {
+              const entry = values.get(j);
               if (entry.slotId !== slot.slotId) {
                 continue;
               }
-              (0, types_2.acceptExprVisitor)(entry.expr, this);
-              this.emitConversionIfNeeded(entry.expr.nodeId);
+              this.emitPlacedValue(entry.expr, gate, true);
               this.emitter.listPush();
             }
           });
         } else {
           emitSlotEntry(slot.slotId, () => {
-            (0, types_2.acceptExprVisitor)(slot.expr, this);
-            this.emitConversionIfNeeded(slot.expr.nodeId);
+            this.emitPlacedValue(slot.expr, gate, false);
           });
         }
       }
+    }
+    /**
+     * Lowers the placed argument `expr`, a bare value or a parameter carrying a
+     * value, onto the stack; tests its value node (see {@link placedValueNode})
+     * with {@link emitNothingTest} unless that node is a fixed literal (see
+     * {@link fixedLiteralType}), jumping to `gate`'s tail when it is nothing;
+     * then emits the conversion annotated on `expr`: on the ParameterExpr for a
+     * parameter, on the value node for a bare value.
+     *
+     * Stack effect: `[] -> [converted value]`.
+     *
+     * @param element - Whether the value is an element of a repeated slot, with its list below it.
+     */
+    emitPlacedValue(expr, gate, element) {
+      (0, types_2.acceptExprVisitor)(expr, this);
+      const value2 = placedValueNode(expr);
+      if (this.fixedLiteralType(value2) === void 0) {
+        this.emitNothingTest(value2, this.nothingGateLabel(gate, element));
+      }
+      this.emitConversionIfNeeded(expr.nodeId);
     }
     /**
      * Resolve the constant-pool type-table index for a repeated slot's gathered
@@ -20405,12 +21431,12 @@ function requireRuleCompiler() {
      * when the tile cannot be resolved it falls back to the first gathered
      * entry's inferred type, then to `Any`.
      */
-    repeatedSlotListTypeIdx(argSlot, slotExprs) {
+    repeatedSlotListTypeIdx(argSlot, values) {
       var _a;
       let elementTypeId = this.resolveParameterDataType(argSlot.argSpec.tileId);
       if (elementTypeId === void 0) {
-        for (let i = 0; i < slotExprs.size(); i++) {
-          const entry = slotExprs.get(i);
+        for (let i = 0; i < values.size(); i++) {
+          const entry = values.get(i);
           if (entry.slotId === argSlot.slotId) {
             elementTypeId = (_a = this.context.typeEnv.get(entry.expr.nodeId)) == null ? void 0 : _a.inferred;
             break;
@@ -20433,16 +21459,57 @@ function requireRuleCompiler() {
     // ==========================================
     // Field Access
     // ==========================================
+    /**
+     * Lowers a field read. A field whose object has a concrete struct type reads
+     * by numeric id through a nil-tolerant chain: when the object, or any object
+     * further down an unbroken chain of id-keyed reads, is falsy (nil, void,
+     * unknown, or a struct whose type's existence hook reports it gone), the
+     * whole chain yields NIL and no read after that link runs. Any other field
+     * resolves its name at runtime through `GET_FIELD`, which yields NIL for a
+     * non-struct object itself.
+     *
+     * Stack effect: `[] -> [value]`.
+     */
     visitFieldAccess(expr) {
       var _a;
-      (0, types_2.acceptExprVisitor)(expr.object, this);
       const fieldId = (_a = this.context.typeEnv.get(expr.nodeId)) == null ? void 0 : _a.fieldId;
-      if (fieldId !== void 0) {
-        this.emitter.structGetField(fieldId);
-      } else {
+      if (fieldId === void 0) {
+        (0, types_2.acceptExprVisitor)(expr.object, this);
         this.pushStringConstant(expr.accessor.fieldName);
         this.emitter.getField();
+        return;
       }
+      const nilLabel = this.emitter.label();
+      const endLabel = this.emitter.label();
+      this.emitGuardedFieldRead(expr, fieldId, nilLabel);
+      this.emitter.jmp(endLabel);
+      this.emitter.mark(nilLabel);
+      this.emitter.pop();
+      this.pushNil();
+      this.emitter.mark(endLabel);
+    }
+    /**
+     * Emits the id-keyed read of `fieldId` from `expr`'s object, jumping to
+     * `nilLabel` with the falsy object on the stack when that object is falsy. An
+     * object that is itself an id-keyed field read is lowered by this same method
+     * against the same `nilLabel`, so a falsy link anywhere in the chain skips
+     * every read after it.
+     *
+     * Stack effect: `[] -> [value]` on fall-through, `[] -> [falsy object]` at
+     * `nilLabel`.
+     */
+    emitGuardedFieldRead(expr, fieldId, nilLabel) {
+      var _a;
+      const object = expr.object;
+      const objectFieldId = object.kind === "fieldAccess" ? (_a = this.context.typeEnv.get(object.nodeId)) == null ? void 0 : _a.fieldId : void 0;
+      if (object.kind === "fieldAccess" && objectFieldId !== void 0) {
+        this.emitGuardedFieldRead(object, objectFieldId, nilLabel);
+      } else {
+        (0, types_2.acceptExprVisitor)(object, this);
+      }
+      this.emitter.dup();
+      this.emitter.jmpIfFalse(nilLabel);
+      this.emitter.structGetField(fieldId);
     }
     // ==========================================
     // Empty Expression
@@ -20570,6 +21637,8 @@ function requireBrainCompiler() {
       __publicField(this, "actionIndices");
       /** Counter for unique call-site IDs (shared across all rules for uniqueness) */
       __publicField(this, "nextCallSiteIdCounter");
+      /** Type-table indices pinned as tree-shaker roots for host-produced struct values */
+      __publicField(this, "pinnedTypeIndices");
       /** Code-generation diagnostics collected across all compiled rules. */
       __publicField(this, "compileDiags");
       this.constantPool = new constant_pool_1.ConstantPool(typeRegistry);
@@ -20592,6 +21661,7 @@ function requireBrainCompiler() {
       this.actionRefs = list_1.List.empty();
       this.actionIndices = dict_1.Dict.empty();
       this.nextCallSiteIdCounter = { value: 1 };
+      this.pinnedTypeIndices = new uniqueset_1.UniqueSet();
       this.compileDiags = list_1.List.empty();
     }
     /** Code-generation diagnostics collected during the last {@link compile}. */
@@ -20620,6 +21690,7 @@ function requireBrainCompiler() {
       this.actionRefs = list_1.List.empty();
       this.actionIndices = dict_1.Dict.empty();
       this.nextCallSiteIdCounter = { value: 0 };
+      this.pinnedTypeIndices = new uniqueset_1.UniqueSet();
       this.compileDiags = list_1.List.empty();
       this.operatorOverloads = brainDef.servicesOperatorOverloads();
       const pageList = brainDef.pages();
@@ -20644,7 +21715,8 @@ function requireBrainCompiler() {
         ruleFuncIds: this.ruleFuncIds,
         ruleAncestors: this.ruleAncestors,
         actionRefs: this.actionRefs,
-        pages: this.pages
+        pages: this.pages,
+        pinnedTypeIndices: this.pinnedTypeIndices
       };
     }
     /**
@@ -20778,20 +21850,18 @@ function requireBrainCompiler() {
       }
     }
     /**
-     * Push the error-severity entries of a side's inference diagnostics,
-     * attributed to the rule at `rulePath`.
+     * Push each inference diagnostic as a build diagnostic at its classified
+     * severity, attributed to the rule at `rulePath`.
      */
-    pushBlockingTypeErrors(diags, rulePath2) {
+    pushTypeDiags(diags, rulePath2) {
       for (let i = 0; i < diags.size(); i++) {
         const diag = diags.get(i);
-        if ((0, diagnostics_1.diagnosticSeverity)(diag.code) === "error") {
-          this.compileDiags.push({
-            code: diag.code,
-            severity: "error",
-            message: diag.message,
-            params: withRulePath(diag.params, rulePath2)
-          });
-        }
+        this.compileDiags.push({
+          code: diag.code,
+          severity: (0, diagnostics_1.diagnosticSeverity)(diag.code),
+          message: diag.message,
+          params: withRulePath(diag.params, rulePath2)
+        });
       }
     }
     /**
@@ -20827,10 +21897,10 @@ function requireBrainCompiler() {
         (0, expected_types_1.computeExpectedTypes)(doParseResult.exprs.get(i), typeEnv);
       }
       for (let i = 0; i < whenParseResult.exprs.size(); i++) {
-        this.pushBlockingTypeErrors((0, inferred_types_1.computeInferredTypes)(whenParseResult.exprs.get(i), this.catalogs, typeEnv, this.conversions, this.typeRegistry, this.localizer), rulePath2);
+        this.pushTypeDiags((0, inferred_types_1.computeInferredTypes)(whenParseResult.exprs.get(i), this.catalogs, typeEnv, this.conversions, this.typeRegistry, this.localizer), rulePath2);
       }
       for (let i = 0; i < doParseResult.exprs.size(); i++) {
-        this.pushBlockingTypeErrors((0, inferred_types_1.computeInferredTypes)(doParseResult.exprs.get(i), this.catalogs, typeEnv, this.conversions, this.typeRegistry, this.localizer), rulePath2);
+        this.pushTypeDiags((0, inferred_types_1.computeInferredTypes)(doParseResult.exprs.get(i), this.catalogs, typeEnv, this.conversions, this.typeRegistry, this.localizer), rulePath2);
       }
       const emitter2 = new emitter_1.BytecodeEmitter();
       const endLabel = emitter2.label();
@@ -20948,6 +22018,7 @@ function requireBrainCompiler() {
         actionResolver: this.actionResolver,
         typeEnv,
         constantPool: this.constantPool,
+        pinnedTypeIndices: this.pinnedTypeIndices,
         typeRegistry: this.typeRegistry,
         catalogs: this.catalogs,
         nextCallSiteId: this.nextCallSiteIdCounter,
@@ -21465,7 +22536,7 @@ function requireTreeShaker() {
     }
     return reachable;
   }
-  function markReachableConstants(program2, reachableFuncs, reachableVars) {
+  function markReachableConstants(program2, reachableFuncs, reachableVars, pinnedTypeIndices) {
     const values = new uniqueset_1.UniqueSet();
     const numbers = new uniqueset_1.UniqueSet();
     const strings = new uniqueset_1.UniqueSet();
@@ -21503,6 +22574,11 @@ function requireTreeShaker() {
       if (init !== program_1.NO_VARIABLE_INIT) {
         values.add(init);
       }
+    }
+    if (pinnedTypeIndices !== void 0) {
+      pinnedTypeIndices.forEach((idx) => {
+        types2.add(idx);
+      });
     }
     expandReachableTypes(program2, values, types2);
     return { values, numbers, strings, types: types2 };
@@ -21881,13 +22957,13 @@ function requireTreeShaker() {
     }
     return ins;
   }
-  function treeshakeProgram(linked) {
+  function treeshakeProgram(linked, pinnedTypeIndices) {
     var _a;
     const program2 = linked.program;
     const programTypes = program2.types ?? list_1.List.empty();
     const reachableFuncs = markReachableFunctions(program2, linked.pages);
     const reachableVars = markReachableVariableNames(program2, reachableFuncs);
-    const reachableConsts = markReachableConstants(program2, reachableFuncs, reachableVars);
+    const reachableConsts = markReachableConstants(program2, reachableFuncs, reachableVars, pinnedTypeIndices);
     const funcsDead = reachableFuncs.size() < program2.functions.size();
     const valuesDead = reachableConsts.values.size() < program2.constantPools.values.size();
     const numbersDead = reachableConsts.numbers.size() < program2.constantPools.numbers.size();
@@ -22156,7 +23232,7 @@ function requireLinkBrain() {
     if (!linked.program) {
       return { diagnostics: diagnostics2 };
     }
-    return { program: (0, tree_shaker_1.treeshakeProgram)(linked.program), diagnostics: diagnostics2 };
+    return { program: (0, tree_shaker_1.treeshakeProgram)(linked.program, compiled.program.pinnedTypeIndices), diagnostics: diagnostics2 };
   }
   return linkBrain;
 }
@@ -22198,7 +23274,8 @@ function requireExprMapper() {
     }
     visitParameter(expr) {
       this.nodes.set(expr.nodeId, expr);
-      (0, types_1.acceptExprVisitor)(expr.value, this);
+      if (expr.value !== void 0)
+        (0, types_1.acceptExprVisitor)(expr.value, this);
     }
     visitModifier(expr) {
       this.nodes.set(expr.nodeId, expr);
@@ -22256,7 +23333,7 @@ function requireCompiler() {
   hasRequiredCompiler = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTiles = exports$1.collectProvidedOutputKeys = exports$1.collectProvidedCapabilities = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
+    exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTiles = exports$1.collectProvidedOutputKeys = exports$1.collectProvidedCapabilities = exports$1.beginsOperand = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
     exports$1.parseRule = parseRule;
     var brain_compiler_1 = /* @__PURE__ */ requireBrainCompiler();
     Object.defineProperty(exports$1, "BrainCompiler", { enumerable: true, get: function() {
@@ -22307,6 +23384,9 @@ function requireCompiler() {
       return linker_1.linkBrainProgram;
     } });
     var parser_1 = /* @__PURE__ */ requireParser();
+    Object.defineProperty(exports$1, "beginsOperand", { enumerable: true, get: function() {
+      return parser_1.beginsOperand;
+    } });
     Object.defineProperty(exports$1, "collectProvidedCapabilities", { enumerable: true, get: function() {
       return parser_1.collectProvidedCapabilities;
     } });
@@ -22732,9 +23812,10 @@ function requireBrain$1() {
       (_a = this.runtime) == null ? void 0 : _a.setVariable(varId, value2);
     }
     /**
-     * Clear a variable by its name. Resets the underlying slot to the
-     * never-written sentinel; the slot itself is retained so subsequent
-     * bytecode operands remain valid (and observe `NIL_VALUE`).
+     * Clear a variable by its name. Resets the underlying slot to a fresh copy
+     * of its type's starting value, or to holding no value when the type
+     * declares none; the slot itself is retained so subsequent bytecode
+     * operands remain valid (a slot holding no value reads as `NIL_VALUE`).
      *
      * @param varId - Variable name
      */
@@ -22743,7 +23824,8 @@ function requireBrain$1() {
       (_a = this.runtime) == null ? void 0 : _a.clearVariable(varId);
     }
     /**
-     * Reset every slot to the never-written sentinel while preserving the
+     * Reset every slot to a fresh copy of its type's starting value, or to
+     * holding no value when the type declares none, while preserving the
      * program-derived slot layout (slot ids and `varSlotByName` mappings
      * remain stable).
      */
@@ -23672,10 +24754,13 @@ ${operandStr}`;
 ${targetStr}
 ${valueStr}`;
     }
+    /** Prints the parameter's word, and its value on the following lines; a lone word prints the word alone. */
     visitParameter(expr) {
-      const valueStr = (0, types_1.acceptExprVisitor)(expr.value, this.child());
-      return `${this.getIndent()}Parameter[${expr.tileDef.parameterId}] (${expr.span.from}-${expr.span.to}) #${expr.nodeId}
-${valueStr}`;
+      const word = `${this.getIndent()}Parameter[${expr.tileDef.parameterId}] (${expr.span.from}-${expr.span.to}) #${expr.nodeId}`;
+      if (expr.value === void 0)
+        return word;
+      return `${word}
+${(0, types_1.acceptExprVisitor)(expr.value, this.child())}`;
     }
     visitModifier(expr) {
       return `${this.getIndent()}Modifier[${expr.tileDef.modifierId}] (${expr.span.from}-${expr.span.to}) #${expr.nodeId}`;
@@ -25291,15 +26376,27 @@ function requireBrainJsonCodec() {
       nsField(namespace) {
         return namespace === this.owningNamespace ? void 0 : namespace;
       }
-      /** Emit a plain-string id, enforcing that it carries no namespace content. */
-      plainId(id3, position) {
+      /**
+       * The error code emitting `id` as a plain string would violate, or undefined
+       * when `id` carries no namespace content: neither the owning namespace nor a
+       * namespace marker.
+       */
+      namespaceContentIn(id3) {
         if (string_1.StringUtils.indexOf(id3, `${this.owningNamespace}:`) >= 0) {
-          throw codecError(exports$1.BrainJsonCodecErrorCode.SelfNamespaceInPlainId, `${position} '${id3}' carries the owning namespace '${this.owningNamespace}'`);
+          return exports$1.BrainJsonCodecErrorCode.SelfNamespaceInPlainId;
         }
         if (string_1.StringUtils.indexOf(id3, kUserKeyMarker) >= 0 || string_1.StringUtils.indexOf(id3, kTypeNameMarker) >= 0) {
-          throw codecError(exports$1.BrainJsonCodecErrorCode.NamespacedIdNotStructurable, `${position} '${id3}' carries a namespace but no components are available to structure it`);
+          return exports$1.BrainJsonCodecErrorCode.NamespacedIdNotStructurable;
         }
-        return id3;
+        return void 0;
+      }
+      /** Emit a plain-string id, enforcing that it carries no namespace content. */
+      plainId(id3, position) {
+        const violation = this.namespaceContentIn(id3);
+        if (violation === void 0)
+          return id3;
+        const detail = violation === exports$1.BrainJsonCodecErrorCode.SelfNamespaceInPlainId ? `carries the owning namespace '${this.owningNamespace}'` : "carries a namespace but no components are available to structure it";
+        throw codecError(violation, `${position} '${id3}' ${detail}`);
       }
       /** Emit an unresolved tile's preserved id when no structured ref is known for it. */
       plainMissingId(id3) {
@@ -25442,8 +26539,8 @@ function requireBrainJsonCodec() {
             if (literalDef.uniqueId !== void 0)
               return this.plainId(tileDef.tileId, "literal tile id");
             const typeRef = this.encodeTypeRefById(literalDef.valueType, "literal value type");
-            if (types_1.TypeUtils.isString(typeRef))
-              return this.plainId(tileDef.tileId, "literal tile id");
+            if (types_1.TypeUtils.isString(typeRef) && this.namespaceContentIn(tileDef.tileId) === void 0)
+              return tileDef.tileId;
             return {
               k: "literal",
               type: typeRef,
@@ -27326,6 +28423,10 @@ function requireOperators() {
       placement: interfaces_1.TilePlacement.EitherSide,
       metadata: { label: "divided by" }
     });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Modulo, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "modulo" }
+    });
     registerCoreOperatorTileDef(runtime_1.CoreOpId.Negate, {
       placement: interfaces_1.TilePlacement.EitherSide,
       metadata: { label: "negative" }
@@ -27513,10 +28614,13 @@ function requireAccessors() {
       __publicField(this, "structTypeId");
       __publicField(this, "fieldTypeId");
       __publicField(this, "readOnly");
+      /** Whether a write to the field routes through its struct type's field setter. */
+      __publicField(this, "routed");
       this.structTypeId = structTypeId;
       this.fieldName = fieldName;
       this.fieldTypeId = fieldTypeId;
       this.readOnly = opts.readOnly ?? false;
+      this.routed = opts.routed ?? false;
     }
   }
   accessors.BrainTileAccessorDef = BrainTileAccessorDef;
@@ -27686,10 +28790,16 @@ function requireOutputs() {
       __publicField(this, "namespace");
       /** Backing rule-variable key this tile reads, and the identity a providing sensor lists. */
       __publicField(this, "outputKey");
+      /**
+       * When true, the output's value is a writable l-value: a field write through
+       * this tile is permitted. Defaults to false, making the value read-only.
+       */
+      __publicField(this, "writableResult");
       this.outputName = outputName;
       this.outputType = outputType;
       this.namespace = opts.namespace;
       this.outputKey = (0, runtime_1.mkOutputVarKey)(outputType, identityName);
+      this.writableResult = opts.writableResult ?? false;
     }
   }
   outputs$1.BrainTileOutputDef = BrainTileOutputDef;
@@ -27702,7 +28812,8 @@ function requireOutputs() {
           iconUrl: output.iconUrl,
           docsMarkdown: output.docsMarkdown,
           tags: output.tags
-        }
+        },
+        writableResult: output.writableResult
       }));
     }
     return tiles2;
@@ -28163,8 +29274,10 @@ function requireWendoo() {
           fieldGetter: structDef.fieldGetter,
           fieldSetter: structDef.fieldSetter,
           snapshotNative: structDef.snapshotNative,
+          exists: structDef.exists,
           methods: structDef.methods,
-          atomId: structDef.atomId
+          atomId: structDef.atomId,
+          zero: structDef.zero
         }), structDef.typeId, structDef.name);
         if (structDef.accessors) {
           const subset = types_1.TypeUtils.isArray(structDef.accessors) ? structDef.accessors : void 0;
@@ -28172,7 +29285,13 @@ function requireWendoo() {
             const field = structDef.fields.get(i);
             if (subset && subset.indexOf(field.name) === -1)
               continue;
-            (0, accessors_1.registerAccessorTileDef)(registeredTypeId, field.name, field.typeId, field.readOnly ? { readOnly: field.readOnly } : void 0, services2);
+            let accessorOpts;
+            if (field.readOnly) {
+              accessorOpts = { readOnly: field.readOnly };
+            } else if (structDef.fieldSetter) {
+              accessorOpts = { routed: true };
+            }
+            (0, accessors_1.registerAccessorTileDef)(registeredTypeId, field.name, field.typeId, accessorOpts, services2);
           }
         }
         if (structDef.variableFactory) {
@@ -28221,7 +29340,7 @@ function requireWendoo() {
         services2.edit.operatorOverloads.binary(definition.spec.id, argTypes.get(0), argTypes.get(1), overload.resultType, overload.fnId, overload.fn, overload.isAsync ?? false);
         continue;
       }
-      throw new error_1.Error(`Operator '${definition.spec.id}' supports only unary or binary overloads in v1`);
+      throw new error_1.Error(`Operator '${definition.spec.id}' supports only unary or binary overloads`);
     }
   }
   function copyActionArtifacts(actions) {
@@ -28944,8 +30063,8 @@ function requireApp() {
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
     exports$1.CoreTypeIds = exports$1.CoreOpId = exports$1.CoreVariableFactoryId = exports$1.CoreParameterId = exports$1.CoreLiteralFactoryId = exports$1.CoreControlFlowId = exports$1.mkVariableFactoryTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkPageTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkOperatorTileId = exports$1.mkModifierTileId = exports$1.mkLiteralTileId = exports$1.mkLiteralFactoryTileId = exports$1.mkControlFlowTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.mkAccessorTileId = exports$1.getCatalogFallbackLabel = exports$1.createVariableFactoryTileDef = exports$1.createAccessorTileDef = exports$1.buildDescriptorOutputTiles = exports$1.BrainTileVariableDef = exports$1.BrainTileSensorDef = exports$1.BrainTileParameterDef = exports$1.BrainTileOutputDef = exports$1.BrainTileModifierDef = exports$1.BrainTileLiteralDef = exports$1.BrainTileActuatorDef = exports$1.BrainTileAccessorDef = exports$1.repeated = exports$1.param = exports$1.optional = exports$1.mod = exports$1.mkCallDef = exports$1.conditional = exports$1.choice = exports$1.bag = exports$1.renameBrainNamespaces = exports$1.encodePersistedBrainJson = exports$1.deserializePersistedBrainJson = exports$1.decodePersistedBrainJson = exports$1.brainJsonFromPlain = exports$1.BrainDef = exports$1.createWendooEnvironment = exports$1.createHostSensor = exports$1.createHostActuator = exports$1.coreModule = void 0;
-    exports$1.TRUE_VALUE = exports$1.NIL_VALUE = exports$1.mkStringValue = exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = void 0;
-    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = void 0;
+    exports$1.NIL_VALUE = exports$1.mkStringValue = exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.getPresenceSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = void 0;
+    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = exports$1.TRUE_VALUE = void 0;
     var wendoo_1 = /* @__PURE__ */ requireWendoo();
     Object.defineProperty(exports$1, "coreModule", { enumerable: true, get: function() {
       return wendoo_1.coreModule;
@@ -29152,6 +30271,9 @@ function requireApp() {
       return interfaces_3.TilePlacement;
     } });
     var runtime_5 = /* @__PURE__ */ requireRuntime();
+    Object.defineProperty(exports$1, "getPresenceSlotId", { enumerable: true, get: function() {
+      return runtime_5.getPresenceSlotId;
+    } });
     Object.defineProperty(exports$1, "getSlotId", { enumerable: true, get: function() {
       return runtime_5.getSlotId;
     } });
@@ -29485,10 +30607,13 @@ function isUnfilled(value2) {
 function renderArgs(slots, args, nameOf, numberText, labelOf) {
   const rendered = [];
   for (let i = 0; i < slots.size(); i++) {
+    const slot = slots.get(i);
+    if (!runtimeExports.isDeclaredArgSlot(slot))
+      continue;
     const value2 = args.at(i);
     if (value2 === void 0 || isUnfilled(value2))
       continue;
-    const argSpec = slots.get(i).argSpec;
+    const argSpec = slot.argSpec;
     const text = renderValue(value2, numberText, labelOf);
     rendered.push(argSpec.anonymous ? text : `${nameOf(argSpec.tileId)}=${text}`);
   }
@@ -30135,6 +31260,10 @@ const EcosimTypeIds = {
   Vector2: appExports.mkTypeId(appExports.NativeType.Struct, EcosimTypeNames.Vector2)
 };
 const CONTEXT_SELF_FIELD_ID = 6;
+const VECTOR2_ORIGIN_KEY = "origin";
+function mkVector2Origin() {
+  return appExports.mkClosedStructValue(EcosimTypeIds.Vector2, appExports.List.from([appExports.mkNumberValue(0), appExports.mkNumberValue(0)]));
+}
 const Vector2Fields = appExports.List.from([
   {
     name: "x",
@@ -30183,10 +31312,8 @@ function extractVector2(ctx, value2) {
 function resolveActor(source, ctx) {
   const raw = source.native;
   if (raw === void 0 || raw === null) return void 0;
-  if (appExports.TypeUtils.isFunction(raw)) {
-    return raw(ctx);
-  }
-  return raw;
+  const actor = appExports.TypeUtils.isFunction(raw) ? raw(ctx) : raw;
+  return (actor == null ? void 0 : actor.isDying) ? void 0 : actor;
 }
 function actorRefSnapshotNative(source, ctx) {
   const raw = source.native;
@@ -30196,6 +31323,9 @@ function actorRefSnapshotNative(source, ctx) {
     return actor ?? void 0;
   }
   return raw;
+}
+function actorRefExists(source, ctx) {
+  return resolveActor(source, ctx) !== void 0;
 }
 function actorRefFieldGetter(source, fieldId, ctx) {
   const actor = resolveActor(source, ctx);
@@ -30243,7 +31373,8 @@ function registerTypes(api) {
     atomId: EcosimTypeAtomId.Vector2,
     fields: Vector2Fields,
     accessors: true,
-    variableFactory: true
+    variableFactory: true,
+    zero: mkVector2Origin()
   });
   if (!api.brainServices.runtime.types.get(EcosimTypeIds.Vector2)) {
     throw new Error("Vector2 type registration failed");
@@ -30291,6 +31422,7 @@ function registerTypes(api) {
     fieldGetter: actorRefFieldGetter,
     fieldSetter: actorRefFieldSetter,
     snapshotNative: actorRefSnapshotNative,
+    exists: actorRefExists,
     accessors: ["id", "energy pct", "position"],
     variableFactory: true
   });
@@ -31416,22 +32548,17 @@ function execSee(ctx, args) {
     } else if (bHasPlantFilter) {
       archetype = "plant";
     }
-    let filteredSightQueue;
+    const filteredSightQueue = [];
     const needsArchetypeFilter = archetype !== void 0;
     const needsNearby = nearbyCount > 0;
     const needsFarAway = !needsNearby && farAwayCount > 0;
-    const needsAnyFilter = needsArchetypeFilter || needsNearby || needsFarAway;
-    if (needsAnyFilter) {
-      filteredSightQueue = [];
-      for (let i = 0; i < self2.sightQueue.length; i++) {
-        const sr = self2.sightQueue[i];
-        if (needsArchetypeFilter && sr.actor.archetype !== archetype) continue;
-        if (needsNearby && sr.distanceSq > nearbyThresholdSq) continue;
-        if (needsFarAway && sr.distanceSq < farAwayThresholdSq) continue;
-        filteredSightQueue.push(sr);
-      }
-    } else {
-      filteredSightQueue = self2.sightQueue;
+    for (let i = 0; i < self2.sightQueue.length; i++) {
+      const sr = self2.sightQueue[i];
+      if (sr.actor.isDying) continue;
+      if (needsArchetypeFilter && sr.actor.archetype !== archetype) continue;
+      if (needsNearby && sr.distanceSq > nearbyThresholdSq) continue;
+      if (needsFarAway && sr.distanceSq < farAwayThresholdSq) continue;
+      filteredSightQueue.push(sr);
     }
     if (filteredSightQueue.length > 0) {
       let nearestIdx = 0;
@@ -32004,6 +33131,18 @@ function registerLiteralTiles(api) {
       api.brainServices
     )
   );
+  api.registerTile(
+    new appExports.BrainTileLiteralDef(
+      EcosimTypeIds.Vector2,
+      mkVector2Origin(),
+      {
+        metadata: { label: VECTOR2_ORIGIN_KEY, iconUrl: `${ICON_BASE}/vector2.svg` },
+        persist: false,
+        valueLabel: VECTOR2_ORIGIN_KEY
+      },
+      api.brainServices
+    )
+  );
 }
 function registerTiles(api) {
   api.registerParameters([{ id: TileIds.Parameter.AnonymousVector2, dataType: EcosimTypeIds.Vector2, hidden: true }]);
@@ -32202,7 +33341,7 @@ const appTileDocs = [
   }
 ];
 var define_SHIPPED_BRAIN_DEFS_default = { carnivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJDYXJuaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJjaG9tcCEiLAogICAgICAidmFsdWVMYWJlbCI6ICJjaG9tcCEiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAicGFnZSIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJsYWJlbCI6ICJIdW50IgogICAgfQogIF0sCiAgInBhZ2VzIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJuYW1lIjogIkh1bnQiLAogICAgICAicnVsZXMiOiBbCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLmJ1bXAiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5jaG9tcCEiLAogICAgICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIuZHVyYXRpb24iLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+bnVtYmVyOjxudW1iZXI+LT4wLjVbdGltZV9zZWNvbmRzXSIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICJjb21tZW50IjogIlNheSBcImNob21wIVwiIGJyaWVmbHkiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJXaGVuIEkgYnVtcCBhIGhlcmJpdm9yZSwgZWF0IGl0LiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5zZWUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IubW92ZSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIKICAgICAgICAgIF0sCiAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAiZG8iOiBbCiAgICAgICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+c3dpdGNoLXBhZ2UiLAogICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5hbmQgc3RvcCBleGVjdXRpbmcgcnVsZXMuIHJlc3RhcnQgYXQgdGhlIHRvcCBvZiB0aGUgcGFnZSBpbiB0aGUgbmV4dCBmcmFtZSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBzZWUgYSBoZXJiaXZvcmUsIG1vdmUgdG93YXJkIGl0IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", herbivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJIZXJiaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJub20hIiwKICAgICAgInZhbHVlTGFiZWwiOiAibm9tISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogIm51bWJlcjo8bnVtYmVyPiIsCiAgICAgICJ2YWx1ZSI6IDAuNzUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNzUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJwZXJjZW50IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAic3RyaW5nOjxzdHJpbmc+IiwKICAgICAgInZhbHVlIjogInlpa2VzISIsCiAgICAgICJ2YWx1ZUxhYmVsIjogInlpa2VzISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogInBhZ2UiLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibGFiZWwiOiAiRm9yYWdlICYgU3Vydml2ZSIKICAgIH0KICBdLAogICJwYWdlcyI6IFsKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibmFtZSI6ICJGb3JhZ2UgJiBTdXJ2aXZlIiwKICAgICAgInJ1bGVzIjogWwogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQucGxhbnQiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5ub20hIiwKICAgICAgICAgICAgICAgICJ0aWxlLnBhcmFtZXRlci0+cGFyYW1ldGVyLmR1cmF0aW9uIiwKICAgICAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41W3RpbWVfc2Vjb25kc10iCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5zYXkgXCJub20hXCIgYnJpZWZseSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBidW1wIGEgcGxhbnQsIHRha2UgYSBiaXRlLiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQuYXdheWZyb20iLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5xdWlja2x5IiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnF1aWNrbHkiCiAgICAgICAgICBdLAogICAgICAgICAgImNoaWxkcmVuIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNheSIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5zdHJpbmc6PHN0cmluZz4tPnlpa2VzISIsCiAgICAgICAgICAgICAgICAidGlsZS5wYXJhbWV0ZXItPnBhcmFtZXRlci5kdXJhdGlvbiIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5udW1iZXI6PG51bWJlcj4tPjAuNVt0aW1lX3NlY29uZHNdIgogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNoaWxkcmVuIjogW10sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiLi4uYW5kIHNheSBcInlpa2VzIVwiIgogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgImNvbW1lbnQiOiAiSWYgYSBjYXJuaXZvcmUgYnVtcHMgbWUsIGZsZWUhIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPnN0cnVjdDo8QWN0b3JSZWY+LT5tZSIsCiAgICAgICAgICAgICJ0aWxlLmFjY2Vzc29yLT5zdHJ1Y3Q6PEFjdG9yUmVmPi0+ZW5lcmd5IHBjdCIsCiAgICAgICAgICAgICJ0aWxlLm9wLT5sdCIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC43NVtwZXJjZW50XSIKICAgICAgICAgIF0sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLnNlZSIsCiAgICAgICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5wbGFudCIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5tb3ZlIiwKICAgICAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5zd2l0Y2gtcGFnZSIsCiAgICAgICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICAgICAiY29tbWVudCI6ICJpZiBpIHNhdyBhIHBsYW50LCB0aGVuIEknbSBtb3ZpbmcgdG93YXJkIGl0LCBzbyBkb24ndCBydW4gYW55IG1vcmUgcnVsZXMuIgogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiaWYgaSBzZWUgYSBwbGFudCwgbW92ZSB0b3dhcmQgaXQiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJpZiBteSBlbmVyZ3kgaXMgYmVsb3cgNzUlLCBydW4gdGhlIGNoaWxkIHJ1bGVzIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnNsb3dseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5zbG93bHkiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuc2xvd2x5IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIHZlcnkgc2xvd2x5IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", plant: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJQbGFudCBCcmFpbiIsCiAgImNhdGFsb2ciOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAibnVtYmVyOjxudW1iZXI+IiwKICAgICAgInZhbHVlIjogMC41LAogICAgICAidmFsdWVMYWJlbCI6ICIwLjUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJwYWdlIiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgImxhYmVsIjogIlByb3RlY3QiCiAgICB9CiAgXSwKICAicGFnZXMiOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgIm5hbWUiOiAiUHJvdGVjdCIsCiAgICAgICJydWxlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5zZW5zb3Iuc2VlIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNob290IiwKICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIucmF0ZSIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiU2hvb3QgY2Fybml2b3Jlcy4gV2UgZG9uJ3QgbGlrZSB0aGVtISIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXQp9" };
-var define_TILE_DOC_CONTENT_default = { bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nFires when this actor collides with another actor.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` on the **WHEN** side of a rule to detect contact with other actors. Add entity type modifiers to filter to specific kinds of actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "If a carnivore bumps me, flee!"\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->yikes!",\n      "valueType": "string:<string>",\n      "value": "yikes!",\n      "valueLabel": "yikes!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## Modifiers\n\n| Modifier | Description |\n|------|------|\n|`tile:tile.modifier->modifier.actor_kind.plant` | Only fire if bumping a plant|\n|`tile:tile.modifier->modifier.actor_kind.herbivore` | Only fire if bumping a herbivore|\n|`tile:tile.modifier->modifier.actor_kind.carnivore` | Only fire if bumping a carnivore|\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.say`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nConsume energy from the target actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the DO side to take a bite of another actor. This action consumes some of the target actor\'s energy. If the target\'s energy goes to zero, they will die.\n\n**Eat** has a cooldown period. An actor won\'t be able to continuously eat every frame.\n\nCarnivores may eat only herbivores; herbivores may eat only plants.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nFilters detection to carnivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.carnivore` to a sensor or actuator\nto restrict it to carnivores. Carnivores are predator actors that eat herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "Flee from visible carnivores."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '# Far Away\n\nFilters a sensor down to creatures AT LEAST a distance away and drops every creature closer in. It is a hard cut, not a preference: when nothing is out that far, the sensor does not fire at all. One far away keeps creatures at least 300 pixels out, two at least about 424, three at least about 520 -- each extra tile multiplies the squared distance, so the distance itself grows by the square root of the count. Three is the most you can stack, and sight stops at 600 pixels, so three leaves only a thin band to look in.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.faraway` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are off in the distance.\n\n## It is a filter, not a preference\n\nFar away does not mean "pick the most distant one you can find". It draws a line and throws away\neverything nearer than it. If the only carnivore around is 200 pixels away and you asked for far\naway, the rule does not fire -- nothing is out past 300 pixels for it to fire about.\n\nAmong the creatures that do get through, the target is still the **nearest** of them: the nearest\ncreature that is far enough away.\n\n## Stacking is not linear\n\n| Far away tiles | Keeps creatures at least | Which leaves a band of |\n| -------------- | ------------------------ | ---------------------- |\n| 1              | 300 px                   | 300 to 600 px          |\n| 2              | about 424 px             | 424 to 600 px          |\n| 3              | about 520 px             | 520 to 600 px          |\n\nA second far away does not double 300 to 600. The tile works on the **squared** distance and\nmultiplies that by the number of tiles, so the distance you actually get is 300 times the square\nroot of the count: 300, then 300 * sqrt(2) = 424.3, then 300 * sqrt(3) = 519.6.\n\nSight itself reaches only 600 pixels, so each extra tile narrows the band a creature can be spotted\nin rather than reaching further out.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore shows up in the distance, run the other way while there is still time."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nFilters detection to herbivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.herbivore` to a sensor or actuator\nto restrict it to herbivores. Herbivores eat plants and are eaten by carnivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a distant herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-nearby": '# Nearby\n\nFilters a sensor down to creatures WITHIN a distance and drops every creature farther out. It is a hard cut, not a preference: when nothing is inside the distance, the sensor does not fire at all. One nearby keeps creatures within 100 pixels, two within about 71, three within about 58 -- each extra tile divides the squared distance, so the distance itself shrinks by the square root of the count. Three is the most you can stack.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.nearby` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are close by.\n\n## It is a filter, not a preference\n\nNearby does not mean "pick the closest one you can find". It draws a line and throws away\neverything past it. If the nearest carnivore is 150 pixels away and you asked for nearby, the rule\ndoes not fire -- there is nothing within 100 pixels for it to fire about.\n\nAmong the creatures that do get through, the target is the nearest of them.\n\n## Stacking is not linear\n\n| Nearby tiles | Keeps creatures within |\n| ------------ | ---------------------- |\n| 1            | 100 px                 |\n| 2            | about 71 px            |\n| 3            | about 58 px            |\n\nA second nearby does not halve 100 to 50. The tile works on the **squared** distance and divides\nthat by the number of tiles, so the distance you actually get is 100 divided by the square root of\nthe count: 100, then 100 / sqrt(2) = 70.7, then 100 / sqrt(3) = 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is close by, walk over to it -- lunch within reach."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nFilters detection to plant actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.plant` to a sensor or actuator\nto restrict it to plants. Plants are stationary and are eaten by herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nTells the actor to move.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule to make the actor move.\nCombine with modifiers to move toward or away from other actors, or move in a specific direction.\n\nWithout modifiers, the actor moves forward in the direction it is facing.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward the seen plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                           |\n| ------------------------------------------------ | ------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Move forward                                                                          |\n| `tile:tile.modifier->modifier.movement.toward`   | Move toward the target                                                                |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Move away from the target                                                             |\n| `tile:tile.modifier->modifier.movement.avoid`    | Move to avoid the target                                                              |\n| `tile:tile.modifier->modifier.movement.wander`   | Wander around the map                                                                 |\n| `tile:tile.modifier->modifier.quickly`           | Move quickly. Up to three instances of this tile may be added, to increase the effect |\n| `tile:tile.modifier->modifier.slowly`            | Move slowly. Up to three instances of this tile may be added, to increase the effect  |\n\n| Parameter                                 | Type     | Description                                                                                                                                                 |\n| ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to move toward or away from. If not provided, the best target will be inferred from context. Default: `tile:tile.literal->struct:<actorRef>->it` |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                                                                               |\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.sensor->sensor.see`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The shot fired\n\nTrue when the `shoot` call just made actually launched a blip, and false when it\nlaunched nothing because the rate cooldown was still running, the shooter could\nnot pay the energy, or the world had no blip to give.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` in the rule that shoots or in\nany rule below it. Every `shoot` call sets it, so a creature can count the blips\nit really sent instead of the times it tried.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.actuator->actuator.turn",\n            "tile.modifier->modifier.turn.around"\n          ],\n          "children": [],\n          "comment": "Turn around, but only on the thinks a blip really went out."\n        }\n      ],\n      "comment": "Shoot at every carnivore in sight."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nDisplays a text bubble above the actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule to show a message to show a speech bubble. If you omit something to say, any existing speech bubble will be closed.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "Say \\"Bumped!\\" when bumping another actor."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                          |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------ |\n| (anonymous)                               | `Text`   | The text to show in the speech bubble. If omitted, closes the current speech bubble. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the speech bubble should show, in seconds. Default: `5`                     |\n\n## See Also\n\n`tile:tile.lit.factory->string`\n`tile:tile.var.factory->string`\n`tile:tile.parameter->parameter.duration`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nFires when this creature can see another one. Sight is a cone pointing wherever the creature faces, reaching 600 pixels: carnivores and herbivores see 234 degrees wide, plants see all the way around. When several creatures pass the modifiers, the target is the nearest of them. Sight refreshes every third tick, so the answer can be up to two ticks old. In the game world crates block the view; boundary walls never do, and a rehearsal arena holds no crates at all.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` on the **WHEN** side of a rule to detect other actors in visible range.\nCombine with modifier tiles like `tile:tile.modifier->modifier.actor_kind.carnivore` or\n`tile:tile.modifier->modifier.actor_kind.plant` to filter what is detected.\n\n## What a creature can see\n\nSight is a cone, not a circle. The cone points wherever the creature is facing, and it stops at\n600 pixels -- a bit over half the width of the 1024-pixel-wide world.\n\n| Creature  | How wide the cone is    | How far it reaches |\n| --------- | ----------------------- | ------------------ |\n| carnivore | 234 degrees             | 600 px             |\n| herbivore | 234 degrees             | 600 px             |\n| plant     | all around, 360 degrees | 600 px             |\n\nSo a creature can be standing very close and still be invisible, if it is behind you.\n\n## Only one target, and it is the nearest\n\nSeveral creatures can pass the modifiers at the same time. `tile:tile.sensor->sensor.see` picks the\n**nearest** of them as the target, and that is the one\n`tile:tile.modifier->modifier.movement.toward` steers at. The others are not thrown away:\n`tile:tile.actuator->actuator.move` with `tile:tile.modifier->modifier.movement.awayfrom` backs off\nfrom the middle of the two nearest instead of just the one.\n\n## Crates block the view\n\nIn the game world, crates block line of sight. A creature standing behind a crate is not seen, even\nwhen it is well inside the cone and well inside 600 pixels. The boundary walls around the edge of\nthe world never block sight.\n\nA rehearsal arena holds no crates. If a rehearsal sees nothing, the reason is distance or facing --\nnever a crate.\n\n## Sight refreshes every third tick\n\nA creature re-checks what it can see on every third tick, and reuses the last answer in between.\nRight at the edge of a distance filter, that can make a rule look like it fires only some of the\ntime. That is the refresh cadence showing through, not chance.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a nearby herbivore in vision range."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers\n\n| Tile                                                | Description                                                                                              |\n| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only see carnivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only see herbivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only see plants                                                                                          |\n| `tile:tile.modifier->modifier.distance.nearby`      | Keep only creatures within 100 px. Add up to three to tighten it: 100 px, then about 71, then about 58.   |\n| `tile:tile.modifier->modifier.distance.faraway`     | Keep only creatures at least 300 px out. Add up to three to push it out: 300 px, then about 424, then about 520. |\n\nYou may stack nearby or far away, but not both on the same `tile:tile.sensor->sensor.see`.\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.shoot`\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nLaunch a blip projectile.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule to launch blips. Launching blips consumes energy. If the actor doesn\'t have enough energy, it will not be able to shoot.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "Shoot blips at the nearby carnivore at a rate of 3 per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                             | Type   | Description                                              |\n| ------------------------------------- | ------ | -------------------------------------------------------- |\n| `tile:tile.parameter->parameter.rate` | Number | The per-second rate of fire. Maximum: `5`. Default: `2`. |\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nChanges the actor\'s facing direction.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule to change facing direction.\nWithout modifiers, the actor turns continuously around. Combine with modifiers to turn\ntoward or away from specific actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Turns toward the detected carnivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                            |\n| ------------------------------------------------ | -------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turn toward the target                                                                 |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turn away from the target                                                              |\n| `tile:tile.modifier->modifier.turn.around`       | Turn around                                                                            |\n| `tile:tile.modifier->modifier.turn.left`         | Turn left                                                                              |\n| `tile:tile.modifier->modifier.turn.right`        | Turn right                                                                             |\n| `tile:tile.modifier->modifier.direction.north`   | Turn north (screen up)                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turn south (screen down)                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turn north (screen right)                                                              |\n| `tile:tile.modifier->modifier.direction.west`    | Turn north (screen left)                                                               |\n| `tile:tile.modifier->modifier.quickly`           | Turn quickly. Up to three instances of this tile may be added, to increase the effect. |\n| `tile:tile.modifier->modifier.slowly`            | Turn slowly. Up to three instances of this tile may be added, to increase the effect.  |\n\n| Parameter                                 | Type     | Description                                                                                             |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to turn toward or away from. If not provided, the best target will be inferred from context. |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                           |\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.sensor->sensor.see`\n' };
+var define_TILE_DOC_CONTENT_default = { bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nFires when this actor collides with another actor.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` on the **WHEN** side of a rule to detect contact with other actors. Add entity type modifiers to filter to specific kinds of actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "If a carnivore bumps me, flee!"\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->yikes!",\n      "valueType": "string:<string>",\n      "value": "yikes!",\n      "valueLabel": "yikes!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## Modifiers\n\n| Modifier | Description |\n|------|------|\n|`tile:tile.modifier->modifier.actor_kind.plant` | Only fire if bumping a plant|\n|`tile:tile.modifier->modifier.actor_kind.herbivore` | Only fire if bumping a herbivore|\n|`tile:tile.modifier->modifier.actor_kind.carnivore` | Only fire if bumping a carnivore|\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.say`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nConsume energy from the target actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the DO side to take a bite of another actor. This action consumes some of the target actor\'s energy. If the target\'s energy goes to zero, they will die.\n\n**Eat** has a cooldown period. An actor won\'t be able to continuously eat every frame.\n\nCarnivores may eat only herbivores; herbivores may eat only plants.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nFilters detection to carnivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.carnivore` to a sensor or actuator\nto restrict it to carnivores. Carnivores are predator actors that eat herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "Flee from visible carnivores."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '# Far Away\n\nFilters a sensor down to creatures AT LEAST a distance away and drops every creature closer in. It is a hard cut, not a preference: when nothing is out that far, the sensor does not fire at all. One far away keeps creatures at least 300 pixels out, two at least about 424, three at least about 520 -- each extra tile multiplies the squared distance, so the distance itself grows by the square root of the count. Three is the most you can stack, and sight stops at 600 pixels, so three leaves only a thin band to look in.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.faraway` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are off in the distance.\n\n## It is a filter, not a preference\n\nFar away does not mean "pick the most distant one you can find". It draws a line and throws away\neverything nearer than it. If the only carnivore around is 200 pixels away and you asked for far\naway, the rule does not fire -- nothing is out past 300 pixels for it to fire about.\n\nAmong the creatures that do get through, the target is still the **nearest** of them: the nearest\ncreature that is far enough away.\n\n## Stacking is not linear\n\n| Far away tiles | Keeps creatures at least | Which leaves a band of |\n| -------------- | ------------------------ | ---------------------- |\n| 1              | 300 px                   | 300 to 600 px          |\n| 2              | about 424 px             | 424 to 600 px          |\n| 3              | about 520 px             | 520 to 600 px          |\n\nA second far away does not double 300 to 600. The tile works on the **squared** distance and\nmultiplies that by the number of tiles, so the distance you actually get is 300 times the square\nroot of the count: 300, then 300 * sqrt(2) = 424.3, then 300 * sqrt(3) = 519.6.\n\nSight itself reaches only 600 pixels, so each extra tile narrows the band a creature can be spotted\nin rather than reaching further out.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore shows up in the distance, run the other way while there is still time."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nFilters detection to herbivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.herbivore` to a sensor or actuator\nto restrict it to herbivores. Herbivores eat plants and are eaten by carnivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a distant herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-nearby": '# Nearby\n\nFilters a sensor down to creatures WITHIN a distance and drops every creature farther out. It is a hard cut, not a preference: when nothing is inside the distance, the sensor does not fire at all. One nearby keeps creatures within 100 pixels, two within about 71, three within about 58 -- each extra tile divides the squared distance, so the distance itself shrinks by the square root of the count. Three is the most you can stack.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.nearby` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are close by.\n\n## It is a filter, not a preference\n\nNearby does not mean "pick the closest one you can find". It draws a line and throws away\neverything past it. If the nearest carnivore is 150 pixels away and you asked for nearby, the rule\ndoes not fire -- there is nothing within 100 pixels for it to fire about.\n\nAmong the creatures that do get through, the target is the nearest of them.\n\n## Stacking is not linear\n\n| Nearby tiles | Keeps creatures within |\n| ------------ | ---------------------- |\n| 1            | 100 px                 |\n| 2            | about 71 px            |\n| 3            | about 58 px            |\n\nA second nearby does not halve 100 to 50. The tile works on the **squared** distance and divides\nthat by the number of tiles, so the distance you actually get is 100 divided by the square root of\nthe count: 100, then 100 / sqrt(2) = 70.7, then 100 / sqrt(3) = 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is close by, walk over to it -- lunch within reach."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nFilters detection to plant actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.plant` to a sensor or actuator\nto restrict it to plants. Plants are stationary and are eaten by herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nTells the actor to move.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule to make the actor move.\nCombine with modifiers to move toward or away from other actors, or move in a specific direction.\n\nWithout modifiers, the actor moves forward in the direction it is facing.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward the seen plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                           |\n| ------------------------------------------------ | ------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Move forward                                                                          |\n| `tile:tile.modifier->modifier.movement.toward`   | Move toward the target                                                                |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Move away from the target                                                             |\n| `tile:tile.modifier->modifier.movement.avoid`    | Move to avoid the target                                                              |\n| `tile:tile.modifier->modifier.movement.wander`   | Wander around the map                                                                 |\n| `tile:tile.modifier->modifier.quickly`           | Move quickly. Up to three instances of this tile may be added, to increase the effect |\n| `tile:tile.modifier->modifier.slowly`            | Move slowly. Up to three instances of this tile may be added, to increase the effect  |\n\n| Parameter                                 | Type     | Description                                                                                                                                                 |\n| ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to move toward or away from. If not provided, the best target will be inferred from context. Default: `tile:tile.literal->struct:<actorRef>->it` |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                                                                               |\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.sensor->sensor.see`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The shot fired\n\nTrue when the `shoot` call just made actually launched a blip, and false when it\nlaunched nothing because the rate cooldown was still running, the shooter could\nnot pay the energy, or the world had no blip to give.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` in the rule that shoots or in\nany rule below it. Every `shoot` call sets it, so a creature can count the blips\nit really sent instead of the times it tried.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.actuator->actuator.turn",\n            "tile.modifier->modifier.turn.around"\n          ],\n          "children": [],\n          "comment": "Turn around, but only on the thinks a blip really went out."\n        }\n      ],\n      "comment": "Shoot at every carnivore in sight."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nDisplays a text bubble above the actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule to show a message to show a speech bubble. If you omit something to say, any existing speech bubble will be closed.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "Say \\"Bumped!\\" when bumping another actor."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                          |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------ |\n| (anonymous)                               | `Text`   | The text to show in the speech bubble. If omitted, closes the current speech bubble. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the speech bubble should show, in seconds. Default: `5`                     |\n\n## See Also\n\n`tile:tile.lit.factory->string`\n`tile:tile.var.factory->string`\n`tile:tile.parameter->parameter.duration`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nFires when this creature can see another one. Sight is a cone pointing wherever the creature faces, reaching 600 pixels: carnivores and herbivores see 234 degrees wide, plants see all the way around. When several creatures pass the modifiers, the target is the nearest of them. Sight refreshes every third tick, so the answer can be up to two ticks old. In the game world crates block the view; boundary walls never do, and a rehearsal arena holds no crates at all.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` on the **WHEN** side of a rule to detect other actors in visible range.\nCombine with modifier tiles like `tile:tile.modifier->modifier.actor_kind.carnivore` or\n`tile:tile.modifier->modifier.actor_kind.plant` to filter what is detected.\n\n## What a creature can see\n\nSight is a cone, not a circle. The cone points wherever the creature is facing, and it stops at\n600 pixels -- a bit over half the width of the 1024-pixel-wide world.\n\n| Creature  | How wide the cone is    | How far it reaches |\n| --------- | ----------------------- | ------------------ |\n| carnivore | 234 degrees             | 600 px             |\n| herbivore | 234 degrees             | 600 px             |\n| plant     | all around, 360 degrees | 600 px             |\n\nSo a creature can be standing very close and still be invisible, if it is behind you.\n\n## Only one target, and it is the nearest\n\nSeveral creatures can pass the modifiers at the same time. `tile:tile.sensor->sensor.see` picks the\n**nearest** of them as the target, and that is the one\n`tile:tile.modifier->modifier.movement.toward` steers at. The others are not thrown away:\n`tile:tile.actuator->actuator.move` with `tile:tile.modifier->modifier.movement.awayfrom` backs off\nfrom the middle of the two nearest instead of just the one.\n\n## Crates block the view\n\nIn the game world, crates block line of sight. A creature standing behind a crate is not seen, even\nwhen it is well inside the cone and well inside 600 pixels. The boundary walls around the edge of\nthe world never block sight.\n\nA rehearsal arena holds no crates. If a rehearsal sees nothing, the reason is distance or facing --\nnever a crate.\n\n## Sight refreshes every third tick\n\nA creature re-checks what it can see on every third tick, and reuses the last answer in between.\nA creature that dies in between drops out of that answer at once, so see never targets one that is\ngone. Right at the edge of a distance filter, that can make a rule look like it fires only some of the\ntime. That is the refresh cadence showing through, not chance.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a nearby herbivore in vision range."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers\n\n| Tile                                                | Description                                                                                              |\n| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only see carnivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only see herbivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only see plants                                                                                          |\n| `tile:tile.modifier->modifier.distance.nearby`      | Keep only creatures within 100 px. Add up to three to tighten it: 100 px, then about 71, then about 58.   |\n| `tile:tile.modifier->modifier.distance.faraway`     | Keep only creatures at least 300 px out. Add up to three to push it out: 300 px, then about 424, then about 520. |\n\nYou may stack nearby or far away, but not both on the same `tile:tile.sensor->sensor.see`.\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.shoot`\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nLaunch a blip projectile.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule to launch blips. Launching blips consumes energy. If the actor doesn\'t have enough energy, it will not be able to shoot.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "Shoot blips at the nearby carnivore at a rate of 3 per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                             | Type   | Description                                              |\n| ------------------------------------- | ------ | -------------------------------------------------------- |\n| `tile:tile.parameter->parameter.rate` | Number | The per-second rate of fire. Maximum: `5`. Default: `2`. |\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nChanges the actor\'s facing direction.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule to change facing direction.\nWithout modifiers, the actor turns continuously around. Combine with modifiers to turn\ntoward or away from specific actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Turns toward the detected carnivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                            |\n| ------------------------------------------------ | -------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turn toward the target                                                                 |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turn away from the target                                                              |\n| `tile:tile.modifier->modifier.turn.around`       | Turn around                                                                            |\n| `tile:tile.modifier->modifier.turn.left`         | Turn left                                                                              |\n| `tile:tile.modifier->modifier.turn.right`        | Turn right                                                                             |\n| `tile:tile.modifier->modifier.direction.north`   | Turn north (screen up)                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turn south (screen down)                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turn north (screen right)                                                              |\n| `tile:tile.modifier->modifier.direction.west`    | Turn north (screen left)                                                               |\n| `tile:tile.modifier->modifier.quickly`           | Turn quickly. Up to three instances of this tile may be added, to increase the effect. |\n| `tile:tile.modifier->modifier.slowly`            | Turn slowly. Up to three instances of this tile may be added, to increase the effect.  |\n\n| Parameter                                 | Type     | Description                                                                                             |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to turn toward or away from. If not provided, the best target will be inferred from context. |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                           |\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.sensor->sensor.see`\n' };
 function injectedContent() {
   if (typeof define_TILE_DOC_CONTENT_default !== "object" || typeof define_SHIPPED_BRAIN_DEFS_default !== "object") {
     throw new Error(
@@ -37653,6 +38792,16 @@ const _Engine = class _Engine {
       actor.replaceBrain(newBrainDef);
     }
   }
+  /**
+   * Reload the archetype's brain from the active project -- falling back to
+   * the default asset or a generated brain, saved to the project, when the
+   * project holds none -- and push it onto every live actor of that
+   * archetype. Does nothing until {@link loadBrains} has resolved.
+   */
+  async reloadBrain(archetype) {
+    if (!this.brains) return;
+    this.updateBrainDef(archetype, await this.loadBrainDef(archetype));
+  }
   getActorById(actorId) {
     return this.world.entity(actorId) || void 0;
   }
@@ -37994,33 +39143,35 @@ class StubData {
 class BodySprite {
   constructor(body, scene) {
     __publicField(this, "data", new StubData());
-    __publicField(this, "alive", true);
-    this.body = body;
+    /** The sprite's Matter body, or undefined once the sprite is destroyed. */
+    __publicField(this, "body");
     this.scene = scene;
+    this.body = body;
   }
   get x() {
-    return this.body.position.x;
+    return this.liveBody().position.x;
   }
   get y() {
-    return this.body.position.y;
+    return this.liveBody().position.y;
   }
   get rotation() {
-    return this.body.angle;
+    return this.liveBody().angle;
   }
   setPosition(x, y) {
-    MatterBody.setPosition(this.body, { x, y });
+    MatterBody.setPosition(this.liveBody(), { x, y });
     return this;
   }
   setRotation(radians) {
-    MatterBody.setAngle(this.body, radians);
+    MatterBody.setAngle(this.liveBody(), radians);
     return this;
   }
   setVelocity(x, y) {
-    MatterBody.setVelocity(this.body, { x, y });
+    MatterBody.setVelocity(this.liveBody(), { x, y });
     return this;
   }
   applyForce(force) {
-    MatterBody.applyForce(this.body, { x: this.body.position.x, y: this.body.position.y }, force);
+    const body = this.liveBody();
+    MatterBody.applyForce(body, { x: body.position.x, y: body.position.y }, force);
     return this;
   }
   setVisible(_visible) {
@@ -38030,9 +39181,14 @@ class BodySprite {
     return this;
   }
   destroy() {
-    if (!this.alive) return;
-    this.alive = false;
+    if (!this.body) return;
     MatterComposite.remove(this.scene.matterWorld, this.body);
+    this.body = void 0;
+  }
+  /** The sprite's body. Throws `TypeError` once the sprite is destroyed. */
+  liveBody() {
+    if (!this.body) throw new TypeError("the sprite has been destroyed");
+    return this.body;
   }
 }
 class HeadlessScene {
@@ -38273,11 +39429,12 @@ class StagedCreatures {
   /**
    * Put every held creature where the scenario holds it, taking over the
    * world's own creature of a staged kind, or spawning one when the world
-   * has none. Does nothing until the creature under study is in the world.
+   * has none. Does nothing while the creature under study is not in the
+   * world: before it spawns, and after the engine has killed it.
    */
   place() {
     const subject = this.causes.subject();
-    if (!subject) return;
+    if (!subject || this.engine.getActorById(subject.actorId) !== subject) return;
     for (const [archetype, distance] of this.heldAt) {
       if (distance <= 0) continue;
       const facing = subject.sprite.rotation;
@@ -38367,7 +39524,7 @@ async function createRehearsalWorld(options) {
     shutdown: () => engine.shutdown()
   };
 }
-var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "2b93683f61098642557178edd2dfcfe9855f66b4d0b398320eb4afcf657c3ec5" };
+var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "21db1c46d175d262dfe860b095e5f7afe7d82a505bfa341f3831c0ac87b2c35a" };
 const buildStamp = typeof define_BUILD_STAMP_default === "object" ? define_BUILD_STAMP_default : void 0;
 const MANIFEST = {
   target: "ecosim, a top-down world of creatures",
