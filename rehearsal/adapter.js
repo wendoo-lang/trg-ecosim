@@ -27323,7 +27323,7 @@ function requireBrainCommand() {
   hasRequiredBrainCommand = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.BrainCommandHistory = exports$1.BrainEditOrigin = void 0;
+    exports$1.BrainCommandHistory = exports$1.BrainChangeKind = exports$1.BrainEditOrigin = void 0;
     const error_1 = /* @__PURE__ */ requireError();
     const list_1 = /* @__PURE__ */ requireList();
     class BatchedCommand {
@@ -27354,6 +27354,24 @@ function requireBrainCommand() {
       Tool: "tool",
       /** The editor itself, standing a working copy up or taking it down. */
       Editor: "editor"
+    };
+    exports$1.BrainChangeKind = {
+      /**
+       * A command ran or was recorded, taking an entry or joining the open batch,
+       * or a batch closed with the commands it gathered as one entry.
+       */
+      Execute: "execute",
+      /** The newest entry was taken back. */
+      Undo: "undo",
+      /** The entry most recently taken back was applied again. */
+      Redo: "redo",
+      /** Every entry was dropped. */
+      Clear: "clear",
+      /**
+       * A batch closed adding no entry: aborted, with the commands it gathered
+       * taken back, or ended having gathered none.
+       */
+      Discard: "discard"
     };
     class BrainCommandHistory {
       constructor(maxHistorySize = 100) {
@@ -27393,7 +27411,7 @@ function requireBrainCommand() {
         command.execute();
         if (this.batch !== void 0) {
           this.batch.push(command);
-          this.notifyChange();
+          this.notifyChange(exports$1.BrainChangeKind.Execute);
           return;
         }
         this.undoStack.push(command);
@@ -27401,7 +27419,7 @@ function requireBrainCommand() {
         if (this.undoStack.size() > this.maxHistorySize) {
           this.undoStack.shift();
         }
-        this.notifyChange();
+        this.notifyChange(exports$1.BrainChangeKind.Execute);
       }
       /**
        * Open a batch: every command run until {@link endBatch} or
@@ -27432,7 +27450,7 @@ function requireBrainCommand() {
         if (batch === void 0)
           return;
         if (batch.size() === 0) {
-          this.notifyChange();
+          this.notifyChange(exports$1.BrainChangeKind.Discard);
           return;
         }
         this.undoStack.push(new BatchedCommand(batch, this.batchDescription));
@@ -27440,7 +27458,7 @@ function requireBrainCommand() {
         if (this.undoStack.size() > this.maxHistorySize) {
           this.undoStack.shift();
         }
-        this.notifyChange();
+        this.notifyChange(exports$1.BrainChangeKind.Execute);
       }
       /**
        * Close the open batch, undoing every command it gathered, newest first.
@@ -27455,7 +27473,7 @@ function requireBrainCommand() {
         for (let i = batch.size() - 1; i >= 0; i--) {
           batch.get(i).undo();
         }
-        this.notifyChange();
+        this.notifyChange(exports$1.BrainChangeKind.Discard);
       }
       /**
        * Record a command in the undo history WITHOUT executing it, or in the open
@@ -27468,7 +27486,7 @@ function requireBrainCommand() {
       recordCommand(command) {
         if (this.batch !== void 0) {
           this.batch.push(command);
-          this.notifyChange();
+          this.notifyChange(exports$1.BrainChangeKind.Execute);
           return;
         }
         this.undoStack.push(command);
@@ -27476,7 +27494,7 @@ function requireBrainCommand() {
         if (this.undoStack.size() > this.maxHistorySize) {
           this.undoStack.shift();
         }
-        this.notifyChange();
+        this.notifyChange(exports$1.BrainChangeKind.Execute);
       }
       /**
        * Undo the most recent command. Does nothing while a batch is open.
@@ -27488,7 +27506,7 @@ function requireBrainCommand() {
         if (command) {
           command.undo();
           this.redoStack.push(command);
-          this.notifyChange();
+          this.notifyChange(exports$1.BrainChangeKind.Undo);
         }
       }
       /**
@@ -27501,7 +27519,7 @@ function requireBrainCommand() {
         if (command) {
           command.execute();
           this.undoStack.push(command);
-          this.notifyChange();
+          this.notifyChange(exports$1.BrainChangeKind.Redo);
         }
       }
       /**
@@ -27531,11 +27549,13 @@ function requireBrainCommand() {
       clear() {
         this.undoStack.clear();
         this.redoStack.clear();
-        this.notifyChange();
+        this.notifyChange(exports$1.BrainChangeKind.Clear);
       }
       /**
        * Register `callback` to be notified when the history changes, with the
-       * origin the change was run under. Several callbacks may be registered at
+       * origin the change was run under and the kind of change it was. A command
+       * joining an open batch notifies while the batch stays open, and the batch
+       * notifies once more as it closes. Several callbacks may be registered at
        * once, and each change notifies them in the order they registered. Call the
        * returned function to stop notifying this callback; it leaves every other
        * registration standing, and calling it twice does nothing further.
@@ -27552,9 +27572,9 @@ function requireBrainCommand() {
             this.listeners.remove(at);
         };
       }
-      notifyChange() {
+      notifyChange(kind) {
         for (let i = 0; i < this.listeners.size(); i++) {
-          this.listeners.get(i)(this.origin);
+          this.listeners.get(i)(this.origin, kind);
         }
       }
       /**
@@ -28175,7 +28195,7 @@ function requireCommands() {
   hasRequiredCommands = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.ReplaceTileCommand = exports$1.RemoveTileCommand = exports$1.PasteTileBeforeCommand = exports$1.InsertTileCommand = exports$1.AddTileCommand = exports$1.PasteRulesCommand = exports$1.OutdentRuleCommand = exports$1.MoveRuleUpCommand = exports$1.MoveRuleDownCommand = exports$1.MoveRuleCommand = exports$1.InsertRuleCommand = exports$1.IndentRuleCommand = exports$1.DeleteRuleCommand = exports$1.AddRuleCommand = exports$1.ReplaceLastPageCommand = exports$1.RemovePageCommand = exports$1.AddPageCommand = exports$1.ReplaceBrainCommand = exports$1.BrainEditOrigin = exports$1.BrainCommandHistory = exports$1.SetRuleTriggerCommand = exports$1.SetRuleCommentCommand = exports$1.RenameVariableCommand = exports$1.RenamePageCommand = exports$1.RenameBrainCommand = exports$1.EditLiteralCommand = void 0;
+    exports$1.ReplaceTileCommand = exports$1.RemoveTileCommand = exports$1.PasteTileBeforeCommand = exports$1.InsertTileCommand = exports$1.AddTileCommand = exports$1.PasteRulesCommand = exports$1.OutdentRuleCommand = exports$1.MoveRuleUpCommand = exports$1.MoveRuleDownCommand = exports$1.MoveRuleCommand = exports$1.InsertRuleCommand = exports$1.IndentRuleCommand = exports$1.DeleteRuleCommand = exports$1.AddRuleCommand = exports$1.ReplaceLastPageCommand = exports$1.RemovePageCommand = exports$1.AddPageCommand = exports$1.ReplaceBrainCommand = exports$1.BrainEditOrigin = exports$1.BrainCommandHistory = exports$1.BrainChangeKind = exports$1.SetRuleTriggerCommand = exports$1.SetRuleCommentCommand = exports$1.RenameVariableCommand = exports$1.RenamePageCommand = exports$1.RenameBrainCommand = exports$1.EditLiteralCommand = void 0;
     var AttributeCommands_1 = /* @__PURE__ */ requireAttributeCommands();
     Object.defineProperty(exports$1, "EditLiteralCommand", { enumerable: true, get: function() {
       return AttributeCommands_1.EditLiteralCommand;
@@ -28196,6 +28216,9 @@ function requireCommands() {
       return AttributeCommands_1.SetRuleTriggerCommand;
     } });
     var BrainCommand_1 = /* @__PURE__ */ requireBrainCommand();
+    Object.defineProperty(exports$1, "BrainChangeKind", { enumerable: true, get: function() {
+      return BrainCommand_1.BrainChangeKind;
+    } });
     Object.defineProperty(exports$1, "BrainCommandHistory", { enumerable: true, get: function() {
       return BrainCommand_1.BrainCommandHistory;
     } });
@@ -29095,6 +29118,27 @@ function requireBrain() {
   })(brain$1);
   return brain$1;
 }
+var telemetryProvider = {};
+var hasRequiredTelemetryProvider;
+function requireTelemetryProvider() {
+  if (hasRequiredTelemetryProvider) return telemetryProvider;
+  hasRequiredTelemetryProvider = 1;
+  Object.defineProperty(telemetryProvider, "__esModule", { value: true });
+  telemetryProvider.createDefaultTelemetryProvider = createDefaultTelemetryProvider;
+  telemetryProvider.createTelemetryTracker = createTelemetryTracker;
+  function createDefaultTelemetryProvider() {
+    return {
+      track() {
+      }
+    };
+  }
+  function createTelemetryTracker() {
+    return (provider, name, ...props) => {
+      provider.track(name, props[0]);
+    };
+  }
+  return telemetryProvider;
+}
 var hasRequiredWendoo;
 function requireWendoo() {
   if (hasRequiredWendoo) return wendoo;
@@ -29123,6 +29167,7 @@ function requireWendoo() {
   const list_1 = /* @__PURE__ */ requireList();
   const types_1 = /* @__PURE__ */ requireTypes$1();
   const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const telemetry_provider_1 = /* @__PURE__ */ requireTelemetryProvider();
   function adaptSyncActionFn(fn) {
     return {
       onInitialized: fn.onInitialized,
@@ -29490,9 +29535,10 @@ function requireWendoo() {
     }
   }
   class WendooEnvironmentImpl {
-    constructor(modules, rng2, numerics, localizer2) {
+    constructor(modules, rng2, numerics, localizer2, telemetry) {
       __publicField(this, "brainServices");
       __publicField(this, "appServices");
+      __publicField(this, "telemetry");
       __publicField(this, "bundleCatalog", new catalog_1.TileCatalog());
       __publicField(this, "bundleResolver", new dict_1.Dict());
       /** Revision of the bundle last applied, or undefined while none has been. */
@@ -29507,6 +29553,7 @@ function requireWendoo() {
       __publicField(this, "actionResolver");
       __publicField(this, "brainJsonMigrations_", list_1.List.empty());
       this.appServices = (0, services_factory_1.createAppServices)(rng2, numerics, localizer2);
+      this.telemetry = telemetry ?? (0, telemetry_provider_1.createDefaultTelemetryProvider)();
       this.brainServices = (0, services_factory_1.createBrainServices)(this.appServices);
       this.actionResolver = new EnvironmentActionResolver(this);
       this.installModules(modules);
@@ -29922,7 +29969,7 @@ function requireWendoo() {
     }
   }
   function createWendooEnvironment(options = {}) {
-    return new WendooEnvironmentImpl(options.modules ?? [], options.rng, options.numerics, options.localizer);
+    return new WendooEnvironmentImpl(options.modules ?? [], options.rng, options.numerics, options.localizer, options.telemetry);
   }
   function coreModule() {
     return {
@@ -39524,7 +39571,7 @@ async function createRehearsalWorld(options) {
     shutdown: () => engine.shutdown()
   };
 }
-var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "21db1c46d175d262dfe860b095e5f7afe7d82a505bfa341f3831c0ac87b2c35a" };
+var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "529d4af052c4810cd0eaf17e3ecdd8e61efaf3a0c3dd7239d7d3c0e2f0e60d35" };
 const buildStamp = typeof define_BUILD_STAMP_default === "object" ? define_BUILD_STAMP_default : void 0;
 const MANIFEST = {
   target: "ecosim, a top-down world of creatures",

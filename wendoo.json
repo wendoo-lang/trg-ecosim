@@ -1,6 +1,6 @@
 {
   "name": "Wendoo Ecosystem Simulator",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "identity": "wendoo-lang/trg-ecosim",
   "description": "Program the brains of carnivores, herbivores, and plants in a live 2D ecosystem.",
   "targets": {
@@ -84,7 +84,7 @@
       "app/assets/brain/icons/wander.svg",
       "app/assets/fonts/latinmodern-math.woff2",
       "app/assets/main-BgqSbxu7.css",
-      "app/assets/main-BzGcWBBR.js",
+      "app/assets/main-HTSXgx4m.js",
       "app/assets/phaser-BG365Q_w.js",
       "app/favicon.png",
       "app/favicon.svg",
@@ -101,5 +101,5 @@
   "declaredSurface": {
     "path": "declared-surface.json"
   },
-  "buildVersion": "0.1.9"
+  "buildVersion": "0.1.10"
 }
