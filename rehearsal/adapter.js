@@ -129,22 +129,22 @@ function requireList() {
     raw() {
       return this.xs;
     }
-    subview(start, count) {
-      if (start < 0 || count < 0 || start + count > this.xs.length) {
-        throw new Error(`subview out of range: start=${start}, count=${count}, size=${this.xs.length}`);
+    subview(start, count2) {
+      if (start < 0 || count2 < 0 || start + count2 > this.xs.length) {
+        throw new Error(`subview out of range: start=${start}, count=${count2}, size=${this.xs.length}`);
       }
-      return new Sublist(this, start, count);
+      return new Sublist(this, start, count2);
     }
   }
   list.List = List;
   class Sublist {
-    constructor(list2, start, count) {
+    constructor(list2, start, count2) {
       __publicField(this, "_list");
       __publicField(this, "_start");
       __publicField(this, "_count");
       this._list = list2;
       this._start = start;
-      this._count = count;
+      this._count = count2;
     }
     size() {
       return this._count;
@@ -243,11 +243,11 @@ function requireList() {
       }
       return out;
     }
-    subview(start, count) {
-      if (start < 0 || count < 0 || start + count > this._count) {
-        throw new Error(`subview out of range: start=${start}, count=${count}, size=${this._count}`);
+    subview(start, count2) {
+      if (start < 0 || count2 < 0 || start + count2 > this._count) {
+        throw new Error(`subview out of range: start=${start}, count=${count2}, size=${this._count}`);
       }
-      return new Sublist(this._list, this._start + start, count);
+      return new Sublist(this._list, this._start + start, count2);
     }
   }
   return list;
@@ -604,6 +604,21 @@ function requireAbiIds() {
     CoreFuncId2[CoreFuncId2["ConvEnumToNumber"] = 105] = "ConvEnumToNumber";
     CoreFuncId2[CoreFuncId2["SensorOtherwise"] = 106] = "SensorOtherwise";
     CoreFuncId2[CoreFuncId2["SensorRuleTrigger"] = 107] = "SensorRuleTrigger";
+    CoreFuncId2[CoreFuncId2["ShaperOnce"] = 108] = "ShaperOnce";
+    CoreFuncId2[CoreFuncId2["ContextSetWhenResult"] = 109] = "ContextSetWhenResult";
+    CoreFuncId2[CoreFuncId2["ShaperThreshold"] = 110] = "ShaperThreshold";
+    CoreFuncId2[CoreFuncId2["ShaperCount"] = 111] = "ShaperCount";
+    CoreFuncId2[CoreFuncId2["ShaperInvert"] = 112] = "ShaperInvert";
+    CoreFuncId2[CoreFuncId2["ShaperLatch"] = 113] = "ShaperLatch";
+    CoreFuncId2[CoreFuncId2["ShaperToggle"] = 114] = "ShaperToggle";
+    CoreFuncId2[CoreFuncId2["ShaperNth"] = 115] = "ShaperNth";
+    CoreFuncId2[CoreFuncId2["ShaperSustained"] = 116] = "ShaperSustained";
+    CoreFuncId2[CoreFuncId2["ShaperLinger"] = 117] = "ShaperLinger";
+    CoreFuncId2[CoreFuncId2["ShaperCooldown"] = 118] = "ShaperCooldown";
+    CoreFuncId2[CoreFuncId2["ShaperMapped"] = 119] = "ShaperMapped";
+    CoreFuncId2[CoreFuncId2["ShaperChanged"] = 120] = "ShaperChanged";
+    CoreFuncId2[CoreFuncId2["ShaperSmoothed"] = 121] = "ShaperSmoothed";
+    CoreFuncId2[CoreFuncId2["ShaperRamp"] = 122] = "ShaperRamp";
   })(CoreFuncId || (abiIds.CoreFuncId = CoreFuncId = {}));
   abiIds.CoreHostActions = {
     SwitchPage: { key: "switch-page", actionId: 0, fnId: CoreFuncId.ActuatorSwitchPage },
@@ -615,7 +630,21 @@ function requireAbiIds() {
     CurrentPage: { key: "current-page", actionId: 6, fnId: CoreFuncId.SensorCurrentPage },
     PreviousPage: { key: "previous-page", actionId: 7, fnId: CoreFuncId.SensorPreviousPage },
     Otherwise: { key: "otherwise", actionId: 8, fnId: CoreFuncId.SensorOtherwise },
-    RuleTrigger: { key: "rule-trigger", actionId: 9, fnId: CoreFuncId.SensorRuleTrigger }
+    RuleTrigger: { key: "rule-trigger", actionId: 9, fnId: CoreFuncId.SensorRuleTrigger },
+    Once: { key: "once", actionId: 10, fnId: CoreFuncId.ShaperOnce },
+    Threshold: { key: "threshold", actionId: 11, fnId: CoreFuncId.ShaperThreshold },
+    Count: { key: "count", actionId: 12, fnId: CoreFuncId.ShaperCount },
+    Invert: { key: "invert", actionId: 13, fnId: CoreFuncId.ShaperInvert },
+    Latch: { key: "latch", actionId: 14, fnId: CoreFuncId.ShaperLatch },
+    Toggle: { key: "toggle", actionId: 15, fnId: CoreFuncId.ShaperToggle },
+    Nth: { key: "nth", actionId: 16, fnId: CoreFuncId.ShaperNth },
+    Sustained: { key: "sustained", actionId: 17, fnId: CoreFuncId.ShaperSustained },
+    Linger: { key: "linger", actionId: 18, fnId: CoreFuncId.ShaperLinger },
+    Cooldown: { key: "cooldown", actionId: 19, fnId: CoreFuncId.ShaperCooldown },
+    Mapped: { key: "mapped", actionId: 20, fnId: CoreFuncId.ShaperMapped },
+    Changed: { key: "changed", actionId: 21, fnId: CoreFuncId.ShaperChanged },
+    Smoothed: { key: "smoothed", actionId: 22, fnId: CoreFuncId.ShaperSmoothed },
+    Ramp: { key: "ramp", actionId: 23, fnId: CoreFuncId.ShaperRamp }
   };
   return abiIds;
 }
@@ -1500,8 +1529,8 @@ function requireString() {
       return String(value2);
     }
     StringUtils2.toString = toString2;
-    function rep(str, count) {
-      return str.repeat(count);
+    function rep(str, count2) {
+      return str.repeat(count2);
     }
     StringUtils2.rep = rep;
     function trim(str) {
@@ -1532,10 +1561,6 @@ function requireString() {
       return str.toUpperCase();
     }
     StringUtils2.toUpperCase = toUpperCase;
-    function toLocaleUpperCase(str, locale) {
-      return str.toLocaleUpperCase(locale);
-    }
-    StringUtils2.toLocaleUpperCase = toLocaleUpperCase;
     function split(str, separator, limit) {
       return str.split(separator, limit);
     }
@@ -1636,107 +1661,7 @@ function requireUniqueset() {
   return uniqueset;
 }
 var functionDefs = {};
-var tileIds = {};
-var assert = {};
-var hasRequiredAssert;
-function requireAssert() {
-  if (hasRequiredAssert) return assert;
-  hasRequiredAssert = 1;
-  Object.defineProperty(assert, "__esModule", { value: true });
-  assert.assertUnreachable = assertUnreachable;
-  const error_1 = /* @__PURE__ */ requireError();
-  function assertUnreachable(value2) {
-    throw new error_1.Error(`Unhandled case: ${value2}`);
-  }
-  return assert;
-}
-var hasRequiredTileIds;
-function requireTileIds() {
-  if (hasRequiredTileIds) return tileIds;
-  hasRequiredTileIds = 1;
-  Object.defineProperty(tileIds, "__esModule", { value: true });
-  tileIds.CoreParameterId = void 0;
-  tileIds.mkTileId = mkTileId;
-  tileIds.parseTileId = parseTileId;
-  tileIds.mkSensorTileId = mkSensorTileId;
-  tileIds.mkUserActionKey = mkUserActionKey;
-  tileIds.mkPrivateArgId = mkPrivateArgId;
-  tileIds.mkScopedOutputName = mkScopedOutputName;
-  tileIds.mkAnonParameterId = mkAnonParameterId;
-  tileIds.mkActuatorTileId = mkActuatorTileId;
-  tileIds.mkActionTileId = mkActionTileId;
-  tileIds.mkParameterTileId = mkParameterTileId;
-  tileIds.mkModifierTileId = mkModifierTileId;
-  tileIds.mkOutputTileId = mkOutputTileId;
-  tileIds.mkOutputVarKey = mkOutputVarKey;
-  const assert_1 = /* @__PURE__ */ requireAssert();
-  const string_1 = /* @__PURE__ */ requireString();
-  function mkTileId(area, id3) {
-    return `tile.${area}->${id3}`;
-  }
-  function parseTileId(tileId) {
-    const kPrefix = "tile.";
-    const kSep = "->";
-    if (!string_1.StringUtils.startsWith(tileId, kPrefix))
-      return void 0;
-    const rest = string_1.StringUtils.substring(tileId, string_1.StringUtils.length(kPrefix));
-    const sepIdx = string_1.StringUtils.indexOf(rest, kSep);
-    if (sepIdx <= 0)
-      return void 0;
-    return {
-      area: string_1.StringUtils.substring(rest, 0, sepIdx),
-      id: string_1.StringUtils.substring(rest, sepIdx + string_1.StringUtils.length(kSep))
-    };
-  }
-  function mkSensorTileId(sensorId) {
-    return mkTileId("sensor", sensorId);
-  }
-  function mkUserActionKey(namespace, kind, actionId) {
-    return `${namespace}:user.${kind}.${actionId}`;
-  }
-  function mkPrivateArgId(namespace, actionId, argName) {
-    return `${namespace}:user.${actionId}.${argName}`;
-  }
-  function mkScopedOutputName(namespace, outputName) {
-    return `${namespace}:${outputName}`;
-  }
-  function mkAnonParameterId(typeName) {
-    return `anon.${typeName}`;
-  }
-  function mkActuatorTileId(actuatorId) {
-    return mkTileId("actuator", actuatorId);
-  }
-  function mkActionTileId(kind, actionId) {
-    switch (kind) {
-      case "sensor":
-        return mkSensorTileId(actionId);
-      case "actuator":
-        return mkActuatorTileId(actionId);
-      default:
-        return (0, assert_1.assertUnreachable)(kind);
-    }
-  }
-  function mkParameterTileId(parameterId) {
-    return mkTileId("parameter", parameterId);
-  }
-  function mkModifierTileId(modifierId) {
-    return mkTileId("modifier", modifierId);
-  }
-  function mkOutputTileId(typeId, name) {
-    return mkTileId("out", `${typeId}.${name}`);
-  }
-  function mkOutputVarKey(typeId, name) {
-    return `__out.${typeId}.${name}`;
-  }
-  var CoreParameterId;
-  (function(CoreParameterId2) {
-    CoreParameterId2["AnonymousBoolean"] = "anon.boolean";
-    CoreParameterId2["AnonymousNumber"] = "anon.number";
-    CoreParameterId2["AnonymousString"] = "anon.string";
-  })(CoreParameterId || (tileIds.CoreParameterId = CoreParameterId = {}));
-  return tileIds;
-}
-var value = {};
+var coreTypes = {};
 var typeDefs = {};
 var hasRequiredTypeDefs;
 function requireTypeDefs() {
@@ -1833,6 +1758,203 @@ function requireTypeDefs() {
   }
   return typeDefs;
 }
+var hasRequiredCoreTypes;
+function requireCoreTypes() {
+  if (hasRequiredCoreTypes) return coreTypes;
+  hasRequiredCoreTypes = 1;
+  (function(exports$1) {
+    Object.defineProperty(exports$1, "__esModule", { value: true });
+    exports$1.CoreTypeIds = exports$1.CoreTypeNames = void 0;
+    exports$1.mkTypeId = mkTypeId;
+    exports$1.mkNullableTypeName = mkNullableTypeName;
+    exports$1.mkConstructedTypeName = mkConstructedTypeName;
+    exports$1.mkUnionTypeName = mkUnionTypeName;
+    exports$1.mkFunctionTypeName = mkFunctionTypeName;
+    exports$1.mkNamespacedTypeName = mkNamespacedTypeName;
+    exports$1.splitNamespacedTypeName = splitNamespacedTypeName;
+    const string_1 = /* @__PURE__ */ requireString();
+    const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
+    function mkTypeId(coreType, typeName) {
+      return `${(0, type_defs_1.nativeTypeToString)(coreType)}:<${typeName}>`;
+    }
+    function mkNullableTypeName(baseName) {
+      return `${baseName}?`;
+    }
+    function mkConstructedTypeName(constructorName, argTypeIds) {
+      const parts = [];
+      argTypeIds.forEach((id3) => {
+        parts.push(id3);
+      });
+      return `${constructorName}<${parts.join(",")}>`;
+    }
+    function mkUnionTypeName(sortedMemberTypeIds) {
+      const parts = [];
+      sortedMemberTypeIds.forEach((id3) => {
+        parts.push(id3);
+      });
+      return parts.join(",");
+    }
+    function mkFunctionTypeName(paramTypeIds, returnTypeId) {
+      const parts = [];
+      paramTypeIds.forEach((id3) => {
+        parts.push(id3);
+      });
+      return `Function<(${parts.join(",")})=>${returnTypeId}>`;
+    }
+    function mkNamespacedTypeName(namespace, localName) {
+      return `${namespace}:${localName}`;
+    }
+    const kStructuralNameChars = ["<", ">", "{", "}", ",", "&", "|", "(", ")", "?", " ", "	", "\n"];
+    function splitNamespacedTypeName(name) {
+      for (const ch of kStructuralNameChars) {
+        if (string_1.StringUtils.indexOf(name, ch) >= 0)
+          return void 0;
+      }
+      const fileStart = string_1.StringUtils.indexOf(name, ":/");
+      if (fileStart < 0)
+        return void 0;
+      return {
+        namespace: string_1.StringUtils.substring(name, 0, fileStart),
+        localName: string_1.StringUtils.substring(name, fileStart + 1)
+      };
+    }
+    exports$1.CoreTypeNames = {
+      Unknown: "unknown",
+      Void: "void",
+      Nil: "nil",
+      Boolean: "boolean",
+      Number: "number",
+      String: "string",
+      Any: "any",
+      Function: "function",
+      Buffer: "buffer"
+    };
+    exports$1.CoreTypeIds = {
+      Unknown: mkTypeId(type_defs_1.NativeType.Unknown, exports$1.CoreTypeNames.Unknown),
+      Void: mkTypeId(type_defs_1.NativeType.Void, exports$1.CoreTypeNames.Void),
+      Nil: mkTypeId(type_defs_1.NativeType.Nil, exports$1.CoreTypeNames.Nil),
+      Boolean: mkTypeId(type_defs_1.NativeType.Boolean, exports$1.CoreTypeNames.Boolean),
+      Number: mkTypeId(type_defs_1.NativeType.Number, exports$1.CoreTypeNames.Number),
+      String: mkTypeId(type_defs_1.NativeType.String, exports$1.CoreTypeNames.String),
+      Any: mkTypeId(type_defs_1.NativeType.Any, exports$1.CoreTypeNames.Any),
+      Function: mkTypeId(type_defs_1.NativeType.Function, exports$1.CoreTypeNames.Function),
+      Buffer: mkTypeId(type_defs_1.NativeType.Buffer, exports$1.CoreTypeNames.Buffer)
+    };
+  })(coreTypes);
+  return coreTypes;
+}
+var tileIds = {};
+var assert = {};
+var hasRequiredAssert;
+function requireAssert() {
+  if (hasRequiredAssert) return assert;
+  hasRequiredAssert = 1;
+  Object.defineProperty(assert, "__esModule", { value: true });
+  assert.assertUnreachable = assertUnreachable;
+  const error_1 = /* @__PURE__ */ requireError();
+  function assertUnreachable(value2) {
+    throw new error_1.Error(`Unhandled case: ${value2}`);
+  }
+  return assert;
+}
+var hasRequiredTileIds;
+function requireTileIds() {
+  if (hasRequiredTileIds) return tileIds;
+  hasRequiredTileIds = 1;
+  Object.defineProperty(tileIds, "__esModule", { value: true });
+  tileIds.CoreParameterId = void 0;
+  tileIds.mkTileId = mkTileId;
+  tileIds.parseTileId = parseTileId;
+  tileIds.mkSensorTileId = mkSensorTileId;
+  tileIds.mkUserActionKey = mkUserActionKey;
+  tileIds.mkPrivateArgId = mkPrivateArgId;
+  tileIds.mkScopedOutputName = mkScopedOutputName;
+  tileIds.mkAnonParameterId = mkAnonParameterId;
+  tileIds.mkActuatorTileId = mkActuatorTileId;
+  tileIds.mkShaperTileId = mkShaperTileId;
+  tileIds.mkActionTileId = mkActionTileId;
+  tileIds.mkParameterTileId = mkParameterTileId;
+  tileIds.mkModifierTileId = mkModifierTileId;
+  tileIds.mkOutputTileId = mkOutputTileId;
+  tileIds.mkOutputVarKey = mkOutputVarKey;
+  const assert_1 = /* @__PURE__ */ requireAssert();
+  const string_1 = /* @__PURE__ */ requireString();
+  function mkTileId(area, id3) {
+    return `tile.${area}->${id3}`;
+  }
+  function parseTileId(tileId) {
+    const kPrefix = "tile.";
+    const kSep = "->";
+    if (!string_1.StringUtils.startsWith(tileId, kPrefix))
+      return void 0;
+    const rest = string_1.StringUtils.substring(tileId, string_1.StringUtils.length(kPrefix));
+    const sepIdx = string_1.StringUtils.indexOf(rest, kSep);
+    if (sepIdx <= 0)
+      return void 0;
+    return {
+      area: string_1.StringUtils.substring(rest, 0, sepIdx),
+      id: string_1.StringUtils.substring(rest, sepIdx + string_1.StringUtils.length(kSep))
+    };
+  }
+  function mkSensorTileId(sensorId) {
+    return mkTileId("sensor", sensorId);
+  }
+  function mkUserActionKey(namespace, kind, actionId) {
+    return `${namespace}:user.${kind}.${actionId}`;
+  }
+  function mkPrivateArgId(namespace, actionId, argName) {
+    return `${namespace}:user.${actionId}.${argName}`;
+  }
+  function mkScopedOutputName(namespace, outputName) {
+    return `${namespace}:${outputName}`;
+  }
+  function mkAnonParameterId(typeName) {
+    return `anon.${typeName}`;
+  }
+  function mkActuatorTileId(actuatorId) {
+    return mkTileId("actuator", actuatorId);
+  }
+  function mkShaperTileId(shaperId) {
+    return mkTileId("shaper", shaperId);
+  }
+  function mkActionTileId(kind, actionId) {
+    switch (kind) {
+      case "sensor":
+        return mkSensorTileId(actionId);
+      case "actuator":
+        return mkActuatorTileId(actionId);
+      default:
+        return (0, assert_1.assertUnreachable)(kind);
+    }
+  }
+  function mkParameterTileId(parameterId) {
+    return mkTileId("parameter", parameterId);
+  }
+  function mkModifierTileId(modifierId) {
+    return mkTileId("modifier", modifierId);
+  }
+  function mkOutputTileId(typeId, name) {
+    return mkTileId("out", `${typeId}.${name}`);
+  }
+  function mkOutputVarKey(typeId, name) {
+    return `__out.${typeId}.${name}`;
+  }
+  var CoreParameterId;
+  (function(CoreParameterId2) {
+    CoreParameterId2["AnonymousBoolean"] = "anon.boolean";
+    CoreParameterId2["AnonymousNumber"] = "anon.number";
+    CoreParameterId2["AnonymousString"] = "anon.string";
+    CoreParameterId2["Above"] = "above";
+    CoreParameterId2["Below"] = "below";
+    CoreParameterId2["From"] = "from";
+    CoreParameterId2["InputTo"] = "input-to";
+    CoreParameterId2["As"] = "as";
+    CoreParameterId2["OutputTo"] = "output-to";
+    CoreParameterId2["By"] = "by";
+  })(CoreParameterId || (tileIds.CoreParameterId = CoreParameterId = {}));
+  return tileIds;
+}
+var value = {};
 var hasRequiredValue;
 function requireValue() {
   if (hasRequiredValue) return value;
@@ -2039,9 +2161,9 @@ function requireValue() {
     }
     function bufferToHex(buffer) {
       const latin1 = buffer.v.toStringLatin1();
-      const count = buffer.v.length();
+      const count2 = buffer.v.length();
       let out = "";
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         const byte = string_1.StringUtils.charCodeAt(latin1, i) & 255;
         out += string_1.StringUtils.charAt(BUFFER_HEX_DIGITS, byte >> 4 & 15) + string_1.StringUtils.charAt(BUFFER_HEX_DIGITS, byte & 15);
       }
@@ -2167,14 +2289,20 @@ function requireFunctionDefs() {
   Object.defineProperty(functionDefs, "__esModule", { value: true });
   functionDefs.isDeclaredArgSlot = isDeclaredArgSlot;
   functionDefs.mkCallDef = mkCallDef;
+  functionDefs.mkShaperCallDef = mkShaperCallDef;
   functionDefs.getSlotId = getSlotId;
   functionDefs.getPresenceSlotId = getPresenceSlotId;
   functionDefs.findPresenceSlotId = findPresenceSlotId;
+  functionDefs.anonymousArgsWithin = anonymousArgsWithin;
+  functionDefs.outermostChoiceHolding = outermostChoiceHolding;
   functionDefs.callSpecToArgSlots = callSpecToArgSlots;
   functionDefs.mkActionDescriptor = mkActionDescriptor;
+  functionDefs.shaperOutputType = shaperOutputType;
+  functionDefs.mkShaperActionDescriptor = mkShaperActionDescriptor;
   const error_1 = /* @__PURE__ */ requireError();
   const list_1 = /* @__PURE__ */ requireList();
   const types_1 = /* @__PURE__ */ requireTypes$1();
+  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
   const tile_ids_1 = /* @__PURE__ */ requireTileIds();
   const value_1 = /* @__PURE__ */ requireValue();
   function validateArgSpec(argSpec, repeated) {
@@ -2255,6 +2383,13 @@ function requireFunctionDefs() {
       argSlots
     };
   }
+  function mkShaperCallDef(callSpec2) {
+    validateSpecNames(callSpec2);
+    const argList = list_1.List.empty();
+    argList.push({ kind: "signal", slotId: 0 });
+    appendArgSlots(callSpec2, argList);
+    return { callSpec: callSpec2, argSlots: argList.asReadonly() };
+  }
   function getSlotId(callDef2, tileIdOrSpec) {
     const tileId = argTileId(tileIdOrSpec);
     const idx = callDef2.argSlots.findIndex((s) => isDeclaredArgSlot(s) && s.argSpec.tileId === tileId);
@@ -2271,26 +2406,111 @@ function requireFunctionDefs() {
     return idx;
   }
   function findPresenceSlotId(argSlots, valueSlotId) {
-    const idx = argSlots.findIndex((s) => !isDeclaredArgSlot(s) && s.presenceOf === valueSlotId);
+    const idx = argSlots.findIndex((s) => s.kind === "presence" && s.presenceOf === valueSlotId);
     return idx === -1 ? void 0 : idx;
   }
   function argTileId(tileIdOrSpec) {
     return types_1.TypeUtils.isString(tileIdOrSpec) ? tileIdOrSpec : tileIdOrSpec.tileId;
   }
-  let nextChoiceGroupId = 0;
+  function anonymousArgsWithin(spec) {
+    const out = [];
+    const visit = (node) => {
+      switch (node.type) {
+        case "arg":
+          if (node.anonymous === true)
+            out.push(node);
+          return;
+        case "seq":
+        case "bag":
+          for (const item of node.items)
+            visit(item);
+          return;
+        case "choice":
+          for (const option of node.options)
+            visit(option);
+          return;
+        case "optional":
+        case "repeat":
+          visit(node.item);
+          return;
+        case "conditional":
+          visit(node.then);
+          if (node.else)
+            visit(node.else);
+          return;
+        default: {
+          return;
+        }
+      }
+    };
+    visit(spec);
+    return out;
+  }
+  function outermostChoiceHolding(callSpec2, arg) {
+    const holds = (node) => {
+      switch (node.type) {
+        case "arg":
+          return node === arg;
+        case "seq":
+        case "bag":
+          return node.items.some(holds);
+        case "choice":
+          return node.options.some(holds);
+        case "optional":
+        case "repeat":
+          return holds(node.item);
+        case "conditional":
+          return holds(node.then) || node.else !== void 0 && holds(node.else);
+        default: {
+          const _exhaustive = node;
+          return _exhaustive;
+        }
+      }
+    };
+    const find = (node) => {
+      switch (node.type) {
+        case "arg":
+          return void 0;
+        case "choice":
+          return holds(node) ? node : void 0;
+        case "seq":
+        case "bag":
+          for (const item of node.items) {
+            const found = find(item);
+            if (found)
+              return found;
+          }
+          return void 0;
+        case "optional":
+        case "repeat":
+          return find(node.item);
+        case "conditional":
+          return find(node.then) ?? (node.else ? find(node.else) : void 0);
+        default: {
+          const _exhaustive = node;
+          return _exhaustive;
+        }
+      }
+    };
+    return find(callSpec2);
+  }
   function callSpecToArgSlots(callSpec2) {
     const argList = list_1.List.empty();
-    callSpecToArgSlotsImpl(callSpec2, argList, void 0, void 0);
-    const declaredCount = argList.size();
-    for (let i = 0; i < declaredCount; i++) {
+    appendArgSlots(callSpec2, argList);
+    return argList.asReadonly();
+  }
+  function appendArgSlots(callSpec2, argList) {
+    const firstDeclared = argList.size();
+    callSpecToArgSlotsImpl(callSpec2, argList, void 0);
+    const declaredEnd = argList.size();
+    for (let i = firstDeclared; i < declaredEnd; i++) {
       const slot = argList.get(i);
       if (isDeclaredArgSlot(slot) && slot.argSpec.optionalValue === true) {
         argList.push({ kind: "presence", slotId: argList.size(), presenceOf: slot.slotId });
       }
     }
-    return argList.asReadonly();
   }
-  function callSpecToArgSlotsImpl(callSpec2, argList, choiceGroup, repeated) {
+  function callSpecToArgSlotsImpl(callSpec2, argList, repeated) {
     switch (callSpec2.type) {
       case "arg":
         validateArgSpec(callSpec2, repeated);
@@ -2298,37 +2518,34 @@ function requireFunctionDefs() {
           kind: "declared",
           slotId: argList.size(),
           argSpec: callSpec2,
-          choiceGroup,
           repeated
         });
         break;
       case "seq":
         for (const item of callSpec2.items) {
-          callSpecToArgSlotsImpl(item, argList, choiceGroup, repeated);
+          callSpecToArgSlotsImpl(item, argList, repeated);
         }
         break;
-      case "choice": {
-        const groupId = nextChoiceGroupId++;
+      case "choice":
         for (const option of callSpec2.options) {
-          callSpecToArgSlotsImpl(option, argList, groupId, repeated);
+          callSpecToArgSlotsImpl(option, argList, repeated);
         }
         break;
-      }
       case "optional":
-        callSpecToArgSlotsImpl(callSpec2.item, argList, choiceGroup, repeated);
+        callSpecToArgSlotsImpl(callSpec2.item, argList, repeated);
         break;
       case "repeat":
-        callSpecToArgSlotsImpl(callSpec2.item, argList, choiceGroup, true);
+        callSpecToArgSlotsImpl(callSpec2.item, argList, true);
         break;
       case "bag":
         for (const item of callSpec2.items) {
-          callSpecToArgSlotsImpl(item, argList, choiceGroup, repeated);
+          callSpecToArgSlotsImpl(item, argList, repeated);
         }
         break;
       case "conditional":
-        callSpecToArgSlotsImpl(callSpec2.then, argList, choiceGroup, repeated);
+        callSpecToArgSlotsImpl(callSpec2.then, argList, repeated);
         if (callSpec2.else) {
-          callSpecToArgSlotsImpl(callSpec2.else, argList, choiceGroup, repeated);
+          callSpecToArgSlotsImpl(callSpec2.else, argList, repeated);
         }
         break;
     }
@@ -2340,6 +2557,19 @@ function requireFunctionDefs() {
       callDef: fnEntry.callDef,
       isAsync: fnEntry.isAsync,
       outputType
+    };
+  }
+  function shaperOutputType(signature) {
+    return signature.produces === "bit" ? core_types_1.CoreTypeIds.Boolean : signature.outputType;
+  }
+  function mkShaperActionDescriptor(fnEntry, signature) {
+    return {
+      key: fnEntry.name,
+      kind: "shaper",
+      callDef: fnEntry.callDef,
+      isAsync: fnEntry.isAsync,
+      outputType: shaperOutputType(signature),
+      shaper: signature
     };
   }
   return functionDefs;
@@ -3042,92 +3272,6 @@ function requireBytecode() {
   })(bytecode);
   return bytecode;
 }
-var coreTypes = {};
-var hasRequiredCoreTypes;
-function requireCoreTypes() {
-  if (hasRequiredCoreTypes) return coreTypes;
-  hasRequiredCoreTypes = 1;
-  (function(exports$1) {
-    Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.CoreTypeIds = exports$1.CoreTypeNames = void 0;
-    exports$1.mkTypeId = mkTypeId;
-    exports$1.mkNullableTypeName = mkNullableTypeName;
-    exports$1.mkConstructedTypeName = mkConstructedTypeName;
-    exports$1.mkUnionTypeName = mkUnionTypeName;
-    exports$1.mkFunctionTypeName = mkFunctionTypeName;
-    exports$1.mkNamespacedTypeName = mkNamespacedTypeName;
-    exports$1.splitNamespacedTypeName = splitNamespacedTypeName;
-    const string_1 = /* @__PURE__ */ requireString();
-    const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
-    function mkTypeId(coreType, typeName) {
-      return `${(0, type_defs_1.nativeTypeToString)(coreType)}:<${typeName}>`;
-    }
-    function mkNullableTypeName(baseName) {
-      return `${baseName}?`;
-    }
-    function mkConstructedTypeName(constructorName, argTypeIds) {
-      const parts = [];
-      argTypeIds.forEach((id3) => {
-        parts.push(id3);
-      });
-      return `${constructorName}<${parts.join(",")}>`;
-    }
-    function mkUnionTypeName(sortedMemberTypeIds) {
-      const parts = [];
-      sortedMemberTypeIds.forEach((id3) => {
-        parts.push(id3);
-      });
-      return parts.join(",");
-    }
-    function mkFunctionTypeName(paramTypeIds, returnTypeId) {
-      const parts = [];
-      paramTypeIds.forEach((id3) => {
-        parts.push(id3);
-      });
-      return `Function<(${parts.join(",")})=>${returnTypeId}>`;
-    }
-    function mkNamespacedTypeName(namespace, localName) {
-      return `${namespace}:${localName}`;
-    }
-    const kStructuralNameChars = ["<", ">", "{", "}", ",", "&", "|", "(", ")", "?", " ", "	", "\n"];
-    function splitNamespacedTypeName(name) {
-      for (const ch of kStructuralNameChars) {
-        if (string_1.StringUtils.indexOf(name, ch) >= 0)
-          return void 0;
-      }
-      const fileStart = string_1.StringUtils.indexOf(name, ":/");
-      if (fileStart < 0)
-        return void 0;
-      return {
-        namespace: string_1.StringUtils.substring(name, 0, fileStart),
-        localName: string_1.StringUtils.substring(name, fileStart + 1)
-      };
-    }
-    exports$1.CoreTypeNames = {
-      Unknown: "unknown",
-      Void: "void",
-      Nil: "nil",
-      Boolean: "boolean",
-      Number: "number",
-      String: "string",
-      Any: "any",
-      Function: "function",
-      Buffer: "buffer"
-    };
-    exports$1.CoreTypeIds = {
-      Unknown: mkTypeId(type_defs_1.NativeType.Unknown, exports$1.CoreTypeNames.Unknown),
-      Void: mkTypeId(type_defs_1.NativeType.Void, exports$1.CoreTypeNames.Void),
-      Nil: mkTypeId(type_defs_1.NativeType.Nil, exports$1.CoreTypeNames.Nil),
-      Boolean: mkTypeId(type_defs_1.NativeType.Boolean, exports$1.CoreTypeNames.Boolean),
-      Number: mkTypeId(type_defs_1.NativeType.Number, exports$1.CoreTypeNames.Number),
-      String: mkTypeId(type_defs_1.NativeType.String, exports$1.CoreTypeNames.String),
-      Any: mkTypeId(type_defs_1.NativeType.Any, exports$1.CoreTypeNames.Any),
-      Function: mkTypeId(type_defs_1.NativeType.Function, exports$1.CoreTypeNames.Function),
-      Buffer: mkTypeId(type_defs_1.NativeType.Buffer, exports$1.CoreTypeNames.Buffer)
-    };
-  })(coreTypes);
-  return coreTypes;
-}
 var program = {};
 var hasRequiredProgram;
 function requireProgram() {
@@ -3164,25 +3308,25 @@ function requireProgram() {
           return key === entry.key && value2 === entry.value ? entry : { ...entry, key, value: value2 };
         }
         case "union": {
-          let changed = false;
+          let changed2 = false;
           const members = entry.members.map((m) => {
-            const mapped = mapIdx(m);
-            if (mapped !== m)
-              changed = true;
-            return mapped;
+            const mapped2 = mapIdx(m);
+            if (mapped2 !== m)
+              changed2 = true;
+            return mapped2;
           });
-          return changed ? { ...entry, members } : entry;
+          return changed2 ? { ...entry, members } : entry;
         }
         case "function": {
-          let changed = false;
+          let changed2 = false;
           const params = entry.params.map((p) => {
-            const mapped = mapIdx(p);
-            if (mapped !== p)
-              changed = true;
-            return mapped;
+            const mapped2 = mapIdx(p);
+            if (mapped2 !== p)
+              changed2 = true;
+            return mapped2;
           });
           const result = mapIdx(entry.result);
-          return changed || result !== entry.result ? { ...entry, params, result } : entry;
+          return changed2 || result !== entry.result ? { ...entry, params, result } : entry;
         }
         case "nullable": {
           const base = mapIdx(entry.base);
@@ -3719,9 +3863,9 @@ function requireBrainProgramBinaryCodec() {
         }
         case type_defs_1.NativeType.Buffer: {
           const latin1 = value2.v.toStringLatin1();
-          const count = value2.v.length();
-          s.writeVarUint(count);
-          for (let i = 0; i < count; i++) {
+          const count2 = value2.v.length();
+          s.writeVarUint(count2);
+          for (let i = 0; i < count2; i++) {
             s.writeRawU8(string_1.StringUtils.charCodeAt(latin1, i) & 255);
           }
           return;
@@ -3901,9 +4045,9 @@ function requireBrainProgramBinaryCodec() {
       return new StringTable(all, constStringCount);
     }
     function readFuncSection(s) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const functions2 = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         const numParams = s.readVarUint();
         const extraLocals = s.readVarUint();
         const injectCtxId = s.readVarUint();
@@ -3922,7 +4066,7 @@ function requireBrainProgramBinaryCodec() {
       return functions2;
     }
     function readTypsSectionRaw(s, strings, precision) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const entries = list_1.List.empty();
       const child = (own) => {
         const idx = s.readVarUint();
@@ -3931,7 +4075,7 @@ function requireBrainProgramBinaryCodec() {
         }
         return idx;
       };
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         const tag = s.readRawU8();
         switch (tag) {
           case TYPE_ENTRY_TAG_ATOM:
@@ -4145,9 +4289,9 @@ function requireBrainProgramBinaryCodec() {
       return instr;
     }
     function readCnumSection(s, precision) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const numbers = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         numbers.push(readNumberEntry(s, precision));
       }
       return numbers;
@@ -4169,9 +4313,9 @@ function requireBrainProgramBinaryCodec() {
       throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.INVALID_NUMBER_DISCRIMINANT, `invalid CNUM discriminant ${discriminant}`);
     }
     function readCvalSection(s, strings, types2, precision) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const values = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         values.push(readValue(s, strings, types2, precision));
       }
       return values;
@@ -4198,18 +4342,18 @@ function requireBrainProgramBinaryCodec() {
         }
         case type_defs_1.NativeType.List: {
           const typeId = types2.typeIdOf(s.readVarUint());
-          const count = s.readVarUint();
+          const count2 = s.readVarUint();
           const items = [];
-          for (let i = 0; i < count; i++) {
+          for (let i = 0; i < count2; i++) {
             items.push(readValue(s, strings, types2, precision));
           }
           return { t: type_defs_1.NativeType.List, typeId, v: items };
         }
         case type_defs_1.NativeType.Map: {
           const typeId = types2.typeIdOf(s.readVarUint());
-          const count = s.readVarUint();
+          const count2 = s.readVarUint();
           const entries = [];
-          for (let i = 0; i < count; i++) {
+          for (let i = 0; i < count2; i++) {
             const keyTag = s.readRawU8();
             const key = keyTag === MAP_KEY_TAG_NUMBER ? readNumberEntry(s, precision) : strings.get(s.readVarUint());
             entries.push({ key, value: readValue(s, strings, types2, precision) });
@@ -4218,9 +4362,9 @@ function requireBrainProgramBinaryCodec() {
         }
         case type_defs_1.NativeType.Struct: {
           const typeId = types2.typeIdOf(s.readVarUint());
-          const count = s.readVarUint();
+          const count2 = s.readVarUint();
           const fields = [];
-          for (let i = 0; i < count; i++) {
+          for (let i = 0; i < count2; i++) {
             fields.push(readValue(s, strings, types2, precision));
           }
           return { t: type_defs_1.NativeType.Struct, typeId, v: fields };
@@ -4238,9 +4382,9 @@ function requireBrainProgramBinaryCodec() {
           return { t: type_defs_1.NativeType.Function, funcId, captures };
         }
         case type_defs_1.NativeType.Buffer: {
-          const count = s.readVarUint();
+          const count2 = s.readVarUint();
           let hex = "";
-          for (let i = 0; i < count; i++) {
+          for (let i = 0; i < count2; i++) {
             hex += byteToHex(s.readRawU8());
           }
           return { t: type_defs_1.NativeType.Buffer, v: hex };
@@ -4250,11 +4394,11 @@ function requireBrainProgramBinaryCodec() {
       }
     }
     function readVarsSection(s, strings) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const names = [];
       const initValues = [];
       let anyInit = false;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         names.push(strings.get(s.readVarUint()));
         const biased = s.readVarUint();
         if (biased !== 0)
@@ -4264,9 +4408,9 @@ function requireBrainProgramBinaryCodec() {
       return { names, initValues: anyInit ? initValues : void 0 };
     }
     function readActsSection(s) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const actions = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         const flags = s.readRawU8();
         const entryFuncId = s.readVarUint();
         const action = { entryFuncId };
@@ -4281,17 +4425,17 @@ function requireBrainProgramBinaryCodec() {
       return actions;
     }
     function readRulfSection(s) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const ruleFuncIds = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         ruleFuncIds.push(s.readVarUint());
       }
       return ruleFuncIds;
     }
     function readRancSection(s) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const entries = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         const ruleFuncId = s.readVarUint();
         const parentRuleFuncId = s.readVarUint();
         entries.push({ ruleFuncId, parentRuleFuncId });
@@ -4299,9 +4443,9 @@ function requireBrainProgramBinaryCodec() {
       return entries;
     }
     function readSystSection(s, strings) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const systems = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         const flags = s.readRawU8();
         const name = strings.get(s.readVarUint());
         const storeSlot = s.readVarUint();
@@ -4318,9 +4462,9 @@ function requireBrainProgramBinaryCodec() {
       return systems;
     }
     function readPageSection(s, strings) {
-      const count = s.readVarUint();
+      const count2 = s.readVarUint();
       const pages = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count2; i++) {
         const pageIndex = s.readVarUint();
         const pageId = strings.get(s.readVarUint());
         const rootCount = s.readVarUint();
@@ -4689,11 +4833,11 @@ function requireBrainProgramDump() {
         }
         case type_defs_1.NativeType.Buffer: {
           const latin1 = value2.v.toStringLatin1();
-          const count = value2.v.length();
-          let line = `${head}buffer ${hexU32(count)}`;
-          if (count > 0) {
+          const count2 = value2.v.length();
+          let line = `${head}buffer ${hexU32(count2)}`;
+          if (count2 > 0) {
             let run = "";
-            for (let i = 0; i < count; i++) {
+            for (let i = 0; i < count2; i++) {
               run += hexPadded(string_1.StringUtils.charCodeAt(latin1, i) & 255, 2);
             }
             line += ` ${run}`;
@@ -6591,13 +6735,13 @@ function requireVm() {
        */
       execWhenGate(fiber, ins, frame, presenceGated, chained) {
         var _a, _b;
-        const whenResult = this.pop(fiber);
+        const whenResult2 = this.pop(fiber);
         const brain2 = fiber.executionContext.services.brain;
         const ruleFuncId = this.resolveFrameRuleFuncId(fiber.executionContext, frame);
-        brain2.ruleVars.setByName(ruleFuncId, "__whenResult", whenResult);
-        const fired = presenceGated ? whenResult.t !== type_defs_1.NativeType.Nil : isTruthy(whenResult, this.runtime.types, fiber.executionContext);
+        brain2.ruleVars.setByName(ruleFuncId, "__whenResult", whenResult2);
+        const fired = presenceGated ? whenResult2.t !== type_defs_1.NativeType.Nil : isTruthy(whenResult2, this.runtime.types, fiber.executionContext);
         brain2.ruleFiring.set(ruleFuncId, chained ? this.chainedFiringState(brain2, ruleFuncId, fired) : fired ? rule_services_1.RuleFiringState.DID_FIRE : rule_services_1.RuleFiringState.DID_NOT_FIRE);
-        (_b = (_a = this.events) == null ? void 0 : _a.onRuleWhenGate) == null ? void 0 : _b.call(_a, { ruleFuncId, result: whenResult, fired });
+        (_b = (_a = this.events) == null ? void 0 : _a.onRuleWhenGate) == null ? void 0 : _b.call(_a, { ruleFuncId, result: whenResult2, fired });
         frame.pc += fired ? 1 : ins.a ?? 0;
         return void 0;
       }
@@ -8400,7 +8544,7 @@ function requireBrainRuntime() {
     /**
      * Advance the brain by one tick.
      *
-     * @param currentTime - Monotonically increasing wall-clock time in seconds.
+     * @param currentTime - The host's own clock in milliseconds, never decreasing from one think to the next.
      */
     think(currentTime) {
       if (!this.enabled || this.interrupted || !this.pageMetadata.size())
@@ -8740,6 +8884,7 @@ function requireContext() {
   context.setRuleVariable = setRuleVariable;
   context.setSensorOutput = setSensorOutput;
   context.getWhenResult = getWhenResult;
+  context.setWhenResult = setWhenResult;
   context.getCallSiteState = getCallSiteState;
   context.setCallSiteState = setCallSiteState;
   context.clearCallSiteState = clearCallSiteState;
@@ -8755,6 +8900,9 @@ function requireContext() {
   }
   function getWhenResult(ctx) {
     return ctx.services.brain.ruleVars.getByName(ctx.currentRuleFuncId, "__whenResult");
+  }
+  function setWhenResult(ctx, value2) {
+    ctx.services.brain.ruleVars.setByName(ctx.currentRuleFuncId, "__whenResult", value2);
   }
   function getCallSiteState(ctx) {
     return ctx.services.brain.callsite.getHostState(ctx.currentCallSiteId);
@@ -8919,6 +9067,12 @@ function requireContextTypes() {
       }, emptyCallDef);
       functions2.register(abi_ids_1.CoreFuncId.ContextGetWhenResult, "Context.getWhenResult", false, {
         exec: (ctx) => (0, context_1.getWhenResult)(ctx)
+      }, emptyCallDef);
+      functions2.register(abi_ids_1.CoreFuncId.ContextSetWhenResult, "$$ctx_setWhenResult", false, {
+        exec: (ctx, args) => {
+          (0, context_1.setWhenResult)(ctx, args.get(0));
+          return value_1.NIL_VALUE;
+        }
       }, emptyCallDef);
     }
   })(contextTypes);
@@ -10287,7 +10441,7 @@ function requireBinary32Format() {
     return math_1.MathOps.floor(e * 732923 / 1048576) >>> 0;
   }
   function pow5factor32(v) {
-    let count = 0;
+    let count2 = 0;
     let n = v;
     for (; ; ) {
       const q = math_1.MathOps.floor(n / 5);
@@ -10296,9 +10450,9 @@ function requireBinary32Format() {
         break;
       }
       n = q;
-      count += 1;
+      count2 += 1;
     }
-    return count;
+    return count2;
   }
   function multipleOfPowerOf5(v, p) {
     return pow5factor32(v) >= p;
@@ -12119,10 +12273,10 @@ function requireTypeSystem() {
         throw new error_1.Error(`Enum type ${typeId} has duplicate key: ${rawSymbol.key}`);
       }
       keySet.add(rawSymbol.key);
-      const valueType = enumPrimitiveType(typeId, rawSymbol.key, rawSymbol.value);
+      const valueType2 = enumPrimitiveType(typeId, rawSymbol.key, rawSymbol.value);
       if (expectedValueType === void 0) {
-        expectedValueType = valueType;
-      } else if (expectedValueType !== valueType) {
+        expectedValueType = valueType2;
+      } else if (expectedValueType !== valueType2) {
         throw new error_1.Error(`Enum type ${typeId} mixes string and number values`);
       }
       symbols.push({
@@ -12811,6 +12965,18 @@ function requireRuleTrigger() {
   return ruleTrigger;
 }
 var timeout = {};
+var durationMs = {};
+var hasRequiredDurationMs;
+function requireDurationMs() {
+  if (hasRequiredDurationMs) return durationMs;
+  hasRequiredDurationMs = 1;
+  Object.defineProperty(durationMs, "__esModule", { value: true });
+  durationMs.durationMs = durationMs$1;
+  function durationMs$1(numerics, seconds) {
+    return numerics.round(seconds * 1e3);
+  }
+  return durationMs;
+}
 var hasRequiredTimeout;
 function requireTimeout() {
   if (hasRequiredTimeout) return timeout;
@@ -12821,6 +12987,7 @@ function requireTimeout() {
   const call_spec_1 = /* @__PURE__ */ requireCallSpec();
   const context_1 = /* @__PURE__ */ requireContext();
   const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+  const duration_ms_1 = /* @__PURE__ */ requireDurationMs();
   const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
   const tile_ids_1 = /* @__PURE__ */ requireTileIds();
   const value_1 = /* @__PURE__ */ requireValue();
@@ -12844,8 +13011,8 @@ function requireTimeout() {
     const state = {
       fireTime: 0,
       // -2 ensures the first tick (0) triggers the skip-reset branch
-      // (0 !== -2 + 1), which initializes fireTime to ctx.time + delay
-      // instead of firing immediately.
+      // (0 !== -2 + 1), which sets fireTime to ctx.time plus the delay in
+      // milliseconds instead of firing immediately.
       lastTick: -2
     };
     (0, context_1.setCallSiteState)(ctx, state);
@@ -12864,19 +13031,20 @@ function requireTimeout() {
       state = {
         fireTime: 0,
         // -2 ensures the first tick (0) triggers the skip-reset branch
-        // (0 !== -2 + 1), which initializes fireTime to ctx.time + delay
-        // instead of firing immediately.
+        // (0 !== -2 + 1), which sets fireTime to ctx.time plus the delay in
+        // milliseconds instead of firing immediately.
         lastTick: -2
       };
       (0, context_1.setCallSiteState)(ctx, state);
     }
+    const delayMs = (0, duration_ms_1.durationMs)(ctx.services.app.numerics, delay);
     let shouldFire = false;
     if (ctx.currentTick !== state.lastTick + 1) {
-      state.fireTime = ctx.time + delay * 1e3;
+      state.fireTime = ctx.time + delayMs;
     }
     if (ctx.time >= state.fireTime) {
       shouldFire = true;
-      state.fireTime = ctx.time + delay * 1e3;
+      state.fireTime = ctx.time + delayMs;
     }
     state.lastTick = ctx.currentTick;
     return shouldFire ? value_1.TRUE_VALUE : value_1.FALSE_VALUE;
@@ -12936,6 +13104,907 @@ function requireSensors$1() {
     services2.runtime.functions.register(abi_ids_1.CoreHostActions.RuleTrigger.fnId, abi_ids_1.CoreHostActions.RuleTrigger.key, true, rule_trigger_1.default.fn, rule_trigger_1.default.callDef);
   }
   return sensors$1;
+}
+var shapers$1 = {};
+var changed = {};
+var hasRequiredChanged;
+function requireChanged() {
+  if (hasRequiredChanged) return changed;
+  hasRequiredChanged = 1;
+  Object.defineProperty(changed, "__esModule", { value: true });
+  const list_1 = /* @__PURE__ */ requireList();
+  const math_1 = /* @__PURE__ */ requireMath();
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const By = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.By, { name: "amount" });
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(By)));
+  const kSignalSlotId = 0;
+  const kBySlotId = (0, function_defs_1.getSlotId)(callDef2, By);
+  function onPageEntered2(ctx) {
+    (0, context_1.clearCallSiteState)(ctx);
+  }
+  function sameValue(a, b) {
+    if ((0, value_1.isNumberValue)(a) && (0, value_1.isNumberValue)(b))
+      return a.v === b.v || math_1.MathOps.isNaN(a.v) && math_1.MathOps.isNaN(b.v);
+    if ((0, value_1.isBooleanValue)(a) && (0, value_1.isBooleanValue)(b))
+      return a.v === b.v;
+    if ((0, value_1.isStringValue)(a) && (0, value_1.isStringValue)(b))
+      return a.v === b.v;
+    if ((0, value_1.isEnumValue)(a) && (0, value_1.isEnumValue)(b))
+      return a.typeId === b.typeId && a.v === b.v;
+    return false;
+  }
+  function execChanged(ctx, args) {
+    const input = args.get(kSignalSlotId);
+    const kept = (0, context_1.getCallSiteState)(ctx);
+    if (kept === void 0) {
+      (0, context_1.setCallSiteState)(ctx, input);
+      return value_1.FALSE_VALUE;
+    }
+    const amount = args.get(kBySlotId);
+    if ((0, value_1.isNumberValue)(amount) && (0, value_1.isNumberValue)(input) && (0, value_1.isNumberValue)(kept)) {
+      if (math_1.MathOps.isNaN(kept.v)) {
+        (0, context_1.setCallSiteState)(ctx, input);
+        return value_1.FALSE_VALUE;
+      }
+      const d = math_1.MathOps.abs(ctx.services.app.numerics.round(input.v - kept.v));
+      if (!(d > 0 && d >= amount.v))
+        return value_1.FALSE_VALUE;
+      (0, context_1.setCallSiteState)(ctx, input);
+      return value_1.TRUE_VALUE;
+    }
+    (0, context_1.setCallSiteState)(ctx, input);
+    return sameValue(input, kept) ? value_1.FALSE_VALUE : value_1.TRUE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execChanged };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Changed.fnId, name: abi_ids_1.CoreHostActions.Changed.key, callDef: callDef2, isAsync: false, fn }, {
+    reads: "value",
+    inputKinds: list_1.List.from([type_defs_1.NativeType.Number, type_defs_1.NativeType.Boolean, type_defs_1.NativeType.String, type_defs_1.NativeType.Enum]),
+    produces: "value",
+    outputType: core_types_1.CoreTypeIds.Boolean
+  });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Changed.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execChanged
+  };
+  changed.default = {
+    key: abi_ids_1.CoreHostActions.Changed.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Changed.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return changed;
+}
+var cooldown = {};
+var duration = {};
+var hasRequiredDuration;
+function requireDuration() {
+  if (hasRequiredDuration) return duration;
+  hasRequiredDuration = 1;
+  Object.defineProperty(duration, "__esModule", { value: true });
+  duration.timingDurationArg = timingDurationArg;
+  duration.timingDurationMs = timingDurationMs;
+  const math_1 = /* @__PURE__ */ requireMath();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const duration_ms_1 = /* @__PURE__ */ requireDurationMs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  function timingDurationArg(defaultSeconds) {
+    return (0, call_spec_1.param)(tile_ids_1.CoreParameterId.AnonymousNumber, {
+      name: "seconds",
+      anonymous: true,
+      unit: "seconds",
+      default: (0, value_1.mkNumberValue)(defaultSeconds)
+    });
+  }
+  function timingDurationMs(numerics, value2, defaultSeconds) {
+    if (value2 === void 0 || (0, value_1.isNilValue)(value2))
+      return (0, duration_ms_1.durationMs)(numerics, defaultSeconds);
+    if (!(0, value_1.isNumberValue)(value2) || math_1.MathOps.isNaN(value2.v))
+      return void 0;
+    return (0, duration_ms_1.durationMs)(numerics, value2.v);
+  }
+  return duration;
+}
+var hasRequiredCooldown;
+function requireCooldown() {
+  if (hasRequiredCooldown) return cooldown;
+  hasRequiredCooldown = 1;
+  Object.defineProperty(cooldown, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const duration_1 = /* @__PURE__ */ requireDuration();
+  const kDefaultSeconds = 1;
+  const Duration2 = (0, duration_1.timingDurationArg)(kDefaultSeconds);
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(Duration2)));
+  const kSignalSlotId = 0;
+  const kDurationSlotId2 = (0, function_defs_1.getSlotId)(callDef2, Duration2);
+  function onPageEntered2(ctx) {
+    const state = { lastPassed: void 0 };
+    (0, context_1.setCallSiteState)(ctx, state);
+  }
+  function execCooldown(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    let state = (0, context_1.getCallSiteState)(ctx);
+    if (state === void 0) {
+      state = { lastPassed: void 0 };
+      (0, context_1.setCallSiteState)(ctx, state);
+    }
+    if (!bit)
+      return value_1.FALSE_VALUE;
+    const duration2 = (0, duration_1.timingDurationMs)(ctx.services.app.numerics, args.get(kDurationSlotId2), kDefaultSeconds);
+    if (duration2 === void 0)
+      return value_1.FALSE_VALUE;
+    if (state.lastPassed !== void 0 && ctx.time - state.lastPassed < duration2)
+      return value_1.FALSE_VALUE;
+    state.lastPassed = ctx.time;
+    return value_1.TRUE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execCooldown };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Cooldown.fnId, name: abi_ids_1.CoreHostActions.Cooldown.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Cooldown.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execCooldown
+  };
+  cooldown.default = {
+    key: abi_ids_1.CoreHostActions.Cooldown.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Cooldown.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return cooldown;
+}
+var count = {};
+var hasRequiredCount;
+function requireCount() {
+  if (hasRequiredCount) return count;
+  hasRequiredCount = 1;
+  Object.defineProperty(count, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)());
+  const kSignalSlotId = 0;
+  function onPageEntered2(ctx) {
+    const state = { count: 0, previous: false };
+    (0, context_1.setCallSiteState)(ctx, state);
+  }
+  function execCount(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    let state = (0, context_1.getCallSiteState)(ctx);
+    if (state === void 0) {
+      state = { count: 0, previous: false };
+      (0, context_1.setCallSiteState)(ctx, state);
+    }
+    if (bit && !state.previous)
+      state.count += 1;
+    state.previous = bit;
+    return (0, value_1.mkNumberValue)(state.count);
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execCount };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Count.fnId, name: abi_ids_1.CoreHostActions.Count.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "value", outputType: core_types_1.CoreTypeIds.Number });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Count.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execCount
+  };
+  count.default = {
+    key: abi_ids_1.CoreHostActions.Count.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Count.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return count;
+}
+var invert = {};
+var hasRequiredInvert;
+function requireInvert() {
+  if (hasRequiredInvert) return invert;
+  hasRequiredInvert = 1;
+  Object.defineProperty(invert, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)());
+  const kSignalSlotId = 0;
+  function execInvert(_ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    return (0, value_1.isBooleanValue)(signal) && signal.v ? value_1.FALSE_VALUE : value_1.TRUE_VALUE;
+  }
+  const fn = { exec: execInvert };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Invert.fnId, name: abi_ids_1.CoreHostActions.Invert.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit", inverts: true });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Invert.actionId,
+    execSync: execInvert
+  };
+  invert.default = {
+    key: abi_ids_1.CoreHostActions.Invert.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Invert.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return invert;
+}
+var latch = {};
+var hasRequiredLatch;
+function requireLatch() {
+  if (hasRequiredLatch) return latch;
+  hasRequiredLatch = 1;
+  Object.defineProperty(latch, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)());
+  const kSignalSlotId = 0;
+  function onPageEntered2(ctx) {
+    (0, context_1.setCallSiteState)(ctx, false);
+  }
+  function execLatch(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const held = ((0, context_1.getCallSiteState)(ctx) ?? false) || (0, value_1.isBooleanValue)(signal) && signal.v;
+    (0, context_1.setCallSiteState)(ctx, held);
+    return held ? value_1.TRUE_VALUE : value_1.FALSE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execLatch };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Latch.fnId, name: abi_ids_1.CoreHostActions.Latch.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Latch.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execLatch
+  };
+  latch.default = {
+    key: abi_ids_1.CoreHostActions.Latch.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Latch.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return latch;
+}
+var linger = {};
+var hasRequiredLinger;
+function requireLinger() {
+  if (hasRequiredLinger) return linger;
+  hasRequiredLinger = 1;
+  Object.defineProperty(linger, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const duration_1 = /* @__PURE__ */ requireDuration();
+  const kDefaultSeconds = 1;
+  const Duration2 = (0, duration_1.timingDurationArg)(kDefaultSeconds);
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(Duration2)));
+  const kSignalSlotId = 0;
+  const kDurationSlotId2 = (0, function_defs_1.getSlotId)(callDef2, Duration2);
+  function onPageEntered2(ctx) {
+    const state = { lastTrue: void 0 };
+    (0, context_1.setCallSiteState)(ctx, state);
+  }
+  function execLinger(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    let state = (0, context_1.getCallSiteState)(ctx);
+    if (state === void 0) {
+      state = { lastTrue: void 0 };
+      (0, context_1.setCallSiteState)(ctx, state);
+    }
+    if (bit)
+      state.lastTrue = ctx.time;
+    const duration2 = (0, duration_1.timingDurationMs)(ctx.services.app.numerics, args.get(kDurationSlotId2), kDefaultSeconds);
+    if (duration2 === void 0)
+      return value_1.FALSE_VALUE;
+    if (bit)
+      return value_1.TRUE_VALUE;
+    if (state.lastTrue === void 0)
+      return value_1.FALSE_VALUE;
+    return ctx.time - state.lastTrue < duration2 ? value_1.TRUE_VALUE : value_1.FALSE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execLinger };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Linger.fnId, name: abi_ids_1.CoreHostActions.Linger.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Linger.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execLinger
+  };
+  linger.default = {
+    key: abi_ids_1.CoreHostActions.Linger.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Linger.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return linger;
+}
+var mapped = {};
+var hasRequiredMapped;
+function requireMapped() {
+  if (hasRequiredMapped) return mapped;
+  hasRequiredMapped = 1;
+  Object.defineProperty(mapped, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const kDefaultInLow = 0;
+  const kDefaultOutLow = 0;
+  const kDefaultOutHigh = 1;
+  const From = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.From, { name: "inLow", default: (0, value_1.mkNumberValue)(kDefaultInLow) });
+  const InputTo = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.InputTo, { name: "inHigh" });
+  const As = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.As, { name: "outLow", default: (0, value_1.mkNumberValue)(kDefaultOutLow) });
+  const OutputTo = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.OutputTo, { name: "outHigh", default: (0, value_1.mkNumberValue)(kDefaultOutHigh) });
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(From), InputTo, (0, call_spec_1.conditional)("inHigh", (0, call_spec_1.optional)(As)), (0, call_spec_1.conditional)("inHigh", (0, call_spec_1.optional)(OutputTo))));
+  const kSignalSlotId = 0;
+  const kFromSlotId = (0, function_defs_1.getSlotId)(callDef2, From);
+  const kInputToSlotId = (0, function_defs_1.getSlotId)(callDef2, InputTo);
+  const kAsSlotId = (0, function_defs_1.getSlotId)(callDef2, As);
+  const kOutputToSlotId = (0, function_defs_1.getSlotId)(callDef2, OutputTo);
+  function numberOr(value2, fallback) {
+    return (0, value_1.isNumberValue)(value2) ? value2.v : fallback;
+  }
+  function execMapped(ctx, args) {
+    const inHighValue = args.get(kInputToSlotId);
+    if (!(0, value_1.isNumberValue)(inHighValue))
+      return value_1.NIL_VALUE;
+    const round = ctx.services.app.numerics.round;
+    const input = args.get(kSignalSlotId).v;
+    const inLow = numberOr(args.get(kFromSlotId), kDefaultInLow);
+    const outLow = numberOr(args.get(kAsSlotId), kDefaultOutLow);
+    const outHigh = numberOr(args.get(kOutputToSlotId), kDefaultOutHigh);
+    const span = round(inHighValue.v - inLow);
+    if (span === 0)
+      return (0, value_1.mkNumberValue)(outLow);
+    const t = round(round(input - inLow) / span);
+    if (t <= 0)
+      return (0, value_1.mkNumberValue)(outLow);
+    if (t >= 1)
+      return (0, value_1.mkNumberValue)(outHigh);
+    return (0, value_1.mkNumberValue)(round(outLow + round(t * round(outHigh - outLow))));
+  }
+  const fn = { exec: execMapped };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Mapped.fnId, name: abi_ids_1.CoreHostActions.Mapped.key, callDef: callDef2, isAsync: false, fn }, { reads: "value", inputType: core_types_1.CoreTypeIds.Number, produces: "value", outputType: core_types_1.CoreTypeIds.Number });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Mapped.actionId,
+    execSync: execMapped
+  };
+  mapped.default = {
+    key: abi_ids_1.CoreHostActions.Mapped.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Mapped.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return mapped;
+}
+var nth = {};
+var hasRequiredNth;
+function requireNth() {
+  if (hasRequiredNth) return nth;
+  hasRequiredNth = 1;
+  Object.defineProperty(nth, "__esModule", { value: true });
+  const math_1 = /* @__PURE__ */ requireMath();
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const kDefaultEvery = 2;
+  const Every = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.AnonymousNumber, {
+    name: "n",
+    anonymous: true,
+    default: (0, value_1.mkNumberValue)(kDefaultEvery)
+  });
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(Every)));
+  const kSignalSlotId = 0;
+  const kEverySlotId = (0, function_defs_1.getSlotId)(callDef2, Every);
+  function onPageEntered2(ctx) {
+    const state = { count: 0, previous: false };
+    (0, context_1.setCallSiteState)(ctx, state);
+  }
+  function execNth(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    let state = (0, context_1.getCallSiteState)(ctx);
+    if (state === void 0) {
+      state = { count: 0, previous: false };
+      (0, context_1.setCallSiteState)(ctx, state);
+    }
+    const rises = bit && !state.previous;
+    state.previous = bit;
+    const every = args.get(kEverySlotId);
+    let n = kDefaultEvery;
+    if (every !== void 0 && !(0, value_1.isNilValue)(every)) {
+      if (!(0, value_1.isNumberValue)(every) || math_1.MathOps.isNaN(every.v))
+        return value_1.FALSE_VALUE;
+      n = every.v;
+    }
+    if (!rises)
+      return value_1.FALSE_VALUE;
+    state.count += 1;
+    if (state.count < n)
+      return value_1.FALSE_VALUE;
+    state.count = 0;
+    return value_1.TRUE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execNth };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Nth.fnId, name: abi_ids_1.CoreHostActions.Nth.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Nth.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execNth
+  };
+  nth.default = {
+    key: abi_ids_1.CoreHostActions.Nth.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Nth.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return nth;
+}
+var once = {};
+var hasRequiredOnce;
+function requireOnce() {
+  if (hasRequiredOnce) return once;
+  hasRequiredOnce = 1;
+  Object.defineProperty(once, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)());
+  const kSignalSlotId = 0;
+  function onPageEntered2(ctx) {
+    (0, context_1.setCallSiteState)(ctx, false);
+  }
+  function execOnce(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    const previous = (0, context_1.getCallSiteState)(ctx) ?? false;
+    (0, context_1.setCallSiteState)(ctx, bit);
+    return bit && !previous ? value_1.TRUE_VALUE : value_1.FALSE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execOnce };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Once.fnId, name: abi_ids_1.CoreHostActions.Once.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Once.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execOnce
+  };
+  once.default = {
+    key: abi_ids_1.CoreHostActions.Once.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Once.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return once;
+}
+var ramp = {};
+var hasRequiredRamp;
+function requireRamp() {
+  if (hasRequiredRamp) return ramp;
+  hasRequiredRamp = 1;
+  Object.defineProperty(ramp, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const duration_1 = /* @__PURE__ */ requireDuration();
+  const kDefaultSeconds = 1;
+  const Duration2 = (0, duration_1.timingDurationArg)(kDefaultSeconds);
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(Duration2)));
+  const kSignalSlotId = 0;
+  const kDurationSlotId2 = (0, function_defs_1.getSlotId)(callDef2, Duration2);
+  function onPageEntered2(ctx) {
+    const state = { rise: void 0 };
+    (0, context_1.setCallSiteState)(ctx, state);
+  }
+  function execRamp(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    let state = (0, context_1.getCallSiteState)(ctx);
+    if (state === void 0) {
+      state = { rise: void 0 };
+      (0, context_1.setCallSiteState)(ctx, state);
+    }
+    if (!bit) {
+      state.rise = void 0;
+      return (0, value_1.mkNumberValue)(0);
+    }
+    if (state.rise === void 0)
+      state.rise = ctx.time;
+    const numerics = ctx.services.app.numerics;
+    const d = (0, duration_1.timingDurationMs)(numerics, args.get(kDurationSlotId2), kDefaultSeconds);
+    if (d === void 0)
+      return (0, value_1.mkNumberValue)(0);
+    const e = numerics.round(ctx.time - state.rise);
+    if (e >= d)
+      return (0, value_1.mkNumberValue)(1);
+    return (0, value_1.mkNumberValue)(numerics.round(e / d));
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execRamp };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Ramp.fnId, name: abi_ids_1.CoreHostActions.Ramp.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "value", outputType: core_types_1.CoreTypeIds.Number });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Ramp.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execRamp
+  };
+  ramp.default = {
+    key: abi_ids_1.CoreHostActions.Ramp.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Ramp.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return ramp;
+}
+var smoothed = {};
+var hasRequiredSmoothed;
+function requireSmoothed() {
+  if (hasRequiredSmoothed) return smoothed;
+  hasRequiredSmoothed = 1;
+  Object.defineProperty(smoothed, "__esModule", { value: true });
+  const math_1 = /* @__PURE__ */ requireMath();
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const duration_1 = /* @__PURE__ */ requireDuration();
+  const kDefaultSeconds = 0.5;
+  const Duration2 = (0, duration_1.timingDurationArg)(kDefaultSeconds);
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(Duration2)));
+  const kSignalSlotId = 0;
+  const kDurationSlotId2 = (0, function_defs_1.getSlotId)(callDef2, Duration2);
+  function onPageEntered2(ctx) {
+    (0, context_1.clearCallSiteState)(ctx);
+  }
+  function lineValueAt(line, time2, d, round) {
+    const e = round(time2 - line.since);
+    if (e >= d)
+      return line.to;
+    return round(line.from + round(round(line.to - line.from) * round(e / d)));
+  }
+  function execSmoothed(ctx, args) {
+    const input = args.get(kSignalSlotId).v;
+    const time2 = ctx.time;
+    const numerics = ctx.services.app.numerics;
+    const d = (0, duration_1.timingDurationMs)(numerics, args.get(kDurationSlotId2), kDefaultSeconds);
+    const line = (0, context_1.getCallSiteState)(ctx);
+    if (line === void 0 || d === void 0) {
+      (0, context_1.setCallSiteState)(ctx, { from: input, to: input, since: time2 });
+      return (0, value_1.mkNumberValue)(input);
+    }
+    const value2 = lineValueAt(line, time2, d, numerics.round);
+    if (math_1.MathOps.isNaN(value2)) {
+      (0, context_1.setCallSiteState)(ctx, { from: input, to: input, since: time2 });
+      return (0, value_1.mkNumberValue)(input);
+    }
+    if (input !== line.to) {
+      (0, context_1.setCallSiteState)(ctx, { from: value2, to: input, since: time2 });
+      return (0, value_1.mkNumberValue)(d <= 0 ? input : value2);
+    }
+    return (0, value_1.mkNumberValue)(value2);
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execSmoothed };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Smoothed.fnId, name: abi_ids_1.CoreHostActions.Smoothed.key, callDef: callDef2, isAsync: false, fn }, { reads: "value", inputType: core_types_1.CoreTypeIds.Number, produces: "value", outputType: core_types_1.CoreTypeIds.Number });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Smoothed.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execSmoothed
+  };
+  smoothed.default = {
+    key: abi_ids_1.CoreHostActions.Smoothed.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Smoothed.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return smoothed;
+}
+var sustained = {};
+var hasRequiredSustained;
+function requireSustained() {
+  if (hasRequiredSustained) return sustained;
+  hasRequiredSustained = 1;
+  Object.defineProperty(sustained, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const duration_1 = /* @__PURE__ */ requireDuration();
+  const kDefaultSeconds = 1;
+  const Duration2 = (0, duration_1.timingDurationArg)(kDefaultSeconds);
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(Duration2)));
+  const kSignalSlotId = 0;
+  const kDurationSlotId2 = (0, function_defs_1.getSlotId)(callDef2, Duration2);
+  function onPageEntered2(ctx) {
+    const state = { since: void 0 };
+    (0, context_1.setCallSiteState)(ctx, state);
+  }
+  function execSustained(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    let state = (0, context_1.getCallSiteState)(ctx);
+    if (state === void 0) {
+      state = { since: void 0 };
+      (0, context_1.setCallSiteState)(ctx, state);
+    }
+    if (!bit) {
+      state.since = void 0;
+      return value_1.FALSE_VALUE;
+    }
+    if (state.since === void 0)
+      state.since = ctx.time;
+    const duration2 = (0, duration_1.timingDurationMs)(ctx.services.app.numerics, args.get(kDurationSlotId2), kDefaultSeconds);
+    if (duration2 === void 0)
+      return value_1.FALSE_VALUE;
+    return ctx.time - state.since >= duration2 ? value_1.TRUE_VALUE : value_1.FALSE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execSustained };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Sustained.fnId, name: abi_ids_1.CoreHostActions.Sustained.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Sustained.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execSustained
+  };
+  sustained.default = {
+    key: abi_ids_1.CoreHostActions.Sustained.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Sustained.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return sustained;
+}
+var threshold = {};
+var hasRequiredThreshold;
+function requireThreshold() {
+  if (hasRequiredThreshold) return threshold;
+  hasRequiredThreshold = 1;
+  Object.defineProperty(threshold, "__esModule", { value: true });
+  const math_1 = /* @__PURE__ */ requireMath();
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const core_types_1 = /* @__PURE__ */ requireCoreTypes();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const kDefaultRise = 0.5;
+  const Above = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.Above, { name: "rise", default: (0, value_1.mkNumberValue)(kDefaultRise) });
+  const Below = (0, call_spec_1.param)(tile_ids_1.CoreParameterId.Below, { name: "fall", derived: true });
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)((0, call_spec_1.optional)(Above), (0, call_spec_1.optional)(Below)));
+  const kSignalSlotId = 0;
+  const kAboveSlotId = (0, function_defs_1.getSlotId)(callDef2, Above);
+  const kBelowSlotId = (0, function_defs_1.getSlotId)(callDef2, Below);
+  function onPageEntered2(ctx) {
+    (0, context_1.setCallSiteState)(ctx, false);
+  }
+  function execThreshold(ctx, args) {
+    const numerics = ctx.services.app.numerics;
+    const input = args.get(kSignalSlotId).v;
+    const above = args.get(kAboveSlotId);
+    const below = args.get(kBelowSlotId);
+    const rise = (0, value_1.isNumberValue)(above) ? above.v : kDefaultRise;
+    const fall = (0, value_1.isNumberValue)(below) ? below.v : numerics.round(rise - numerics.round(math_1.MathOps.abs(rise) / 10));
+    let held = (0, context_1.getCallSiteState)(ctx) ?? false;
+    if (input >= rise)
+      held = true;
+    else if (input <= fall)
+      held = false;
+    (0, context_1.setCallSiteState)(ctx, held);
+    return held ? value_1.TRUE_VALUE : value_1.FALSE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execThreshold };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Threshold.fnId, name: abi_ids_1.CoreHostActions.Threshold.key, callDef: callDef2, isAsync: false, fn }, { reads: "value", inputType: core_types_1.CoreTypeIds.Number, produces: "value", outputType: core_types_1.CoreTypeIds.Boolean });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Threshold.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execThreshold
+  };
+  threshold.default = {
+    key: abi_ids_1.CoreHostActions.Threshold.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Threshold.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return threshold;
+}
+var toggle = {};
+var hasRequiredToggle;
+function requireToggle() {
+  if (hasRequiredToggle) return toggle;
+  hasRequiredToggle = 1;
+  Object.defineProperty(toggle, "__esModule", { value: true });
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const context_1 = /* @__PURE__ */ requireContext();
+  const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  const callDef2 = (0, function_defs_1.mkShaperCallDef)((0, call_spec_1.bag)());
+  const kSignalSlotId = 0;
+  function onPageEntered2(ctx) {
+    const state = { held: false, previous: false };
+    (0, context_1.setCallSiteState)(ctx, state);
+  }
+  function execToggle(ctx, args) {
+    const signal = args.get(kSignalSlotId);
+    const bit = (0, value_1.isBooleanValue)(signal) && signal.v;
+    let state = (0, context_1.getCallSiteState)(ctx);
+    if (state === void 0) {
+      state = { held: false, previous: false };
+      (0, context_1.setCallSiteState)(ctx, state);
+    }
+    if (bit && !state.previous)
+      state.held = !state.held;
+    state.previous = bit;
+    return state.held ? value_1.TRUE_VALUE : value_1.FALSE_VALUE;
+  }
+  const fn = { onPageEntered: onPageEntered2, exec: execToggle };
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Toggle.fnId, name: abi_ids_1.CoreHostActions.Toggle.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
+  const binding = {
+    binding: "host",
+    descriptor,
+    id: abi_ids_1.CoreHostActions.Toggle.actionId,
+    onPageEntered: onPageEntered2,
+    execSync: execToggle
+  };
+  toggle.default = {
+    key: abi_ids_1.CoreHostActions.Toggle.key,
+    tileId: (0, tile_ids_1.mkShaperTileId)(abi_ids_1.CoreHostActions.Toggle.key),
+    isAsync: false,
+    descriptor,
+    binding,
+    fn,
+    callDef: callDef2
+  };
+  return toggle;
+}
+var hasRequiredShapers$1;
+function requireShapers$1() {
+  if (hasRequiredShapers$1) return shapers$1;
+  hasRequiredShapers$1 = 1;
+  var __importDefault = shapers$1 && shapers$1.__importDefault || function(mod) {
+    return mod && mod.__esModule ? mod : { "default": mod };
+  };
+  Object.defineProperty(shapers$1, "__esModule", { value: true });
+  shapers$1.registerCoreShapers = registerCoreShapers;
+  const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+  const changed_1 = __importDefault(/* @__PURE__ */ requireChanged());
+  const cooldown_1 = __importDefault(/* @__PURE__ */ requireCooldown());
+  const count_1 = __importDefault(/* @__PURE__ */ requireCount());
+  const invert_1 = __importDefault(/* @__PURE__ */ requireInvert());
+  const latch_1 = __importDefault(/* @__PURE__ */ requireLatch());
+  const linger_1 = __importDefault(/* @__PURE__ */ requireLinger());
+  const mapped_1 = __importDefault(/* @__PURE__ */ requireMapped());
+  const nth_1 = __importDefault(/* @__PURE__ */ requireNth());
+  const once_1 = __importDefault(/* @__PURE__ */ requireOnce());
+  const ramp_1 = __importDefault(/* @__PURE__ */ requireRamp());
+  const smoothed_1 = __importDefault(/* @__PURE__ */ requireSmoothed());
+  const sustained_1 = __importDefault(/* @__PURE__ */ requireSustained());
+  const threshold_1 = __importDefault(/* @__PURE__ */ requireThreshold());
+  const toggle_1 = __importDefault(/* @__PURE__ */ requireToggle());
+  function registerCoreShapers(services2) {
+    const shapers2 = [
+      { ids: abi_ids_1.CoreHostActions.Once, ...once_1.default },
+      { ids: abi_ids_1.CoreHostActions.Threshold, ...threshold_1.default },
+      { ids: abi_ids_1.CoreHostActions.Count, ...count_1.default },
+      { ids: abi_ids_1.CoreHostActions.Invert, ...invert_1.default },
+      { ids: abi_ids_1.CoreHostActions.Latch, ...latch_1.default },
+      { ids: abi_ids_1.CoreHostActions.Toggle, ...toggle_1.default },
+      { ids: abi_ids_1.CoreHostActions.Nth, ...nth_1.default },
+      { ids: abi_ids_1.CoreHostActions.Sustained, ...sustained_1.default },
+      { ids: abi_ids_1.CoreHostActions.Linger, ...linger_1.default },
+      { ids: abi_ids_1.CoreHostActions.Cooldown, ...cooldown_1.default },
+      { ids: abi_ids_1.CoreHostActions.Mapped, ...mapped_1.default },
+      { ids: abi_ids_1.CoreHostActions.Changed, ...changed_1.default },
+      { ids: abi_ids_1.CoreHostActions.Smoothed, ...smoothed_1.default },
+      { ids: abi_ids_1.CoreHostActions.Ramp, ...ramp_1.default }
+    ];
+    for (const shaper of shapers2)
+      services2.runtime.actions.register(shaper.binding);
+    for (const shaper of shapers2) {
+      services2.runtime.functions.register(shaper.ids.fnId, shaper.ids.key, false, shaper.fn, shaper.callDef);
+    }
+  }
+  return shapers$1;
 }
 var hasRequiredRuntime;
 function requireRuntime() {
@@ -13007,6 +14076,7 @@ function requireRuntime() {
     const math_builtins_1 = /* @__PURE__ */ requireMathBuiltins();
     const operators_1 = /* @__PURE__ */ requireOperators$1();
     const sensors_1 = /* @__PURE__ */ requireSensors$1();
+    const shapers_1 = /* @__PURE__ */ requireShapers$1();
     const string_builtins_1 = /* @__PURE__ */ requireStringBuiltins();
     const type_system_1 = /* @__PURE__ */ requireTypeSystem();
     function registerCoreRuntimeComponents(services2) {
@@ -13017,6 +14087,7 @@ function requireRuntime() {
             (0, context_types_1.registerContextTypes)(services2);
             (0, actuators_1.registerCoreActuators)(services2);
             (0, sensors_1.registerCoreSensors)(services2);
+            (0, shapers_1.registerCoreShapers)(services2);
             (0, conversions_1.registerCoreConversions)(services2);
             (0, operators_1.registerCoreOperators)(services2);
             (0, element_access_builtins_1.registerElementAccessBuiltins)(services2);
@@ -13071,7 +14142,7 @@ function requireTiles$1() {
   hasRequiredTiles$1 = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.CoreLiteralFactoryTileIds = exports$1.CoreVariableFactoryTileIds = exports$1.CoreLiteralFactoryId = exports$1.CoreVariableFactoryId = exports$1.CoreControlFlowId = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.LiteralDisplayFormats = exports$1.TilePlacement = exports$1.RuleSide = exports$1.parseTileId = exports$1.mkTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkModifierTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.CoreParameterId = void 0;
+    exports$1.CoreLiteralFactoryTileIds = exports$1.CoreVariableFactoryTileIds = exports$1.CoreLiteralFactoryId = exports$1.CoreVariableFactoryId = exports$1.CoreControlFlowId = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.LiteralDisplayFormats = exports$1.TilePlacement = exports$1.RuleSide = exports$1.parseTileId = exports$1.mkTileId = exports$1.mkShaperTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkModifierTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.CoreParameterId = void 0;
     exports$1.percentFormat = percentFormat;
     exports$1.fixedFormat = fixedFormat;
     exports$1.timeSecondsFormat = timeSecondsFormat;
@@ -13080,6 +14151,7 @@ function requireTiles$1() {
     exports$1.parseDisplayFormat = parseDisplayFormat;
     exports$1.isActionTileDef = isActionTileDef;
     exports$1.isInlineTileDef = isInlineTileDef;
+    exports$1.isHeadOnlyTileDef = isHeadOnlyTileDef;
     exports$1.mkOperatorTileId = mkOperatorTileId;
     exports$1.mkControlFlowTileId = mkControlFlowTileId;
     exports$1.mkVariableTileId = mkVariableTileId;
@@ -13123,6 +14195,9 @@ function requireTiles$1() {
     } });
     Object.defineProperty(exports$1, "mkSensorTileId", { enumerable: true, get: function() {
       return tile_ids_2.mkSensorTileId;
+    } });
+    Object.defineProperty(exports$1, "mkShaperTileId", { enumerable: true, get: function() {
+      return tile_ids_2.mkShaperTileId;
     } });
     Object.defineProperty(exports$1, "mkTileId", { enumerable: true, get: function() {
       return tile_ids_2.mkTileId;
@@ -13221,6 +14296,9 @@ function requireTiles$1() {
     function isInlineTileDef(tileDef) {
       return tileDef.placement !== void 0 && (tileDef.placement & TilePlacement.Inline) !== 0;
     }
+    function isHeadOnlyTileDef(tileDef) {
+      return tileDef.kind === "sensor" && !isInlineTileDef(tileDef);
+    }
     function mkOperatorTileId(opId) {
       return (0, tile_ids_1.mkTileId)("op", opId);
     }
@@ -13233,8 +14311,8 @@ function requireTiles$1() {
     function mkVariableFactoryTileId(factoryId) {
       return (0, tile_ids_1.mkTileId)("var.factory", factoryId);
     }
-    function mkLiteralTileId(valueType, valueStr, displayFormat2) {
-      const base = `${valueType}->${valueStr}`;
+    function mkLiteralTileId(valueType2, valueStr, displayFormat2) {
+      const base = `${valueType2}->${valueStr}`;
       if (displayFormat2 && displayFormat2 !== exports$1.LiteralDisplayFormats.Default) {
         return (0, tile_ids_1.mkTileId)("literal", `${base}[${displayFormat2}]`);
       }
@@ -13355,5828 +14433,6 @@ function requireInterfaces() {
     __exportStar(/* @__PURE__ */ requireTiles$1(), exports$1);
   })(interfaces);
   return interfaces;
-}
-var tileSuggestions = {};
-var localizer = {};
-var catalog$1 = {};
-var hasRequiredCatalog$1;
-function requireCatalog$1() {
-  if (hasRequiredCatalog$1) return catalog$1;
-  hasRequiredCatalog$1 = 1;
-  Object.defineProperty(catalog$1, "__esModule", { value: true });
-  catalog$1.kTileLabelContext = catalog$1.kListContext = catalog$1.kDefaultLocale = void 0;
-  catalog$1.kDefaultLocale = "en";
-  catalog$1.kListContext = "list";
-  catalog$1.kTileLabelContext = "tile-label";
-  return catalog$1;
-}
-var folding = {};
-var hasRequiredFolding;
-function requireFolding() {
-  if (hasRequiredFolding) return folding;
-  hasRequiredFolding = 1;
-  Object.defineProperty(folding, "__esModule", { value: true });
-  folding.foldForSearch = foldForSearch;
-  const string_1 = /* @__PURE__ */ requireString();
-  const kFoldPairs = [
-    ["À", "a"],
-    ["Á", "a"],
-    ["Â", "a"],
-    ["Ã", "a"],
-    ["Ä", "a"],
-    ["Å", "a"],
-    ["Ā", "a"],
-    ["Ă", "a"],
-    ["Ą", "a"],
-    ["à", "a"],
-    ["á", "a"],
-    ["â", "a"],
-    ["ã", "a"],
-    ["ä", "a"],
-    ["å", "a"],
-    ["ā", "a"],
-    ["ă", "a"],
-    ["ą", "a"],
-    ["Æ", "ae"],
-    ["æ", "ae"],
-    ["Ç", "c"],
-    ["Ć", "c"],
-    ["Č", "c"],
-    ["ç", "c"],
-    ["ć", "c"],
-    ["č", "c"],
-    ["Ď", "d"],
-    ["Đ", "d"],
-    ["Ð", "d"],
-    ["ď", "d"],
-    ["đ", "d"],
-    ["ð", "d"],
-    ["È", "e"],
-    ["É", "e"],
-    ["Ê", "e"],
-    ["Ë", "e"],
-    ["Ē", "e"],
-    ["Ė", "e"],
-    ["Ę", "e"],
-    ["Ě", "e"],
-    ["è", "e"],
-    ["é", "e"],
-    ["ê", "e"],
-    ["ë", "e"],
-    ["ē", "e"],
-    ["ė", "e"],
-    ["ę", "e"],
-    ["ě", "e"],
-    ["Ğ", "g"],
-    ["ğ", "g"],
-    ["Ì", "i"],
-    ["Í", "i"],
-    ["Î", "i"],
-    ["Ï", "i"],
-    ["Ī", "i"],
-    ["Į", "i"],
-    ["İ", "i"],
-    ["ì", "i"],
-    ["í", "i"],
-    ["î", "i"],
-    ["ï", "i"],
-    ["ī", "i"],
-    ["į", "i"],
-    ["ı", "i"],
-    ["Ĺ", "l"],
-    ["Ľ", "l"],
-    ["Ł", "l"],
-    ["ĺ", "l"],
-    ["ľ", "l"],
-    ["ł", "l"],
-    ["Ñ", "n"],
-    ["Ń", "n"],
-    ["Ň", "n"],
-    ["ñ", "n"],
-    ["ń", "n"],
-    ["ň", "n"],
-    ["Ò", "o"],
-    ["Ó", "o"],
-    ["Ô", "o"],
-    ["Õ", "o"],
-    ["Ö", "o"],
-    ["Ø", "o"],
-    ["Ō", "o"],
-    ["Ő", "o"],
-    ["ò", "o"],
-    ["ó", "o"],
-    ["ô", "o"],
-    ["õ", "o"],
-    ["ö", "o"],
-    ["ø", "o"],
-    ["ō", "o"],
-    ["ő", "o"],
-    ["Œ", "oe"],
-    ["œ", "oe"],
-    ["Ŕ", "r"],
-    ["Ř", "r"],
-    ["ŕ", "r"],
-    ["ř", "r"],
-    ["Ś", "s"],
-    ["Ş", "s"],
-    ["Š", "s"],
-    ["ś", "s"],
-    ["ş", "s"],
-    ["š", "s"],
-    ["ß", "ss"],
-    ["Ţ", "t"],
-    ["Ť", "t"],
-    ["ţ", "t"],
-    ["ť", "t"],
-    ["Þ", "th"],
-    ["þ", "th"],
-    ["Ù", "u"],
-    ["Ú", "u"],
-    ["Û", "u"],
-    ["Ü", "u"],
-    ["Ū", "u"],
-    ["Ů", "u"],
-    ["Ű", "u"],
-    ["Ų", "u"],
-    ["ù", "u"],
-    ["ú", "u"],
-    ["û", "u"],
-    ["ü", "u"],
-    ["ū", "u"],
-    ["ů", "u"],
-    ["ű", "u"],
-    ["ų", "u"],
-    ["Ý", "y"],
-    ["ý", "y"],
-    ["ÿ", "y"],
-    ["Ź", "z"],
-    ["Ż", "z"],
-    ["Ž", "z"],
-    ["ź", "z"],
-    ["ż", "z"],
-    ["ž", "z"]
-  ];
-  function hasNonAscii(s) {
-    const n = string_1.StringUtils.length(s);
-    for (let i = 0; i < n; i++) {
-      if (string_1.StringUtils.charCodeAt(s, i) > 127) {
-        return true;
-      }
-    }
-    return false;
-  }
-  function foldForSearch(s) {
-    if (!hasNonAscii(s)) {
-      return string_1.StringUtils.toLowerCase(s);
-    }
-    let folded = s;
-    for (const pair of kFoldPairs) {
-      if (string_1.StringUtils.indexOf(folded, pair[0]) >= 0) {
-        folded = string_1.StringUtils.split(folded, pair[0]).join(pair[1]);
-      }
-    }
-    return string_1.StringUtils.toLowerCase(folded);
-  }
-  return folding;
-}
-var plural = {};
-var hasRequiredPlural;
-function requirePlural() {
-  if (hasRequiredPlural) return plural;
-  hasRequiredPlural = 1;
-  Object.defineProperty(plural, "__esModule", { value: true });
-  plural.defaultPluralRule = void 0;
-  plural.selectPluralCategory = selectPluralCategory;
-  const math_1 = /* @__PURE__ */ requireMath();
-  const string_1 = /* @__PURE__ */ requireString();
-  plural.defaultPluralRule = [
-    {
-      category: "one",
-      any: [
-        [
-          { operand: "i", ranges: [{ lo: 1, hi: 1 }] },
-          { operand: "v", ranges: [{ lo: 0, hi: 0 }] }
-        ]
-      ]
-    }
-  ];
-  function fractionDigits(n) {
-    const text = string_1.StringUtils.toString(n);
-    const dot = string_1.StringUtils.indexOf(text, ".");
-    if (dot < 0) {
-      return 0;
-    }
-    return string_1.StringUtils.length(text) - dot - 1;
-  }
-  function operandValue(operand, n) {
-    if (operand === "i") {
-      return math_1.MathOps.floor(n);
-    }
-    if (operand === "v") {
-      return fractionDigits(n);
-    }
-    return n;
-  }
-  function inRanges(x, ranges) {
-    for (const range of ranges) {
-      if (x >= range.lo && x <= range.hi) {
-        return true;
-      }
-    }
-    return false;
-  }
-  function testPasses(test, n) {
-    let x = operandValue(test.operand, n);
-    if (test.mod !== void 0 && test.mod !== 0) {
-      x = x % test.mod;
-    }
-    const hit = inRanges(x, test.ranges);
-    return test.not === true ? !hit : hit;
-  }
-  function selectPluralCategory(rule2, value2) {
-    const n = math_1.MathOps.abs(value2);
-    for (const clause of rule2) {
-      for (const group of clause.any) {
-        let allPassed = true;
-        for (const test of group) {
-          if (!testPasses(test, n)) {
-            allPassed = false;
-            break;
-          }
-        }
-        if (allPassed) {
-          return clause.category;
-        }
-      }
-    }
-    return "other";
-  }
-  return plural;
-}
-var sentenceCase = {};
-var hasRequiredSentenceCase;
-function requireSentenceCase() {
-  if (hasRequiredSentenceCase) return sentenceCase;
-  hasRequiredSentenceCase = 1;
-  Object.defineProperty(sentenceCase, "__esModule", { value: true });
-  sentenceCase.defaultSentenceCaseSpec = void 0;
-  sentenceCase.applySentenceCase = applySentenceCase;
-  const string_1 = /* @__PURE__ */ requireString();
-  sentenceCase.defaultSentenceCaseSpec = { capitalizes: true };
-  function leadingUnitLength(spec, text) {
-    let longest = 0;
-    for (const unit of spec.initialUnits ?? []) {
-      const size = string_1.StringUtils.length(unit);
-      if (size > longest && string_1.StringUtils.toLowerCase(string_1.StringUtils.substring(text, 0, size)) === unit) {
-        longest = size;
-      }
-    }
-    return longest > 0 ? longest : 1;
-  }
-  function applySentenceCase(spec, locale, text) {
-    if (!spec.capitalizes || text === "") {
-      return text;
-    }
-    const unit = leadingUnitLength(spec, text);
-    return string_1.StringUtils.toLocaleUpperCase(string_1.StringUtils.substring(text, 0, unit), locale) + string_1.StringUtils.substring(text, unit);
-  }
-  return sentenceCase;
-}
-var template = {};
-var hasRequiredTemplate;
-function requireTemplate() {
-  if (hasRequiredTemplate) return template;
-  hasRequiredTemplate = 1;
-  (function(exports$1) {
-    Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.TemplateDiagCode = void 0;
-    exports$1.parseTemplate = parseTemplate;
-    exports$1.renderTemplate = renderTemplate;
-    exports$1.formatTemplate = formatTemplate;
-    const string_1 = /* @__PURE__ */ requireString();
-    const types_1 = /* @__PURE__ */ requireTypes$1();
-    const plural_1 = /* @__PURE__ */ requirePlural();
-    exports$1.TemplateDiagCode = {
-      /** A `{` placeholder is never closed. */
-      UnclosedPlaceholder: "TEMPLATE_UNCLOSED_PLACEHOLDER",
-      /** A placeholder names no parameter, as in `{}` or `{, plural, ...}`. */
-      EmptyPlaceholderName: "TEMPLATE_EMPTY_PLACEHOLDER_NAME",
-      /** A placeholder names a format other than `plural` or `select`. */
-      UnknownFormat: "TEMPLATE_UNKNOWN_FORMAT",
-      /** A `plural` or `select` placeholder has no `other` branch. */
-      MissingOtherBranch: "TEMPLATE_MISSING_OTHER_BRANCH"
-    };
-    const kBranchKeyStops = " 	\n\r{}";
-    const kHeaderStops = ",}{";
-    const kEscapable = "{}#\\";
-    function isSpace(ch) {
-      return ch === " " || ch === "	" || ch === "\n" || ch === "\r";
-    }
-    class TemplateParser {
-      constructor(text) {
-        __publicField(this, "text");
-        __publicField(this, "length");
-        __publicField(this, "issues", []);
-        __publicField(this, "index", 0);
-        this.text = text;
-        this.length = string_1.StringUtils.length(text);
-      }
-      parse() {
-        const nodes = this.parseNodes(false);
-        return { nodes, issues: this.issues };
-      }
-      at(offset) {
-        return string_1.StringUtils.charAt(this.text, offset);
-      }
-      skipSpaces() {
-        while (this.index < this.length && isSpace(this.at(this.index))) {
-          this.index += 1;
-        }
-      }
-      /** Read characters until one of `stops` or end of input; returns the trimmed run. */
-      readWord(stops) {
-        const start = this.index;
-        while (this.index < this.length && string_1.StringUtils.indexOf(stops, this.at(this.index)) < 0) {
-          this.index += 1;
-        }
-        return string_1.StringUtils.trim(string_1.StringUtils.substring(this.text, start, this.index));
-      }
-      /** Offset just past the `}` matching the `{` at `open`, or end of input when unclosed. */
-      matchingClose(open) {
-        let depth = 0;
-        let i = open;
-        while (i < this.length) {
-          const ch = this.at(i);
-          if (ch === "\\") {
-            i += 2;
-            continue;
-          }
-          if (ch === "{") {
-            depth += 1;
-          } else if (ch === "}") {
-            depth -= 1;
-            if (depth === 0) {
-              return i + 1;
-            }
-          }
-          i += 1;
-        }
-        return this.length;
-      }
-      /** Record `code`, skip past the placeholder, and hand back its raw span as literal text. */
-      recover(open, code) {
-        this.issues.push({ code, index: open });
-        const close = this.matchingClose(open);
-        this.index = close;
-        return { kind: "text", text: string_1.StringUtils.substring(this.text, open, close) };
-      }
-      parseBranches(open, name, kind) {
-        const branches = [];
-        let sawOther = false;
-        for (; ; ) {
-          this.skipSpaces();
-          if (this.index >= this.length) {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
-          }
-          if (this.at(this.index) === "}") {
-            this.index += 1;
-            break;
-          }
-          const key = this.readWord(kBranchKeyStops);
-          if (key === "") {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
-          }
-          this.skipSpaces();
-          if (this.index >= this.length || this.at(this.index) !== "{") {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
-          }
-          this.index += 1;
-          const nodes = this.parseNodes(true);
-          if (this.index >= this.length || this.at(this.index) !== "}") {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
-          }
-          this.index += 1;
-          if (key === "other") {
-            sawOther = true;
-          }
-          branches.push({ key, nodes });
-        }
-        if (!sawOther) {
-          return this.recover(open, exports$1.TemplateDiagCode.MissingOtherBranch);
-        }
-        return kind === "plural" ? { kind: "plural", name, branches } : { kind: "select", name, branches };
-      }
-      /** Parse one `{...}` placeholder; the cursor sits on the opening brace. */
-      parsePlaceholder() {
-        const open = this.index;
-        this.index += 1;
-        this.skipSpaces();
-        const name = this.readWord(kHeaderStops);
-        if (name === "") {
-          return this.recover(open, exports$1.TemplateDiagCode.EmptyPlaceholderName);
-        }
-        if (this.index >= this.length) {
-          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
-        }
-        if (this.at(this.index) === "}") {
-          this.index += 1;
-          return { kind: "param", name };
-        }
-        if (this.at(this.index) !== ",") {
-          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
-        }
-        this.index += 1;
-        this.skipSpaces();
-        const format = this.readWord(kHeaderStops);
-        if (format !== "plural" && format !== "select") {
-          return this.recover(open, exports$1.TemplateDiagCode.UnknownFormat);
-        }
-        if (this.index >= this.length || this.at(this.index) !== ",") {
-          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
-        }
-        this.index += 1;
-        return this.parseBranches(open, name, format);
-      }
-      /**
-       * Parse a run of nodes. Inside a branch body `#` becomes a count node and a
-       * lone `}` ends the run; at the top level both are literal text.
-       */
-      parseNodes(inBranch) {
-        const nodes = [];
-        let text = "";
-        while (this.index < this.length) {
-          const ch = this.at(this.index);
-          if (ch === "\\" && string_1.StringUtils.indexOf(kEscapable, this.at(this.index + 1)) >= 0) {
-            text += this.at(this.index + 1);
-            this.index += 2;
-          } else if (ch === "{") {
-            if (text !== "") {
-              nodes.push({ kind: "text", text });
-              text = "";
-            }
-            nodes.push(this.parsePlaceholder());
-          } else if (ch === "}" && inBranch) {
-            break;
-          } else if (ch === "#" && inBranch) {
-            if (text !== "") {
-              nodes.push({ kind: "text", text });
-              text = "";
-            }
-            nodes.push({ kind: "count" });
-            this.index += 1;
-          } else {
-            text += ch;
-            this.index += 1;
-          }
-        }
-        if (text !== "") {
-          nodes.push({ kind: "text", text });
-        }
-        return nodes;
-      }
-    }
-    function parseTemplate(template2) {
-      return new TemplateParser(template2).parse();
-    }
-    function valueText(value2, fallback) {
-      if (value2 === void 0) {
-        return fallback;
-      }
-      return string_1.StringUtils.toString(value2);
-    }
-    function findBranch(branches, key) {
-      let other;
-      for (const branch of branches) {
-        if (branch.key === key) {
-          return branch;
-        }
-        if (branch.key === "other") {
-          other = branch;
-        }
-      }
-      return other;
-    }
-    function renderNodes(nodes, params, rule2, count) {
-      let out = "";
-      for (const node of nodes) {
-        if (node.kind === "text") {
-          out += node.text;
-        } else if (node.kind === "count") {
-          out += count;
-        } else if (node.kind === "param") {
-          out += valueText(params === void 0 ? void 0 : params[node.name], `{${node.name}}`);
-        } else if (node.kind === "plural") {
-          const raw = params === void 0 ? void 0 : params[node.name];
-          const key = types_1.TypeUtils.isNumber(raw) ? (0, plural_1.selectPluralCategory)(rule2, raw) : "other";
-          const branch = findBranch(node.branches, key);
-          out += branch === void 0 ? "" : renderNodes(branch.nodes, params, rule2, valueText(raw, `{${node.name}}`));
-        } else {
-          const raw = params === void 0 ? void 0 : params[node.name];
-          const branch = findBranch(node.branches, valueText(raw, "other"));
-          out += branch === void 0 ? "" : renderNodes(branch.nodes, params, rule2, count);
-        }
-      }
-      return out;
-    }
-    function renderTemplate(template2, params, rule2) {
-      const parsed = parseTemplate(template2);
-      return renderNodes(parsed.nodes, params, rule2, "");
-    }
-    function escapeLiteral(text) {
-      let out = string_1.StringUtils.split(text, "\\").join("\\\\");
-      out = string_1.StringUtils.split(out, "{").join("\\{");
-      out = string_1.StringUtils.split(out, "}").join("\\}");
-      return string_1.StringUtils.split(out, "#").join("\\#");
-    }
-    function formatTemplate(nodes) {
-      let out = "";
-      for (const node of nodes) {
-        if (node.kind === "text") {
-          out += escapeLiteral(node.text);
-        } else if (node.kind === "count") {
-          out += "#";
-        } else if (node.kind === "param") {
-          out += `{${node.name}}`;
-        } else {
-          let body = "";
-          for (const branch of node.branches) {
-            body += ` ${branch.key} {${formatTemplate(branch.nodes)}}`;
-          }
-          out += `{${node.name}, ${node.kind},${body}}`;
-        }
-      }
-      return out;
-    }
-  })(template);
-  return template;
-}
-var hasRequiredLocalizer;
-function requireLocalizer() {
-  if (hasRequiredLocalizer) return localizer;
-  hasRequiredLocalizer = 1;
-  Object.defineProperty(localizer, "__esModule", { value: true });
-  localizer.createLocalizer = createLocalizer;
-  localizer.createDefaultLocalizer = createDefaultLocalizer;
-  const list_1 = /* @__PURE__ */ requireList();
-  const catalog_1 = /* @__PURE__ */ requireCatalog$1();
-  const folding_1 = /* @__PURE__ */ requireFolding();
-  const plural_1 = /* @__PURE__ */ requirePlural();
-  const sentence_case_1 = /* @__PURE__ */ requireSentenceCase();
-  const template_1 = /* @__PURE__ */ requireTemplate();
-  const kGlueTemplate = "{a}, {b}";
-  const kTwoAndTemplate = "{a} and {b}";
-  const kEndAndTemplate = "{a}, and {b}";
-  const kTwoOrTemplate = "{a} or {b}";
-  const kEndOrTemplate = "{a}, or {b}";
-  class CatalogLocalizer {
-    constructor(catalog2) {
-      __publicField(this, "catalog");
-      this.catalog = catalog2;
-    }
-    locale() {
-      return this.catalog.locale;
-    }
-    /** The template for `source`, falling back to the English source itself. */
-    template(source, context2) {
-      if (context2 !== void 0) {
-        const scoped = this.catalog.contexts[context2];
-        if (scoped !== void 0) {
-          const hit2 = scoped[source];
-          if (hit2 !== void 0) {
-            return hit2;
-          }
-        }
-        return source;
-      }
-      const hit = this.catalog.entries[source];
-      return hit === void 0 ? source : hit;
-    }
-    tr(source, params, context2) {
-      return (0, template_1.renderTemplate)(this.template(source, context2), params, this.catalog.pluralRule);
-    }
-    glue(left, right, template2) {
-      return this.tr(template2, { a: left, b: right }, catalog_1.kListContext);
-    }
-    list(items, kind) {
-      const values = list_1.List.from(items);
-      const count = values.size();
-      if (count === 0) {
-        return "";
-      }
-      if (count === 1) {
-        return values.get(0);
-      }
-      if (count === 2) {
-        return this.glue(values.get(0), values.get(1), kind === "and" ? kTwoAndTemplate : kTwoOrTemplate);
-      }
-      let head = values.get(0);
-      for (let i = 1; i < count - 1; i++) {
-        head = this.glue(head, values.get(i), kGlueTemplate);
-      }
-      return this.glue(head, values.get(count - 1), kind === "and" ? kEndAndTemplate : kEndOrTemplate);
-    }
-    compare(a, b) {
-      const foldedA = (0, folding_1.foldForSearch)(a);
-      const foldedB = (0, folding_1.foldForSearch)(b);
-      if (foldedA !== foldedB) {
-        return foldedA < foldedB ? -1 : 1;
-      }
-      if (a === b) {
-        return 0;
-      }
-      return a < b ? -1 : 1;
-    }
-    foldForSearch(s) {
-      return (0, folding_1.foldForSearch)(s);
-    }
-    sentenceCase(text) {
-      return (0, sentence_case_1.applySentenceCase)(this.catalog.sentenceCase ?? sentence_case_1.defaultSentenceCaseSpec, this.catalog.locale, text);
-    }
-  }
-  function createLocalizer(catalog2) {
-    return new CatalogLocalizer(catalog2);
-  }
-  function createDefaultLocalizer() {
-    return new CatalogLocalizer({
-      locale: catalog_1.kDefaultLocale,
-      pluralRule: plural_1.defaultPluralRule,
-      entries: {},
-      contexts: {}
-    });
-  }
-  return localizer;
-}
-var bitset = {};
-var hasRequiredBitset;
-function requireBitset() {
-  if (hasRequiredBitset) return bitset;
-  hasRequiredBitset = 1;
-  Object.defineProperty(bitset, "__esModule", { value: true });
-  bitset.BitSet = void 0;
-  const list_1 = /* @__PURE__ */ requireList();
-  const math_1 = /* @__PURE__ */ requireMath();
-  ({
-    data: new list_1.List()
-  });
-  const _BitSet = class _BitSet {
-    constructor(param) {
-      __publicField(this, "data");
-      // The "infinity fill" bit: when the set represents an infinite bit string,
-      // this value (0 or ~0) fills all words beyond the stored data length.
-      __publicField(this, "_", 0);
-      this.data = new list_1.List();
-      _BitSet.parse(this, param);
-      this.data = list_1.List.from(this.data.toArray());
-    }
-    // Hamming weight / population count: counts the number of set bits in a 32-bit word.
-    // Uses the classic parallel-addition bit-twiddling algorithm.
-    // See: https://en.wikipedia.org/wiki/Hamming_weight
-    static popCount(v) {
-      v -= v >>> 1 & 1431655765;
-      v = (v & 858993459) + (v >>> 2 & 858993459);
-      return (v + (v >>> 4) & 252645135) * 16843009 >>> 24;
-    }
-    // Long division on a big-number represented as a List of 32-bit words (MSB first).
-    // Returns the remainder; mutates `arr` in place to hold the quotient.
-    static divide(arr, B) {
-      let r = 0;
-      const len = arr.size();
-      for (let i = 0; i < len; i++) {
-        r *= 2;
-        const d = (arr.get(i) + r) / B | 0;
-        r = (arr.get(i) + r) % B;
-        arr.set(i, d);
-      }
-      return r;
-    }
-    static parse(P, val) {
-      if (val === void 0) {
-        P.data = list_1.List.from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        P._ = 0;
-        return;
-      }
-      if (val instanceof _BitSet) {
-        P.data = list_1.List.from(val.data.toArray());
-        P._ = val._;
-        return;
-      }
-      const numVal = val;
-      if (numVal === numVal && (numVal | 0) === numVal) {
-        P.data = list_1.List.from([numVal | 0]);
-        P._ = 0;
-        return;
-      }
-      P.data = list_1.List.from([0]);
-      P._ = 0;
-    }
-    static fromBinaryString(str) {
-      return new _BitSet();
-    }
-    static fromHexString(str) {
-      return new _BitSet();
-    }
-    static Random(n) {
-      if (n === void 0 || n < 0) {
-        n = _BitSet.WORD_LENGTH;
-      }
-      const m = n % _BitSet.WORD_LENGTH;
-      const len = math_1.MathOps.ceil(n / _BitSet.WORD_LENGTH);
-      const data = new list_1.List();
-      for (let i = 0; i < len; i++) {
-        data.push(math_1.MathOps.entropy() * 4294967296 | 0);
-      }
-      if (m > 0) {
-        data.set(len - 1, data.get(len - 1) & (1 << m) - 1);
-      }
-      const s = new _BitSet();
-      s.data = data;
-      s._ = 0;
-      return s;
-    }
-    set(ndx, value2) {
-      ndx |= 0;
-      const wordIndex = ndx >>> _BitSet.WORD_LOG;
-      while (this.data.size() <= wordIndex) {
-        this.data.push(0);
-      }
-      if (value2 === void 0 || value2) {
-        this.data.set(wordIndex, this.data.get(wordIndex) | 1 << (ndx & 31));
-      } else {
-        this.data.set(wordIndex, this.data.get(wordIndex) & ~(1 << (ndx & 31)));
-      }
-      return this;
-    }
-    get(ndx) {
-      ndx |= 0;
-      const n = ndx >>> _BitSet.WORD_LOG;
-      if (n >= this.data.size()) {
-        return this._ & 1;
-      }
-      return this.data.get(n) >>> (ndx & 31) & 1;
-    }
-    not() {
-      const t = this.clone();
-      const len = t.data.size();
-      for (let i = 0; i < len; i++) {
-        t.data.set(i, ~t.data.get(i));
-      }
-      t._ = ~t._;
-      return t;
-    }
-    and(value2) {
-      const t = this.clone();
-      const minLen = math_1.MathOps.min(t.data.size(), value2.data.size());
-      for (let i = 0; i < minLen; i++) {
-        t.data.set(i, t.data.get(i) & value2.data.get(i));
-      }
-      return t;
-    }
-    or(val) {
-      const t = this.clone();
-      const valLen = val.data.size();
-      for (let i = 0; i < valLen; i++) {
-        if (i >= t.data.size()) {
-          t.data.push(val.data.get(i));
-        } else {
-          t.data.set(i, t.data.get(i) | val.data.get(i));
-        }
-      }
-      t._ |= val._;
-      return t;
-    }
-    xor(val) {
-      const t = this.clone();
-      const maxLen = math_1.MathOps.max(t.data.size(), val.data.size());
-      for (let i = 0; i < maxLen; i++) {
-        const tv = i < t.data.size() ? t.data.get(i) : 0;
-        const vv = i < val.data.size() ? val.data.get(i) : 0;
-        if (i >= t.data.size()) {
-          t.data.push(tv ^ vv);
-        } else {
-          t.data.set(i, tv ^ vv);
-        }
-      }
-      t._ ^= val._;
-      return t;
-    }
-    andNot(val) {
-      return this.and(val.not());
-    }
-    flip(from, to) {
-      if (from === void 0) {
-        const len = this.data.size();
-        for (let i = 0; i < len; i++) {
-          this.data.set(i, ~this.data.get(i));
-        }
-        this._ = ~this._;
-      } else if (to === void 0) {
-        this.set(from, this.get(from) === 0 ? 1 : 0);
-      } else {
-        for (let i = from; i <= to; i++) {
-          this.set(i, this.get(i) === 0 ? 1 : 0);
-        }
-      }
-      return this;
-    }
-    clear(from, to) {
-      if (from === void 0) {
-        const len = this.data.size();
-        for (let i = 0; i < len; i++) {
-          this.data.set(i, 0);
-        }
-        this._ = 0;
-      } else if (to === void 0) {
-        this.set(from, 0);
-      } else {
-        for (let i = from; i <= to; i++) {
-          this.set(i, 0);
-        }
-      }
-      return this;
-    }
-    slice(from, to) {
-      if (from === void 0) {
-        return this.clone();
-      }
-      const im = new _BitSet();
-      if (to === void 0) {
-        to = this.data.size() * _BitSet.WORD_LENGTH;
-      }
-      for (let i = from; i <= to; i++) {
-        im.set(i - from, this.get(i));
-      }
-      return im;
-    }
-    setRange(from, to, value2) {
-      for (let i = from; i <= to; i++) {
-        this.set(i, value2);
-      }
-      return this;
-    }
-    clone() {
-      const im = new _BitSet();
-      im.data = list_1.List.from(this.data.toArray());
-      im._ = this._;
-      return im;
-    }
-    toArray() {
-      const ret = [];
-      const len = this.data.size();
-      for (let i = len - 1; i >= 0; i--) {
-        let num = this.data.get(i);
-        while (num !== 0) {
-          const t = 31 - math_1.MathOps.clz32(num);
-          num ^= 1 << t;
-          ret.unshift(i * _BitSet.WORD_LENGTH + t);
-        }
-      }
-      if (this._ !== 0)
-        ret.push(math_1.INFINITY);
-      return ret;
-    }
-    toString(base) {
-      if (!base)
-        base = 2;
-      let result = "";
-      for (let i = this.data.size() - 1; i >= 0; i--) {
-        const num = this.data.get(i);
-        let bits = "";
-        if (base === 2) {
-          for (let j = 31; j >= 0; j--) {
-            bits += num >>> j & 1 ? "1" : "0";
-          }
-        } else {
-          bits = `${num}`;
-        }
-        result += bits;
-      }
-      return result || "0";
-    }
-    isEmpty() {
-      if (this._ !== 0)
-        return false;
-      const len = this.data.size();
-      for (let i = 0; i < len; i++) {
-        if (this.data.get(i) !== 0)
-          return false;
-      }
-      return true;
-    }
-    cardinality() {
-      if (this._ !== 0) {
-        return math_1.INFINITY;
-      }
-      let s = 0;
-      const len = this.data.size();
-      for (let i = 0; i < len; i++) {
-        const n = this.data.get(i);
-        if (n !== 0)
-          s += _BitSet.popCount(n);
-      }
-      return s;
-    }
-    msb() {
-      if (this._ !== 0) {
-        return math_1.INFINITY;
-      }
-      for (let i = this.data.size() - 1; i >= 0; i--) {
-        const c = math_1.MathOps.clz32(this.data.get(i));
-        if (c !== _BitSet.WORD_LENGTH) {
-          return i * _BitSet.WORD_LENGTH + _BitSet.WORD_LENGTH - 1 - c;
-        }
-      }
-      return math_1.INFINITY;
-    }
-    ntz() {
-      const len = this.data.size();
-      for (let j = 0; j < len; j++) {
-        let v = this.data.get(j);
-        if (v !== 0) {
-          v = (v ^ v - 1) >>> 1;
-          return j * _BitSet.WORD_LENGTH + _BitSet.popCount(v);
-        }
-      }
-      return math_1.INFINITY;
-    }
-    lsb() {
-      const len = this.data.size();
-      for (let i = 0; i < len; i++) {
-        const v = this.data.get(i);
-        if (v) {
-          const bit = v & -v;
-          let c = 0;
-          for (let b = bit; b >>>= 1; c++) {
-          }
-          return _BitSet.WORD_LENGTH * i + c;
-        }
-      }
-      return math_1.INFINITY;
-    }
-    equals(val) {
-      if (this._ !== val._)
-        return false;
-      const maxLen = math_1.MathOps.max(this.data.size(), val.data.size());
-      for (let i = 0; i < maxLen; i++) {
-        const tv = i < this.data.size() ? this.data.get(i) : this._;
-        const vv = i < val.data.size() ? val.data.get(i) : val._;
-        if (tv !== vv)
-          return false;
-      }
-      return true;
-    }
-  };
-  __publicField(_BitSet, "WORD_LENGTH", 32);
-  // log2(32) = 5; used to convert bit index -> word index via right shift
-  __publicField(_BitSet, "WORD_LOG", 5);
-  let BitSet = _BitSet;
-  bitset.BitSet = BitSet;
-  return bitset;
-}
-var lvalue = {};
-var hasRequiredLvalue;
-function requireLvalue() {
-  if (hasRequiredLvalue) return lvalue;
-  hasRequiredLvalue = 1;
-  Object.defineProperty(lvalue, "__esModule", { value: true });
-  lvalue.isLValue = isLValue;
-  lvalue.isLValueTile = isLValueTile;
-  function isLValue(expr) {
-    switch (expr.kind) {
-      case "variable":
-        return true;
-      case "fieldAccess":
-        return !expr.accessor.readOnly && isAssignableBase(expr.object, expr.accessor.routed);
-      case "sensor":
-        return expr.tileDef.writableResult === true;
-      case "output":
-        return expr.tileDef.writableResult === true;
-      default:
-        return false;
-    }
-  }
-  function isAssignableBase(base, terminalRouted) {
-    if (base.kind === "fieldAccess") {
-      return !base.accessor.readOnly && isAssignableBase(base.object, terminalRouted);
-    }
-    if (base.kind === "literal") {
-      return terminalRouted;
-    }
-    return isLValue(base);
-  }
-  function isLValueTile(tileDef) {
-    switch (tileDef.kind) {
-      case "variable":
-        return true;
-      case "sensor":
-        return tileDef.writableResult === true;
-      case "output":
-        return tileDef.writableResult === true;
-      default:
-        return false;
-    }
-  }
-  return lvalue;
-}
-var parser = {};
-var sentenceProjection = {};
-var catalog = {};
-var literals = {};
-var tiledef = {};
-var hasRequiredTiledef;
-function requireTiledef() {
-  if (hasRequiredTiledef) return tiledef;
-  hasRequiredTiledef = 1;
-  Object.defineProperty(tiledef, "__esModule", { value: true });
-  tiledef.BrainActionTileBase = tiledef.BrainTileDefBase = void 0;
-  const list_1 = /* @__PURE__ */ requireList();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const bitset_1 = /* @__PURE__ */ requireBitset();
-  const emptyBitSet = new bitset_1.BitSet();
-  const emptyOutputs = new list_1.List();
-  class BrainTileDefBase {
-    constructor(tileId, opts) {
-      __publicField(this, "tileId");
-      __publicField(this, "metadata");
-      __publicField(this, "placement");
-      __publicField(this, "deprecated");
-      __publicField(this, "hidden");
-      __publicField(this, "persist");
-      __publicField(this, "capabilities_");
-      __publicField(this, "requirements_");
-      __publicField(this, "providedOutputs_");
-      __publicField(this, "consumesWhenResult_");
-      this.tileId = tileId;
-      this.placement = opts.placement;
-      this.deprecated = opts.deprecated;
-      this.hidden = opts.hidden;
-      this.persist = opts.persist;
-      this.capabilities_ = opts.capabilities;
-      this.requirements_ = opts.requirements;
-      this.providedOutputs_ = opts.providedOutputs;
-      this.consumesWhenResult_ = opts.consumesWhenResult;
-      this.metadata = opts.metadata;
-    }
-    capabilities() {
-      return this.capabilities_ ?? emptyBitSet;
-    }
-    requirements() {
-      return this.requirements_ ?? emptyBitSet;
-    }
-    providedOutputs() {
-      return this.providedOutputs_ ?? emptyOutputs;
-    }
-    consumesWhenResult() {
-      return this.consumesWhenResult_;
-    }
-  }
-  tiledef.BrainTileDefBase = BrainTileDefBase;
-  class BrainActionTileBase extends BrainTileDefBase {
-    constructor(tileId, action, opts) {
-      super(tileId, opts);
-      __publicField(this, "action");
-      this.action = action;
-      if (opts.providedOutputs === void 0 && action.outputs !== void 0) {
-        this.providedOutputs_ = list_1.List.from(action.outputs.map((output) => (0, runtime_1.mkOutputVarKey)(output.type, output.name)));
-      }
-    }
-  }
-  tiledef.BrainActionTileBase = BrainActionTileBase;
-  return tiledef;
-}
-var factories = {};
-var hasRequiredFactories;
-function requireFactories() {
-  if (hasRequiredFactories) return factories;
-  hasRequiredFactories = 1;
-  Object.defineProperty(factories, "__esModule", { value: true });
-  factories.BrainTileFactoryDef = void 0;
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileFactoryDef extends tiledef_1.BrainTileDefBase {
-    constructor(tileId, factoryId, manufacture2, producedDataType, opts = {}) {
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.EitherSide;
-      super(tileId, opts);
-      __publicField(this, "kind", "factory");
-      __publicField(this, "factoryId");
-      __publicField(this, "producedDataType");
-      __publicField(this, "manufacture");
-      this.factoryId = factoryId;
-      this.manufacture = manufacture2;
-      this.producedDataType = producedDataType;
-    }
-  }
-  factories.BrainTileFactoryDef = BrainTileFactoryDef;
-  return factories;
-}
-var hasRequiredLiterals;
-function requireLiterals() {
-  if (hasRequiredLiterals) return literals;
-  hasRequiredLiterals = 1;
-  Object.defineProperty(literals, "__esModule", { value: true });
-  literals.BrainTileLiteralDef = void 0;
-  literals.registerLiteralFactoryTileDef = registerLiteralFactoryTileDef;
-  literals.registerCoreLiteralFactoryTileDefs = registerCoreLiteralFactoryTileDefs;
-  const error_1 = /* @__PURE__ */ requireError();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  const factories_1 = /* @__PURE__ */ requireFactories();
-  const kVersion = 2;
-  function namedLiteralMetadata(base, displayName) {
-    const metadata = base ? { ...base, label: displayName } : { label: displayName };
-    metadata.language = (base == null ? void 0 : base.language) ? { ...base.language, form: displayName } : { form: displayName };
-    return metadata;
-  }
-  class BrainTileLiteralDef extends tiledef_1.BrainTileDefBase {
-    constructor(valueType, value2, opts = {}, services2) {
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.EitherSide;
-      if (opts.persist === void 0)
-        opts.persist = true;
-      const typeDef = services2.runtime.types.get(valueType);
-      if (!typeDef) {
-        throw new error_1.Error(`BrainTileLiteralDef: unknown value type ${valueType}`);
-      }
-      const valueStr = opts.valueLabel || opts.uniqueId || typeDef.codec.stringify(value2);
-      const fmt = opts.displayFormat || interfaces_1.LiteralDisplayFormats.Default;
-      const tileId = opts.uniqueId === void 0 ? (0, interfaces_1.mkLiteralTileId)(valueType, valueStr, fmt) : (0, interfaces_1.mkUniqueLiteralTileId)(opts.uniqueId);
-      if (opts.displayName !== void 0) {
-        opts.metadata = namedLiteralMetadata(opts.metadata, opts.displayName);
-      }
-      super(tileId, opts);
-      __publicField(this, "kind", "literal");
-      __publicField(this, "valueLabel");
-      __publicField(this, "valueType");
-      __publicField(this, "value");
-      __publicField(this, "displayFormat");
-      /** The word this literal reads by, and undefined for one carrying no name. Set it with {@link BrainTileLiteralDef.setDisplayName}. */
-      __publicField(this, "displayName");
-      /**
-       * This literal's own identity, and undefined for one whose tile id follows
-       * its content. Where it is set, the tile id derives from it alone.
-       */
-      __publicField(this, "uniqueId");
-      __publicField(this, "services_");
-      this.valueType = valueType;
-      this.value = value2;
-      this.valueLabel = valueStr;
-      this.displayFormat = fmt;
-      this.displayName = opts.displayName;
-      this.uniqueId = opts.uniqueId;
-      this.services_ = services2;
-    }
-    /**
-     * A literal holding `edit`'s value and name under this literal's tile id,
-     * value type, value label, and display format. A field `edit` leaves
-     * undefined is carried over from this literal.
-     *
-     * Throws when this literal carries no unique identity.
-     */
-    edited(edit) {
-      const uniqueId = this.uniqueId;
-      if (uniqueId === void 0) {
-        throw new error_1.Error(`BrainTileLiteralDef.edited: literal ${this.tileId} carries no unique identity`);
-      }
-      return new BrainTileLiteralDef(this.valueType, edit.value === void 0 ? this.value : edit.value, {
-        uniqueId,
-        valueLabel: this.valueLabel,
-        displayFormat: this.displayFormat,
-        displayName: edit.displayName === void 0 ? this.displayName : edit.displayName
-      }, this.services_);
-    }
-    /**
-     * Names this literal `displayName`, which becomes the word it reads by on
-     * every surface: its `metadata.label` and its `metadata.language.form`. The
-     * tile id is unchanged.
-     */
-    setDisplayName(displayName) {
-      this.displayName = displayName;
-      this.metadata = namedLiteralMetadata(this.metadata, displayName);
-    }
-    // -- JSON serialization ----------------------------------------------------
-    toJson() {
-      const typeDef = this.services_.runtime.types.get(this.valueType);
-      if (!typeDef) {
-        throw new error_1.Error(`BrainTileLiteralDef.toJson: unknown value type ${this.valueType}`);
-      }
-      const json = {
-        version: kVersion,
-        kind: "literal",
-        tileId: this.tileId,
-        valueType: this.valueType,
-        value: literalValueToJson(typeDef, this.value),
-        valueLabel: this.valueLabel,
-        displayFormat: this.displayFormat
-      };
-      if (this.displayName !== void 0)
-        json.displayName = this.displayName;
-      if (this.uniqueId !== void 0)
-        json.uniqueId = this.uniqueId;
-      return json;
-    }
-    static fromJson(json, catalog2, services2) {
-      if (json.version !== kVersion) {
-        throw new error_1.Error(`BrainTileLiteralDef.fromJson: unsupported version ${json.version}`);
-      }
-      if (catalog2.has(json.tileId))
-        return catalog2.get(json.tileId);
-      const typeDef = services2.runtime.types.get(json.valueType);
-      if (!typeDef) {
-        throw new error_1.Error(`BrainTileLiteralDef.fromJson: unknown value type ${json.valueType}`);
-      }
-      const value2 = literalValueFromJson(typeDef, json.value);
-      const tileDef = new BrainTileLiteralDef(json.valueType, value2, {
-        valueLabel: json.valueLabel,
-        displayFormat: json.displayFormat,
-        displayName: json.displayName,
-        uniqueId: json.uniqueId
-      }, services2);
-      catalog2.registerTileDef(tileDef);
-      return tileDef;
-    }
-  }
-  literals.BrainTileLiteralDef = BrainTileLiteralDef;
-  function literalValueToJson(typeDef, value2) {
-    switch (typeDef.coreType) {
-      case runtime_1.NativeType.Void:
-      case runtime_1.NativeType.Nil:
-        return void 0;
-      case runtime_1.NativeType.Boolean:
-      case runtime_1.NativeType.Number:
-      case runtime_1.NativeType.String:
-      case runtime_1.NativeType.Enum:
-        return value2;
-      case runtime_1.NativeType.Struct:
-      case runtime_1.NativeType.Buffer:
-        return (0, runtime_1.brainValueToJson)(value2);
-      default:
-        throw new error_1.Error(`literalValueToJson: unsupported coreType ${typeDef.coreType} (typeId: ${typeDef.typeId})`);
-    }
-  }
-  function literalValueFromJson(typeDef, json) {
-    switch (typeDef.coreType) {
-      case runtime_1.NativeType.Void:
-      case runtime_1.NativeType.Nil:
-        return void 0;
-      case runtime_1.NativeType.Boolean:
-      case runtime_1.NativeType.Number:
-      case runtime_1.NativeType.String:
-      case runtime_1.NativeType.Enum:
-        return json;
-      case runtime_1.NativeType.Struct:
-      case runtime_1.NativeType.Buffer:
-        return (0, runtime_1.brainValueFromJson)(json);
-      default:
-        throw new error_1.Error(`literalValueFromJson: unsupported coreType ${typeDef.coreType} (typeId: ${typeDef.typeId})`);
-    }
-  }
-  function registerLiteralFactoryTileDef(factoryId, producedDataType, opts = {}, services2) {
-    const tileDef = new factories_1.BrainTileFactoryDef((0, interfaces_1.mkLiteralFactoryTileId)(factoryId), factoryId, (factoryTileDef, opts2) => manufactureLiteralTileDef(factoryTileDef, opts2, services2), producedDataType, opts);
-    services2.edit.tiles.registerTileDef(tileDef);
-  }
-  function manufactureLiteralTileDef(factoryTileDef, opts, services2) {
-    const varValue = opts.value;
-    if (varValue === void 0) {
-      throw new error_1.Error("Literal factory tile definition requires a 'value' option");
-    }
-    const varType = factoryTileDef.producedDataType || runtime_1.CoreTypeIds.Void;
-    const displayFormat2 = opts.displayFormat;
-    const displayName = opts.displayName;
-    const tileDef = new BrainTileLiteralDef(varType, varValue, { displayFormat: displayFormat2, displayName }, services2);
-    return tileDef;
-  }
-  function registerCoreLiteralFactoryTileDefs(services2) {
-    const tiles2 = services2.edit.tiles;
-    registerLiteralFactoryTileDef(interfaces_1.CoreLiteralFactoryId.Number, runtime_1.CoreTypeIds.Number, { metadata: { label: "create a number tile" } }, services2);
-    registerLiteralFactoryTileDef(interfaces_1.CoreLiteralFactoryId.String, runtime_1.CoreTypeIds.String, { metadata: { label: "create a text tile" } }, services2);
-    const trueTileDef = new BrainTileLiteralDef(runtime_1.CoreTypeIds.Boolean, true, { persist: false }, services2);
-    const falseTileDef = new BrainTileLiteralDef(runtime_1.CoreTypeIds.Boolean, false, { persist: false }, services2);
-    const nilTileDef = new BrainTileLiteralDef(runtime_1.CoreTypeIds.Nil, void 0, { persist: false }, services2);
-    tiles2.registerTileDef(trueTileDef);
-    tiles2.registerTileDef(falseTileDef);
-    tiles2.registerTileDef(nilTileDef);
-  }
-  return literals;
-}
-var missing = {};
-var hasRequiredMissing;
-function requireMissing() {
-  if (hasRequiredMissing) return missing;
-  hasRequiredMissing = 1;
-  Object.defineProperty(missing, "__esModule", { value: true });
-  missing.BrainTileMissingDef = void 0;
-  const error_1 = /* @__PURE__ */ requireError();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  const kVersion = 1;
-  class BrainTileMissingDef extends tiledef_1.BrainTileDefBase {
-    constructor(tileId, originalKind, label) {
-      super(tileId, {
-        placement: interfaces_1.TilePlacement.EitherSide,
-        persist: true,
-        metadata: { label: `? ${label}` }
-      });
-      __publicField(this, "kind", "missing");
-      __publicField(this, "originalKind");
-      __publicField(this, "label");
-      this.originalKind = originalKind;
-      this.label = label;
-    }
-    // -- JSON serialization ----------------------------------------------------
-    toJson() {
-      return {
-        version: kVersion,
-        kind: "missing",
-        tileId: this.tileId,
-        originalKind: this.originalKind,
-        label: this.label
-      };
-    }
-    static fromJson(json, catalog2) {
-      if (json.version !== kVersion) {
-        throw new error_1.Error(`BrainTileMissingDef.fromJson: unsupported version ${json.version}`);
-      }
-      if (catalog2.has(json.tileId))
-        return catalog2.get(json.tileId);
-      return new BrainTileMissingDef(json.tileId, json.originalKind, json.label);
-    }
-  }
-  missing.BrainTileMissingDef = BrainTileMissingDef;
-  return missing;
-}
-var pagetiles = {};
-var hasRequiredPagetiles;
-function requirePagetiles() {
-  if (hasRequiredPagetiles) return pagetiles;
-  hasRequiredPagetiles = 1;
-  Object.defineProperty(pagetiles, "__esModule", { value: true });
-  pagetiles.BrainTilePageDef = void 0;
-  const error_1 = /* @__PURE__ */ requireError();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  const kVersion = 2;
-  class BrainTilePageDef extends tiledef_1.BrainTileDefBase {
-    constructor(pageId, pageName) {
-      super((0, interfaces_1.mkPageTileId)(pageId), {
-        placement: interfaces_1.TilePlacement.EitherSide,
-        persist: true,
-        metadata: { label: pageName || pageId }
-      });
-      __publicField(this, "kind", "page");
-      __publicField(this, "pageId");
-      /**
-       * The output type of this tile when used in expressions.
-       * Page tiles produce a String value (the pageId) at runtime.
-       */
-      __publicField(this, "valueType", runtime_1.CoreTypeIds.String);
-      /**
-       * The runtime value of this tile: the stable pageId string.
-       * This property parallels BrainTileLiteralDef.value so the compiler's
-       * visitLiteral can process page tiles without modification.
-       */
-      __publicField(this, "value");
-      this.pageId = pageId;
-      this.value = pageId;
-    }
-    // -- JSON serialization ----------------------------------------------------
-    toJson() {
-      var _a;
-      return {
-        version: kVersion,
-        kind: "page",
-        tileId: this.tileId,
-        pageId: this.pageId,
-        label: (_a = this.metadata) == null ? void 0 : _a.label
-      };
-    }
-    static fromJson(json, catalog2) {
-      if (json.version < 1 || json.version > kVersion) {
-        throw new error_1.Error(`BrainTilePageDef.fromJson: unsupported version ${json.version}`);
-      }
-      if (catalog2.has(json.tileId))
-        return catalog2.get(json.tileId);
-      const tileDef = new BrainTilePageDef(json.pageId, json.label);
-      catalog2.registerTileDef(tileDef);
-      return tileDef;
-    }
-  }
-  pagetiles.BrainTilePageDef = BrainTilePageDef;
-  return pagetiles;
-}
-var variables = {};
-var documentId = {};
-var hasRequiredDocumentId;
-function requireDocumentId() {
-  if (hasRequiredDocumentId) return documentId;
-  hasRequiredDocumentId = 1;
-  Object.defineProperty(documentId, "__esModule", { value: true });
-  documentId.mintDocumentId = mintDocumentId;
-  const string_1 = /* @__PURE__ */ requireString();
-  const kDocumentIdLength = 16;
-  function mintDocumentId(rng2) {
-    return string_1.StringUtils.mkid(kDocumentIdLength, () => rng2.next());
-  }
-  return documentId;
-}
-var hasRequiredVariables;
-function requireVariables() {
-  if (hasRequiredVariables) return variables;
-  hasRequiredVariables = 1;
-  Object.defineProperty(variables, "__esModule", { value: true });
-  variables.BrainTileVariableDef = void 0;
-  variables.createVariableFactoryTileDef = createVariableFactoryTileDef;
-  variables.registerVariableFactoryTileDef = registerVariableFactoryTileDef;
-  variables.registerCoreVariableFactoryTileDefs = registerCoreVariableFactoryTileDefs;
-  const error_1 = /* @__PURE__ */ requireError();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const document_id_1 = /* @__PURE__ */ requireDocumentId();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  const factories_1 = /* @__PURE__ */ requireFactories();
-  const kVersion = 1;
-  class BrainTileVariableDef extends tiledef_1.BrainTileDefBase {
-    constructor(tileId, varName, varType, uniqueId, opts = {}) {
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.EitherSide;
-      if (opts.persist === void 0)
-        opts.persist = true;
-      super(tileId, opts);
-      __publicField(this, "kind", "variable");
-      __publicField(this, "varName");
-      __publicField(this, "varType");
-      __publicField(this, "uniqueId");
-      this.varName = varName;
-      this.varType = varType;
-      this.uniqueId = uniqueId;
-    }
-    // -- JSON serialization ----------------------------------------------------
-    toJson() {
-      return {
-        version: kVersion,
-        kind: "variable",
-        tileId: this.tileId,
-        varName: this.varName,
-        varType: this.varType,
-        uniqueId: this.uniqueId
-      };
-    }
-    static fromJson(json, catalog2, _services) {
-      if (json.version !== kVersion) {
-        throw new error_1.Error(`BrainTileVariableDef.fromJson: unsupported version ${json.version}`);
-      }
-      if (catalog2.has(json.tileId))
-        return catalog2.get(json.tileId);
-      const tileDef = new BrainTileVariableDef(json.tileId, json.varName, json.varType, json.uniqueId, {});
-      catalog2.registerTileDef(tileDef);
-      return tileDef;
-    }
-  }
-  variables.BrainTileVariableDef = BrainTileVariableDef;
-  function createVariableFactoryTileDef(factoryId, producedDataType, opts = {}, services2) {
-    return new factories_1.BrainTileFactoryDef((0, interfaces_1.mkVariableFactoryTileId)(factoryId), factoryId, (factoryTileDef, manufactureOpts) => manufactureVarTileDef(factoryTileDef, manufactureOpts, services2), producedDataType, opts);
-  }
-  function registerVariableFactoryTileDef(factoryId, producedDataType, opts = {}, services2) {
-    services2.edit.tiles.registerTileDef(createVariableFactoryTileDef(factoryId, producedDataType, opts, services2));
-  }
-  function manufactureVarTileDef(factoryTileDef, opts, services2) {
-    const uniqueId = (0, document_id_1.mintDocumentId)(services2.app.rng);
-    const varName = opts.name ? opts.name : uniqueId;
-    const varType = factoryTileDef.producedDataType || runtime_1.CoreTypeIds.Unknown;
-    const tileDef = new BrainTileVariableDef((0, interfaces_1.mkVariableTileId)(uniqueId), varName, varType, uniqueId);
-    return tileDef;
-  }
-  function registerCoreVariableFactoryTileDefs(services2) {
-    registerVariableFactoryTileDef(interfaces_1.CoreVariableFactoryId.Boolean, runtime_1.CoreTypeIds.Boolean, { metadata: { label: runtime_1.CoreTypeNames.Boolean } }, services2);
-    registerVariableFactoryTileDef(interfaces_1.CoreVariableFactoryId.Number, runtime_1.CoreTypeIds.Number, { metadata: { label: runtime_1.CoreTypeNames.Number } }, services2);
-    registerVariableFactoryTileDef(interfaces_1.CoreVariableFactoryId.String, runtime_1.CoreTypeIds.String, { metadata: { label: runtime_1.CoreTypeNames.String } }, services2);
-  }
-  return variables;
-}
-var hasRequiredCatalog;
-function requireCatalog() {
-  if (hasRequiredCatalog) return catalog;
-  hasRequiredCatalog = 1;
-  Object.defineProperty(catalog, "__esModule", { value: true });
-  catalog.TileCatalog = void 0;
-  catalog.getCatalogFallbackLabel = getCatalogFallbackLabel;
-  const dict_1 = /* @__PURE__ */ requireDict();
-  const error_1 = /* @__PURE__ */ requireError();
-  const list_1 = /* @__PURE__ */ requireList();
-  const literals_1 = /* @__PURE__ */ requireLiterals();
-  const missing_1 = /* @__PURE__ */ requireMissing();
-  const pagetiles_1 = /* @__PURE__ */ requirePagetiles();
-  const variables_1 = /* @__PURE__ */ requireVariables();
-  function getCatalogFallbackLabel(tileDef) {
-    return tileDef.tileId.split(".").pop() || tileDef.tileId;
-  }
-  class TileCatalog {
-    constructor() {
-      __publicField(this, "tiles", new dict_1.Dict());
-    }
-    has(tileId) {
-      return this.tiles.has(tileId);
-    }
-    add(tile) {
-      if (!this.tiles.has(tile.tileId)) {
-        this.tiles.set(tile.tileId, tile);
-      }
-    }
-    get(tileId) {
-      return this.tiles.get(tileId);
-    }
-    delete(tileId) {
-      return this.tiles.delete(tileId);
-    }
-    clear() {
-      this.tiles.clear();
-    }
-    getAll() {
-      return this.tiles.values();
-    }
-    find(predicate) {
-      const tileList = this.tiles.values();
-      for (let i = 0; i < tileList.size(); i++) {
-        const tile = tileList.get(i);
-        if (predicate(tile)) {
-          return tile;
-        }
-      }
-      return void 0;
-    }
-    // -- JSON serialization ----------------------------------------------------
-    toJson() {
-      const result = new list_1.List();
-      const tileList = this.tiles.values().filter((tile) => !!tile.persist);
-      for (let i = 0; i < tileList.size(); i++) {
-        const tile = tileList.get(i);
-        switch (tile.kind) {
-          case "literal":
-            result.push(tile.toJson());
-            break;
-          case "variable":
-            result.push(tile.toJson());
-            break;
-          case "page":
-            result.push(tile.toJson());
-            break;
-          case "missing":
-            result.push(tile.toJson());
-            break;
-          default:
-            throw new error_1.Error(`TileCatalog.toJson: unsupported persistent tile kind '${tile.kind}'`);
-        }
-      }
-      return result;
-    }
-    deserializeJson(json, services2) {
-      for (let i = 0; i < json.size(); i++) {
-        const entry = json.get(i);
-        switch (entry.kind) {
-          case "literal":
-            literals_1.BrainTileLiteralDef.fromJson(entry, this, services2);
-            break;
-          case "variable":
-            variables_1.BrainTileVariableDef.fromJson(entry, this, services2);
-            break;
-          case "page":
-            pagetiles_1.BrainTilePageDef.fromJson(entry, this);
-            break;
-          case "missing":
-            missing_1.BrainTileMissingDef.fromJson(entry, this);
-            break;
-          default:
-            throw new error_1.Error(`TileCatalog.deserializeJson: unsupported tile kind '${entry.kind}'`);
-        }
-      }
-    }
-    registerTileDef(tile) {
-      this.add(tile);
-    }
-  }
-  catalog.TileCatalog = TileCatalog;
-  return catalog;
-}
-var displayFormat = {};
-var hasRequiredDisplayFormat;
-function requireDisplayFormat() {
-  if (hasRequiredDisplayFormat) return displayFormat;
-  hasRequiredDisplayFormat = 1;
-  Object.defineProperty(displayFormat, "__esModule", { value: true });
-  displayFormat.applyDisplayFormat = applyDisplayFormat;
-  const math_1 = /* @__PURE__ */ requireMath();
-  const string_1 = /* @__PURE__ */ requireString();
-  const types_1 = /* @__PURE__ */ requireTypes$1();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const DOT_CHAR_CODE = 46;
-  function findDot(str) {
-    const len = string_1.StringUtils.length(str);
-    for (let i = 0; i < len; i++) {
-      if (string_1.StringUtils.charCodeAt(str, i) === DOT_CHAR_CODE)
-        return i;
-    }
-    return -1;
-  }
-  function applyDisplayFormat(value2, format) {
-    if (!format || format === interfaces_1.LiteralDisplayFormats.Default) {
-      return string_1.StringUtils.toString(value2);
-    }
-    const parsed = (0, interfaces_1.parseDisplayFormat)(format);
-    if (parsed.kind === "percent") {
-      const pctValue = value2 * 100;
-      if (types_1.TypeUtils.isNumber(parsed.decimals)) {
-        return `${toFixed(pctValue, parsed.decimals)}%`;
-      }
-      return `${string_1.StringUtils.toString(pctValue)}%`;
-    }
-    if (parsed.kind === "fixed") {
-      const decimals = types_1.TypeUtils.isNumber(parsed.decimals) ? parsed.decimals : 0;
-      return toFixed(value2, decimals);
-    }
-    if (parsed.kind === "thousands") {
-      return addThousandsSeparator(value2);
-    }
-    if (parsed.kind === "time_seconds") {
-      if (types_1.TypeUtils.isNumber(parsed.decimals)) {
-        return `${toFixed(value2, parsed.decimals)}s`;
-      }
-      const rounded = math_1.MathOps.round(value2 * 100) / 100;
-      return `${string_1.StringUtils.toString(rounded)}s`;
-    }
-    if (parsed.kind === "time_ms") {
-      if (types_1.TypeUtils.isNumber(parsed.decimals)) {
-        return `${toFixed(value2 * 1e3, parsed.decimals)}ms`;
-      }
-      return `${string_1.StringUtils.toString(math_1.MathOps.round(value2 * 1e3))}ms`;
-    }
-    return string_1.StringUtils.toString(value2);
-  }
-  function toFixed(value2, decimals) {
-    if (decimals < 0)
-      decimals = 0;
-    if (decimals > 20)
-      decimals = 20;
-    const factor = 10 ** decimals;
-    const rounded = math_1.MathOps.round(value2 * factor) / factor;
-    const str = string_1.StringUtils.toString(rounded);
-    const strLen = string_1.StringUtils.length(str);
-    if (decimals === 0) {
-      const dotIdx2 = findDot(str);
-      if (dotIdx2 >= 0)
-        return string_1.StringUtils.substring(str, 0, dotIdx2);
-      return str;
-    }
-    const dotIdx = findDot(str);
-    if (dotIdx < 0) {
-      return `${str}.${string_1.StringUtils.rep("0", decimals)}`;
-    }
-    const existingDecimals = strLen - dotIdx - 1;
-    if (existingDecimals >= decimals) {
-      return string_1.StringUtils.substring(str, 0, dotIdx + 1 + decimals);
-    }
-    return str + string_1.StringUtils.rep("0", decimals - existingDecimals);
-  }
-  function addThousandsSeparator(value2) {
-    const str = string_1.StringUtils.toString(value2);
-    const dotIdx = findDot(str);
-    const intPart = dotIdx >= 0 ? string_1.StringUtils.substring(str, 0, dotIdx) : str;
-    const decPart = dotIdx >= 0 ? string_1.StringUtils.substring(str, dotIdx) : "";
-    const isNegative = string_1.StringUtils.startsWith(intPart, "-");
-    const digits = isNegative ? string_1.StringUtils.substring(intPart, 1) : intPart;
-    const digitsLen = string_1.StringUtils.length(digits);
-    if (digitsLen <= 3) {
-      return str;
-    }
-    let result = "";
-    let count = 0;
-    for (let i = digitsLen - 1; i >= 0; i--) {
-      if (count > 0 && count % 3 === 0) {
-        result = `,${result}`;
-      }
-      result = string_1.StringUtils.substring(digits, i, i + 1) + result;
-      count++;
-    }
-    return (isNegative ? "-" : "") + result + decPart;
-  }
-  return displayFormat;
-}
-var hasRequiredSentenceProjection;
-function requireSentenceProjection() {
-  if (hasRequiredSentenceProjection) return sentenceProjection;
-  hasRequiredSentenceProjection = 1;
-  Object.defineProperty(sentenceProjection, "__esModule", { value: true });
-  sentenceProjection.flattenRuleTiles = flattenRuleTiles;
-  sentenceProjection.segmentDisplayText = segmentDisplayText;
-  sentenceProjection.sentenceText = sentenceText;
-  sentenceProjection.paragraphText = paragraphText;
-  sentenceProjection.tileSentenceWord = tileSentenceWord;
-  sentenceProjection.triggerModeWord = triggerModeWord;
-  sentenceProjection.projectRuleSentence = projectRuleSentence;
-  sentenceProjection.projectPageParagraph = projectPageParagraph;
-  const catalog_1 = /* @__PURE__ */ requireCatalog$1();
-  const list_1 = /* @__PURE__ */ requireList();
-  const math_1 = /* @__PURE__ */ requireMath();
-  const string_1 = /* @__PURE__ */ requireString();
-  const types_1 = /* @__PURE__ */ requireTypes$1();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const catalog_2 = /* @__PURE__ */ requireCatalog();
-  const display_format_1 = /* @__PURE__ */ requireDisplayFormat();
-  function flattenRuleTiles(rule2) {
-    const refs = new list_1.List();
-    const whenTiles = rule2.when().tiles();
-    for (let i = 0; i < whenTiles.size(); i++) {
-      refs.push({ side: interfaces_1.RuleSide.When, tileIndex: i, tileDef: whenTiles.get(i) });
-    }
-    const doTiles = rule2.do().tiles();
-    for (let i = 0; i < doTiles.size(); i++) {
-      refs.push({ side: interfaces_1.RuleSide.Do, tileIndex: i, tileDef: doTiles.get(i) });
-    }
-    return refs.asReadonly();
-  }
-  function segmentDisplayText(segment, localizer2) {
-    if (segment.kind === "word" && segment.sentenceInitial === true) {
-      return localizer2.sentenceCase(segment.text);
-    }
-    return segment.text;
-  }
-  function sentenceText(segments, localizer2) {
-    let text = "";
-    for (let i = 0; i < segments.size(); i++) {
-      text += segmentDisplayText(segments.get(i), localizer2);
-    }
-    return text;
-  }
-  function paragraphText(entries, localizer2) {
-    let text = "";
-    for (let i = 0; i < entries.size(); i++) {
-      const entry = entries.get(i);
-      text += entry.kind === "rule" ? sentenceText(entry.segments, localizer2) : entry.text;
-    }
-    return text;
-  }
-  const kWhenContext = "sentence-when";
-  const kBareContext = "sentence-bare";
-  const kGlueContext = "sentence-glue";
-  const kValueContext = "sentence-value";
-  const kConnectiveContext = "sentence-connective";
-  const kVerbTemplate = "When I {form} {object}";
-  const kStateTemplate = "When I am {form} {object}";
-  const kEventTemplate = "When {form} {object}";
-  const kSubjectlessTemplate = "When {condition}";
-  const kNegatedVerbTemplate = "When I do {negation} {form} {object}";
-  const kNegatedStateTemplate = "When I am {negation} {form} {object}";
-  const kNegatedEventTemplate = "When {negation} {form} {object}";
-  const kAlwaysWord = "Always";
-  const kOtherwiseWord = "Otherwise";
-  const kThenWord = "Then";
-  const kOtherwiseConditionTemplate = "Otherwise, when {condition}";
-  const kThenConditionTemplate = "Then, when {condition}";
-  const kBareDefaultTemplate = "{frame, select, verb {anything} other {}}";
-  const kTextValueTemplate = '"{value}"';
-  const kWordGlueTemplate = "{a} {b}";
-  const kClauseTemplate = "{trigger}, {action}";
-  const kTerminalTemplate = "{sentence}.";
-  const kIncompleteTerminalTemplate = "{sentence},";
-  const kChildConditionTemplate = "{parent}, and if {condition}";
-  const kChildConsequenceTemplate = "{parent}, and {consequence}";
-  const kIncompleteConditionTemplate = "{parent}, when {condition}";
-  const kIncompleteConsequenceTemplate = "{parent}, {consequence}";
-  const kChildOtherwiseConditionTemplate = "{parent}, otherwise when {condition}";
-  const kChildOtherwiseConsequenceTemplate = "{parent}, otherwise {consequence}";
-  const kChildThenConditionTemplate = "{parent}, then when {condition}";
-  const kChildThenConsequenceTemplate = "{parent}, then {consequence}";
-  const kChildClauseTemplate = "{condition}, {action}";
-  const kSentenceGlueTemplate = "{sentence} {rest}";
-  const kChildVerbTemplate = "I {form} {object}";
-  const kChildStateTemplate = "I am {form} {object}";
-  const kChildEventTemplate = "{form} {object}";
-  const kChildSubjectlessTemplate = "{condition}";
-  const kChildNegatedVerbTemplate = "I do {negation} {form} {object}";
-  const kChildNegatedStateTemplate = "I am {negation} {form} {object}";
-  const kChildNegatedEventTemplate = "{negation} {form} {object}";
-  const kSlotOpen = string_1.StringUtils.fromCharCode(2);
-  const kSlotClose = string_1.StringUtils.fromCharCode(3);
-  function glueSegment(text) {
-    return { kind: "glue", text };
-  }
-  function wordSegment(text, sourceTileIndex) {
-    return { kind: "word", text, sourceTileIndex };
-  }
-  function slot(name, phrase) {
-    return { name, phrase };
-  }
-  function markSentenceInitial(segments) {
-    if (segments.isEmpty()) {
-      return segments;
-    }
-    const first = segments.get(0);
-    if (first.kind !== "word") {
-      return segments;
-    }
-    segments.set(0, {
-      kind: "word",
-      text: first.text,
-      sourceTileIndex: first.sourceTileIndex,
-      sentenceInitial: true
-    });
-    return segments;
-  }
-  function isWhitespace(ch) {
-    return ch === " " || ch === "	" || ch === "\n" || ch === "\r";
-  }
-  function collapseSpaces(text) {
-    let out = "";
-    let pendingSpace = false;
-    const length = string_1.StringUtils.length(text);
-    for (let i = 0; i < length; i++) {
-      const ch = string_1.StringUtils.charAt(text, i);
-      if (isWhitespace(ch)) {
-        pendingSpace = true;
-        continue;
-      }
-      if (pendingSpace) {
-        out += " ";
-        pendingSpace = false;
-      }
-      out += ch;
-    }
-    return pendingSpace ? `${out} ` : out;
-  }
-  function trimStart(text) {
-    let start = 0;
-    const length = string_1.StringUtils.length(text);
-    while (start < length && isWhitespace(string_1.StringUtils.charAt(text, start))) {
-      start += 1;
-    }
-    return string_1.StringUtils.substring(text, start);
-  }
-  function trimEnd(text) {
-    let stop = string_1.StringUtils.length(text);
-    while (stop > 0 && isWhitespace(string_1.StringUtils.charAt(text, stop - 1))) {
-      stop -= 1;
-    }
-    return string_1.StringUtils.substring(text, 0, stop);
-  }
-  function normalizeSegments(segments) {
-    const merged = new list_1.List();
-    for (let i = 0; i < segments.size(); i++) {
-      const segment = segments.get(i);
-      if (segment.text === "") {
-        continue;
-      }
-      const last = merged.size() > 0 ? merged.get(merged.size() - 1) : void 0;
-      if (segment.kind === "glue" && last !== void 0 && last.kind === "glue") {
-        merged.set(merged.size() - 1, glueSegment(last.text + segment.text));
-        continue;
-      }
-      merged.push(segment);
-    }
-    const out = new list_1.List();
-    const count = merged.size();
-    for (let i = 0; i < count; i++) {
-      const segment = merged.get(i);
-      if (segment.kind !== "glue") {
-        out.push(segment);
-        continue;
-      }
-      let text = collapseSpaces(segment.text);
-      if (i === 0) {
-        text = trimStart(text);
-      }
-      if (i === count - 1) {
-        text = trimEnd(text);
-      }
-      if (text !== "") {
-        out.push(glueSegment(text));
-      }
-    }
-    return out;
-  }
-  function walkSlotMarkers(rendered, slotCount, onText, onSlot) {
-    const length = string_1.StringUtils.length(rendered);
-    let text = "";
-    let i = 0;
-    while (i < length) {
-      const ch = string_1.StringUtils.charAt(rendered, i);
-      const close = ch === kSlotOpen ? string_1.StringUtils.indexOf(rendered, kSlotClose, i + 1) : -1;
-      const ordinal = close < 0 ? -1 : math_1.MathOps.parseFloat(string_1.StringUtils.substring(rendered, i + 1, close));
-      if (close < 0 || math_1.MathOps.isNaN(ordinal) || ordinal < 0 || ordinal >= slotCount) {
-        text += ch;
-        i += 1;
-        continue;
-      }
-      if (text !== "") {
-        onText(text);
-        text = "";
-      }
-      onSlot(ordinal);
-      i = close + 1;
-    }
-    if (text !== "") {
-      onText(text);
-    }
-  }
-  function spliceSlots(rendered, slots) {
-    const out = new list_1.List();
-    walkSlotMarkers(rendered, slots.size(), (text) => {
-      out.push(glueSegment(text));
-    }, (ordinal) => {
-      const phrase = slots.get(ordinal).phrase;
-      for (let j = 0; j < phrase.size(); j++) {
-        out.push(phrase.get(j));
-      }
-    });
-    return out;
-  }
-  function renderPhrase(localizer2, source, context2, slots) {
-    const params = {};
-    for (let i = 0; i < slots.size(); i++) {
-      params[slots.get(i).name] = `${kSlotOpen}${i}${kSlotClose}`;
-    }
-    return normalizeSegments(spliceSlots(localizer2.tr(source, params, context2), slots));
-  }
-  function tileLanguage(tileDef) {
-    var _a;
-    return (_a = tileDef.metadata) == null ? void 0 : _a.language;
-  }
-  function tileFrame(tileDef) {
-    var _a;
-    return ((_a = tileLanguage(tileDef)) == null ? void 0 : _a.frame) ?? "verb";
-  }
-  function userContentWord(tileDef) {
-    var _a;
-    if (tileDef.kind === "literal") {
-      const literalDef = tileDef;
-      const format = literalDef.displayFormat;
-      if (format !== interfaces_1.LiteralDisplayFormats.Default && types_1.TypeUtils.isNumber(literalDef.value)) {
-        return (0, display_format_1.applyDisplayFormat)(literalDef.value, format);
-      }
-      return literalDef.valueLabel || string_1.StringUtils.toString(literalDef.value);
-    }
-    if (tileDef.kind === "variable") {
-      return tileDef.varName;
-    }
-    if (tileDef.kind === "page") {
-      return (_a = tileDef.metadata) == null ? void 0 : _a.label;
-    }
-    return void 0;
-  }
-  function vocabularyName(tileDef) {
-    if (tileDef.kind === "accessor") {
-      return tileDef.fieldName;
-    }
-    if (tileDef.kind === "output") {
-      return tileDef.outputName;
-    }
-    return (0, catalog_2.getCatalogFallbackLabel)(tileDef);
-  }
-  function tileSentenceWord(tileDef, localizer2) {
-    var _a, _b;
-    const form = (_a = tileLanguage(tileDef)) == null ? void 0 : _a.form;
-    if (form !== void 0 && form !== "") {
-      return localizer2.tr(form, void 0, catalog_1.kTileLabelContext);
-    }
-    const ownWord = userContentWord(tileDef);
-    if (ownWord !== void 0) {
-      return ownWord;
-    }
-    const label = (_b = tileDef.metadata) == null ? void 0 : _b.label;
-    if (label !== void 0 && label !== "") {
-      return localizer2.tr(label, void 0, catalog_1.kTileLabelContext);
-    }
-    return localizer2.tr(vocabularyName(tileDef), void 0, catalog_1.kTileLabelContext);
-  }
-  function declaresArgument(tileDef) {
-    return (0, interfaces_1.isActionTileDef)(tileDef) && tileDef.action.callDef.argSlots.size() > 0;
-  }
-  function bareWord(localizer2, tileDef) {
-    var _a;
-    const bare = (_a = tileLanguage(tileDef)) == null ? void 0 : _a.bare;
-    if (bare !== void 0 && bare !== "") {
-      return localizer2.tr(bare, void 0, catalog_1.kTileLabelContext);
-    }
-    if (!declaresArgument(tileDef)) {
-      return "";
-    }
-    return localizer2.tr(kBareDefaultTemplate, { frame: tileFrame(tileDef) }, kBareContext);
-  }
-  function isTextLiteral(tileDef) {
-    return tileDef.kind === "literal" && tileDef.valueType === runtime_1.CoreTypeIds.String;
-  }
-  function sentenceWordText(localizer2, tileDef) {
-    const word = tileSentenceWord(tileDef, localizer2);
-    if (!isTextLiteral(tileDef)) {
-      return word;
-    }
-    return localizer2.tr(kTextValueTemplate, { value: word }, kValueContext);
-  }
-  function wordPhrase(localizer2, tileDef, sourceTileIndex) {
-    const phrase = new list_1.List();
-    phrase.push(wordSegment(sentenceWordText(localizer2, tileDef), sourceTileIndex));
-    return phrase;
-  }
-  function barePhrase(localizer2, head, sourceTileIndex) {
-    const phrase = new list_1.List();
-    const bare = bareWord(localizer2, head);
-    if (bare !== "") {
-      phrase.push(wordSegment(bare, sourceTileIndex));
-    }
-    return phrase;
-  }
-  function joinWords(localizer2, tiles2, from, indexOffset) {
-    let phrase = wordPhrase(localizer2, tiles2.get(from), indexOffset + from);
-    for (let i = from + 1; i < tiles2.size(); i++) {
-      const slots = new list_1.List();
-      slots.push(slot("a", phrase));
-      slots.push(slot("b", wordPhrase(localizer2, tiles2.get(i), indexOffset + i)));
-      phrase = renderPhrase(localizer2, kWordGlueTemplate, kGlueContext, slots);
-    }
-    return phrase;
-  }
-  function frameTemplate(frame) {
-    if (frame === "state") {
-      return kStateTemplate;
-    }
-    if (frame === "event") {
-      return kEventTemplate;
-    }
-    return kVerbTemplate;
-  }
-  function negatedFrameTemplate(frame) {
-    if (frame === "state") {
-      return kNegatedStateTemplate;
-    }
-    if (frame === "event") {
-      return kNegatedEventTemplate;
-    }
-    return kNegatedVerbTemplate;
-  }
-  function isSubjectlessWhenSide(tiles2) {
-    const head = tiles2.get(0);
-    return head.kind !== "sensor" || (0, interfaces_1.isInlineTileDef)(head);
-  }
-  function startsOwnExpression(tileDef) {
-    return tileDef.kind === "operator" || tileDef.kind === "controlFlow";
-  }
-  function negatedSensor(tiles2) {
-    if (tiles2.size() < 2 || tiles2.get(0).tileId !== (0, interfaces_1.mkOperatorTileId)(runtime_1.CoreOpId.Not)) {
-      return void 0;
-    }
-    const operand = tiles2.get(1);
-    if (operand.kind !== "sensor") {
-      return void 0;
-    }
-    for (let i = 2; i < tiles2.size(); i++) {
-      if (startsOwnExpression(tiles2.get(i))) {
-        return void 0;
-      }
-    }
-    return operand;
-  }
-  function negatedFrameSlots(localizer2, tiles2, sensed) {
-    const slots = new list_1.List();
-    slots.push(slot("negation", wordPhrase(localizer2, tiles2.get(0), 0)));
-    slots.push(slot("form", wordPhrase(localizer2, sensed, 1)));
-    slots.push(slot("object", tiles2.size() > 2 ? joinWords(localizer2, tiles2, 2, 0) : barePhrase(localizer2, sensed, 1)));
-    return slots;
-  }
-  function projectWhenClause(localizer2, tiles2) {
-    const head = tiles2.get(0);
-    const slots = new list_1.List();
-    const sensed = negatedSensor(tiles2);
-    if (sensed !== void 0) {
-      return renderPhrase(localizer2, negatedFrameTemplate(tileFrame(sensed)), kWhenContext, negatedFrameSlots(localizer2, tiles2, sensed));
-    }
-    if (isSubjectlessWhenSide(tiles2)) {
-      slots.push(slot("condition", joinWords(localizer2, tiles2, 0, 0)));
-      return renderPhrase(localizer2, kSubjectlessTemplate, kWhenContext, slots);
-    }
-    slots.push(slot("form", wordPhrase(localizer2, head, 0)));
-    slots.push(slot("object", tiles2.size() > 1 ? joinWords(localizer2, tiles2, 1, 0) : barePhrase(localizer2, head, 0)));
-    return renderPhrase(localizer2, frameTemplate(tileFrame(head)), kWhenContext, slots);
-  }
-  function childFrameTemplate(frame) {
-    if (frame === "state") {
-      return kChildStateTemplate;
-    }
-    if (frame === "event") {
-      return kChildEventTemplate;
-    }
-    return kChildVerbTemplate;
-  }
-  function childNegatedFrameTemplate(frame) {
-    if (frame === "state") {
-      return kChildNegatedStateTemplate;
-    }
-    if (frame === "event") {
-      return kChildNegatedEventTemplate;
-    }
-    return kChildNegatedVerbTemplate;
-  }
-  function projectChildWhenClause(localizer2, tiles2) {
-    const head = tiles2.get(0);
-    const slots = new list_1.List();
-    const sensed = negatedSensor(tiles2);
-    if (sensed !== void 0) {
-      return renderPhrase(localizer2, childNegatedFrameTemplate(tileFrame(sensed)), kConnectiveContext, negatedFrameSlots(localizer2, tiles2, sensed));
-    }
-    if (isSubjectlessWhenSide(tiles2)) {
-      slots.push(slot("condition", joinWords(localizer2, tiles2, 0, 0)));
-      return renderPhrase(localizer2, kChildSubjectlessTemplate, kConnectiveContext, slots);
-    }
-    slots.push(slot("form", wordPhrase(localizer2, head, 0)));
-    slots.push(slot("object", tiles2.size() > 1 ? joinWords(localizer2, tiles2, 1, 0) : barePhrase(localizer2, head, 0)));
-    return renderPhrase(localizer2, childFrameTemplate(tileFrame(head)), kConnectiveContext, slots);
-  }
-  function triggerModeWord(trigger, localizer2) {
-    if (trigger === interfaces_1.RuleTriggerMode.Otherwise) {
-      return localizer2.tr(kOtherwiseWord, void 0, kWhenContext);
-    }
-    if (trigger === interfaces_1.RuleTriggerMode.Then) {
-      return localizer2.tr(kThenWord, void 0, kWhenContext);
-    }
-    return localizer2.tr(kAlwaysWord, void 0, kWhenContext);
-  }
-  function modeConditionTemplate(trigger) {
-    return trigger === interfaces_1.RuleTriggerMode.Otherwise ? kOtherwiseConditionTemplate : kThenConditionTemplate;
-  }
-  function isUnfinishedClause(rule2) {
-    return rule2.do().tiles().isEmpty();
-  }
-  function terminalTemplate(unfinished) {
-    return unfinished ? kIncompleteTerminalTemplate : kTerminalTemplate;
-  }
-  function projectRuleClause(localizer2, rule2) {
-    const whenTiles = rule2.when().tiles();
-    const doTiles = rule2.do().tiles();
-    const mode = rule2.trigger();
-    let trigger;
-    if (whenTiles.isEmpty()) {
-      trigger = new list_1.List();
-      trigger.push(glueSegment(triggerModeWord(mode, localizer2)));
-    } else if (mode === interfaces_1.RuleTriggerMode.When) {
-      trigger = projectWhenClause(localizer2, whenTiles);
-    } else {
-      const modeSlots = new list_1.List();
-      modeSlots.push(slot("condition", projectChildWhenClause(localizer2, whenTiles)));
-      trigger = renderPhrase(localizer2, modeConditionTemplate(mode), kWhenContext, modeSlots);
-    }
-    if (doTiles.isEmpty()) {
-      return trigger;
-    }
-    const clauseSlots = new list_1.List();
-    clauseSlots.push(slot("trigger", trigger));
-    clauseSlots.push(slot("action", joinWords(localizer2, doTiles, 0, whenTiles.size())));
-    return renderPhrase(localizer2, kClauseTemplate, kGlueContext, clauseSlots);
-  }
-  function projectRuleSentence(rule2, localizer2) {
-    if (rule2.when().tiles().isEmpty() && rule2.do().tiles().isEmpty()) {
-      return new list_1.List().asReadonly();
-    }
-    const terminalSlots = new list_1.List();
-    terminalSlots.push(slot("sentence", projectRuleClause(localizer2, rule2)));
-    const source = terminalTemplate(isUnfinishedClause(rule2));
-    return markSentenceInitial(renderPhrase(localizer2, source, kGlueContext, terminalSlots)).asReadonly();
-  }
-  function glueEntry(text) {
-    return { kind: "glue", text };
-  }
-  function ruleEntry(ruleId, segments) {
-    return { kind: "rule", ruleId, segments };
-  }
-  function paragraphSlot(name, entries) {
-    return { name, entries };
-  }
-  function markParagraphSentenceInitial(entries) {
-    if (entries.isEmpty()) {
-      return entries;
-    }
-    const first = entries.get(0);
-    if (first.kind !== "rule") {
-      return entries;
-    }
-    const marked = markSentenceInitial(list_1.List.from(first.segments.toArray()));
-    entries.set(0, ruleEntry(first.ruleId, marked.asReadonly()));
-    return entries;
-  }
-  function mergeGlueEntries(entries) {
-    const out = new list_1.List();
-    for (let i = 0; i < entries.size(); i++) {
-      const entry = entries.get(i);
-      if (entry.kind === "rule") {
-        out.push(entry);
-        continue;
-      }
-      const text = collapseSpaces(entry.text);
-      if (text === "") {
-        continue;
-      }
-      const last = out.size() > 0 ? out.get(out.size() - 1) : void 0;
-      if (last !== void 0 && last.kind === "glue") {
-        out.set(out.size() - 1, glueEntry(collapseSpaces(last.text + text)));
-        continue;
-      }
-      out.push(glueEntry(text));
-    }
-    return out;
-  }
-  function trimParagraphEdges(entries) {
-    const out = new list_1.List();
-    const count = entries.size();
-    for (let i = 0; i < count; i++) {
-      const entry = entries.get(i);
-      if (entry.kind === "rule") {
-        out.push(entry);
-        continue;
-      }
-      let text = entry.text;
-      if (i === 0) {
-        text = trimStart(text);
-      }
-      if (i === count - 1) {
-        text = trimEnd(text);
-      }
-      if (text !== "") {
-        out.push(glueEntry(text));
-      }
-    }
-    return out;
-  }
-  function composeEntries(localizer2, source, context2, slots) {
-    const params = {};
-    for (let i = 0; i < slots.size(); i++) {
-      params[slots.get(i).name] = `${kSlotOpen}${i}${kSlotClose}`;
-    }
-    const out = new list_1.List();
-    walkSlotMarkers(localizer2.tr(source, params, context2), slots.size(), (text) => {
-      out.push(glueEntry(text));
-    }, (ordinal) => {
-      const entries = slots.get(ordinal).entries;
-      for (let j = 0; j < entries.size(); j++) {
-        out.push(entries.get(j));
-      }
-    });
-    return mergeGlueEntries(out.asReadonly());
-  }
-  function projectChildClause(localizer2, rule2) {
-    const whenTiles = rule2.when().tiles();
-    const doTiles = rule2.do().tiles();
-    if (whenTiles.isEmpty()) {
-      return joinWords(localizer2, doTiles, 0, 0);
-    }
-    const condition = projectChildWhenClause(localizer2, whenTiles);
-    if (doTiles.isEmpty()) {
-      return condition;
-    }
-    const clauseSlots = new list_1.List();
-    clauseSlots.push(slot("condition", condition));
-    clauseSlots.push(slot("action", joinWords(localizer2, doTiles, 0, whenTiles.size())));
-    return renderPhrase(localizer2, kChildClauseTemplate, kConnectiveContext, clauseSlots);
-  }
-  function isTilelessRule(rule2) {
-    return rule2.when().tiles().isEmpty() && rule2.do().tiles().isEmpty();
-  }
-  function childConnectiveTemplate(trigger, unfinished, childHasCondition) {
-    if (trigger === interfaces_1.RuleTriggerMode.Otherwise) {
-      return childHasCondition ? kChildOtherwiseConditionTemplate : kChildOtherwiseConsequenceTemplate;
-    }
-    if (trigger === interfaces_1.RuleTriggerMode.Then) {
-      return childHasCondition ? kChildThenConditionTemplate : kChildThenConsequenceTemplate;
-    }
-    if (childHasCondition) {
-      return unfinished ? kIncompleteConditionTemplate : kChildConditionTemplate;
-    }
-    return unfinished ? kIncompleteConsequenceTemplate : kChildConsequenceTemplate;
-  }
-  function attachChildRules(localizer2, head, children) {
-    let out = head;
-    for (let i = 0; i < children.size(); i++) {
-      const child = children.get(i);
-      if (isTilelessRule(child)) {
-        out = attachChildRules(localizer2, out, child.children());
-        continue;
-      }
-      const childEntries = new list_1.List();
-      childEntries.push(ruleEntry(child.ruleId(), projectChildClause(localizer2, child).asReadonly()));
-      const childHasCondition = !child.when().tiles().isEmpty();
-      const slots = new list_1.List();
-      slots.push(paragraphSlot("parent", out.entries.asReadonly()));
-      slots.push(paragraphSlot(childHasCondition ? "condition" : "consequence", childEntries.asReadonly()));
-      const source = childConnectiveTemplate(child.trigger(), out.unfinished, childHasCondition);
-      const entries = composeEntries(localizer2, source, kConnectiveContext, slots.asReadonly());
-      out = attachChildRules(localizer2, { entries, unfinished: isUnfinishedClause(child) }, child.children());
-    }
-    return out;
-  }
-  function collectSentences(localizer2, rules, out) {
-    for (let i = 0; i < rules.size(); i++) {
-      const rule2 = rules.get(i);
-      if (isTilelessRule(rule2)) {
-        collectSentences(localizer2, rule2.children(), out);
-        continue;
-      }
-      const entries = new list_1.List();
-      entries.push(ruleEntry(rule2.ruleId(), projectRuleClause(localizer2, rule2).asReadonly()));
-      const built = attachChildRules(localizer2, { entries, unfinished: isUnfinishedClause(rule2) }, rule2.children());
-      const terminalSlots = new list_1.List();
-      terminalSlots.push(paragraphSlot("sentence", built.entries.asReadonly()));
-      out.push(markParagraphSentenceInitial(composeEntries(localizer2, terminalTemplate(built.unfinished), kGlueContext, terminalSlots.asReadonly())));
-    }
-  }
-  function projectPageParagraph(page2, localizer2) {
-    const sentences = new list_1.List();
-    collectSentences(localizer2, page2.children(), sentences);
-    if (sentences.isEmpty()) {
-      return new list_1.List().asReadonly();
-    }
-    let paragraph = sentences.get(0);
-    for (let i = 1; i < sentences.size(); i++) {
-      const slots = new list_1.List();
-      slots.push(paragraphSlot("sentence", paragraph.asReadonly()));
-      slots.push(paragraphSlot("rest", sentences.get(i).asReadonly()));
-      paragraph = composeEntries(localizer2, kSentenceGlueTemplate, kConnectiveContext, slots.asReadonly());
-    }
-    return trimParagraphEdges(paragraph.asReadonly()).asReadonly();
-  }
-  return sentenceProjection;
-}
-var diagnostics = {};
-var hasRequiredDiagnostics;
-function requireDiagnostics() {
-  if (hasRequiredDiagnostics) return diagnostics;
-  hasRequiredDiagnostics = 1;
-  Object.defineProperty(diagnostics, "__esModule", { value: true });
-  diagnostics.BrainBuildError = diagnostics.LinkDiagCode = diagnostics.CompilationDiagCode = diagnostics.TypeDiagCode = diagnostics.ParseDiagCode = void 0;
-  diagnostics.diagnosticSeverity = diagnosticSeverity;
-  diagnostics.isBrainBuildError = isBrainBuildError;
-  diagnostics.summarizeBrainBuildDiagnostics = summarizeBrainBuildDiagnostics;
-  const error_1 = /* @__PURE__ */ requireError();
-  var ParseDiagCode;
-  (function(ParseDiagCode2) {
-    ParseDiagCode2[ParseDiagCode2["UnexpectedTokenAfterExpression"] = 1e3] = "UnexpectedTokenAfterExpression";
-    ParseDiagCode2[ParseDiagCode2["ExpectedExpressionFoundEOF"] = 1001] = "ExpectedExpressionFoundEOF";
-    ParseDiagCode2[ParseDiagCode2["UnexpectedActionCallAfterExpression"] = 1002] = "UnexpectedActionCallAfterExpression";
-    ParseDiagCode2[ParseDiagCode2["UnexpectedExpressionAfterExpression"] = 1003] = "UnexpectedExpressionAfterExpression";
-    ParseDiagCode2[ParseDiagCode2["ExpectedSensorOrActuator"] = 1004] = "ExpectedSensorOrActuator";
-    ParseDiagCode2[ParseDiagCode2["ActionCallParseFailure"] = 1005] = "ActionCallParseFailure";
-    ParseDiagCode2[ParseDiagCode2["UnexpectedActionCallKind"] = 1006] = "UnexpectedActionCallKind";
-    ParseDiagCode2[ParseDiagCode2["ExpectedExpressionInSubExpr"] = 1007] = "ExpectedExpressionInSubExpr";
-    ParseDiagCode2[ParseDiagCode2["UnexpectedTokenKindInExpression"] = 1008] = "UnexpectedTokenKindInExpression";
-    ParseDiagCode2[ParseDiagCode2["UnexpectedOperatorInExpression"] = 1009] = "UnexpectedOperatorInExpression";
-    ParseDiagCode2[ParseDiagCode2["ExpectedClosingParen"] = 1010] = "ExpectedClosingParen";
-    ParseDiagCode2[ParseDiagCode2["UnexpectedControlFlowInExpression"] = 1011] = "UnexpectedControlFlowInExpression";
-    ParseDiagCode2[ParseDiagCode2["UnknownOperator"] = 1012] = "UnknownOperator";
-    ParseDiagCode2[ParseDiagCode2["InvalidAssignmentTarget"] = 1013] = "InvalidAssignmentTarget";
-    ParseDiagCode2[ParseDiagCode2["ReadOnlyFieldAssignment"] = 1014] = "ReadOnlyFieldAssignment";
-    ParseDiagCode2[ParseDiagCode2["ReadOnlyResultFieldAssignment"] = 1015] = "ReadOnlyResultFieldAssignment";
-    ParseDiagCode2[ParseDiagCode2["TilePlacementSideMismatch"] = 1016] = "TilePlacementSideMismatch";
-    ParseDiagCode2[ParseDiagCode2["OutputTileMissingProvider"] = 1017] = "OutputTileMissingProvider";
-    ParseDiagCode2[ParseDiagCode2["TileRequirementsNotProvided"] = 1018] = "TileRequirementsNotProvided";
-    ParseDiagCode2[ParseDiagCode2["TileWhenResultUnavailable"] = 1019] = "TileWhenResultUnavailable";
-    ParseDiagCode2[ParseDiagCode2["NoPrecedingSiblingRule"] = 1020] = "NoPrecedingSiblingRule";
-    ParseDiagCode2[ParseDiagCode2["OtherwiseTriggerNoPrecedingSiblingRule"] = 1021] = "OtherwiseTriggerNoPrecedingSiblingRule";
-    ParseDiagCode2[ParseDiagCode2["ThenTriggerNoPrecedingSiblingRule"] = 1022] = "ThenTriggerNoPrecedingSiblingRule";
-    ParseDiagCode2[ParseDiagCode2["Unused1023"] = 1023] = "Unused1023";
-  })(ParseDiagCode || (diagnostics.ParseDiagCode = ParseDiagCode = {}));
-  var TypeDiagCode;
-  (function(TypeDiagCode2) {
-    TypeDiagCode2[TypeDiagCode2["NoOverloadForBinaryOp"] = 2e3] = "NoOverloadForBinaryOp";
-    TypeDiagCode2[TypeDiagCode2["NoOverloadForUnaryOp"] = 2001] = "NoOverloadForUnaryOp";
-    TypeDiagCode2[TypeDiagCode2["DataTypeMismatch"] = 2002] = "DataTypeMismatch";
-    TypeDiagCode2[TypeDiagCode2["TileTypeMismatch"] = 2003] = "TileTypeMismatch";
-    TypeDiagCode2[TypeDiagCode2["TileNotFound"] = 2004] = "TileNotFound";
-    TypeDiagCode2[TypeDiagCode2["DataTypeConverted"] = 2005] = "DataTypeConverted";
-    TypeDiagCode2[TypeDiagCode2["AccessorBaseTypeMismatch"] = 2006] = "AccessorBaseTypeMismatch";
-  })(TypeDiagCode || (diagnostics.TypeDiagCode = TypeDiagCode = {}));
-  var CompilationDiagCode;
-  (function(CompilationDiagCode2) {
-    CompilationDiagCode2[CompilationDiagCode2["MissingTypeInfo"] = 3e3] = "MissingTypeInfo";
-    CompilationDiagCode2[CompilationDiagCode2["MissingOperatorOverload"] = 3001] = "MissingOperatorOverload";
-    CompilationDiagCode2[CompilationDiagCode2["UncompilableExpressionDropped"] = 3002] = "UncompilableExpressionDropped";
-    CompilationDiagCode2[CompilationDiagCode2["VariableTypeConflict"] = 3003] = "VariableTypeConflict";
-    CompilationDiagCode2[CompilationDiagCode2["StringTooLarge"] = 3004] = "StringTooLarge";
-  })(CompilationDiagCode || (diagnostics.CompilationDiagCode = CompilationDiagCode = {}));
-  var LinkDiagCode;
-  (function(LinkDiagCode2) {
-    LinkDiagCode2[LinkDiagCode2["MissingActionDescriptor"] = 4e3] = "MissingActionDescriptor";
-    LinkDiagCode2[LinkDiagCode2["MissingActionBinding"] = 4001] = "MissingActionBinding";
-    LinkDiagCode2[LinkDiagCode2["InvalidActionArtifact"] = 4002] = "InvalidActionArtifact";
-  })(LinkDiagCode || (diagnostics.LinkDiagCode = LinkDiagCode = {}));
-  function diagnosticSeverity(code) {
-    switch (code) {
-      case TypeDiagCode.DataTypeConverted:
-        return "info";
-      case ParseDiagCode.UnexpectedTokenAfterExpression:
-      case ParseDiagCode.ExpectedExpressionFoundEOF:
-      case ParseDiagCode.UnexpectedActionCallAfterExpression:
-      case ParseDiagCode.UnexpectedExpressionAfterExpression:
-      case ParseDiagCode.ExpectedSensorOrActuator:
-      case ParseDiagCode.ActionCallParseFailure:
-      case ParseDiagCode.UnexpectedActionCallKind:
-      case ParseDiagCode.ExpectedExpressionInSubExpr:
-      case ParseDiagCode.UnexpectedTokenKindInExpression:
-      case ParseDiagCode.UnexpectedOperatorInExpression:
-      case ParseDiagCode.ExpectedClosingParen:
-      case ParseDiagCode.UnexpectedControlFlowInExpression:
-      case ParseDiagCode.UnknownOperator:
-      case ParseDiagCode.InvalidAssignmentTarget:
-      case ParseDiagCode.ReadOnlyFieldAssignment:
-      case ParseDiagCode.ReadOnlyResultFieldAssignment:
-        return "warning";
-      case TypeDiagCode.NoOverloadForBinaryOp:
-      case TypeDiagCode.NoOverloadForUnaryOp:
-      case TypeDiagCode.DataTypeMismatch:
-      case TypeDiagCode.TileTypeMismatch:
-      case TypeDiagCode.TileNotFound:
-        return "warning";
-      case CompilationDiagCode.UncompilableExpressionDropped:
-      case CompilationDiagCode.VariableTypeConflict:
-        return "warning";
-      default:
-        return "error";
-    }
-  }
-  class BrainBuildError extends error_1.Error {
-    constructor(message, diagnostics2) {
-      super(message);
-      __publicField(this, "diagnostics");
-      this.diagnostics = diagnostics2;
-      this.name = "BrainBuildError";
-    }
-  }
-  diagnostics.BrainBuildError = BrainBuildError;
-  function isBrainBuildError(value2) {
-    return value2 instanceof BrainBuildError;
-  }
-  function summarizeBrainBuildDiagnostics(diagnostics2) {
-    let count = 0;
-    let firstMessage = "";
-    for (let i = 0; i < diagnostics2.size(); i++) {
-      const diag = diagnostics2.get(i);
-      if (diag.severity === "error") {
-        count++;
-        if (firstMessage === "") {
-          firstMessage = diag.message;
-        }
-      }
-    }
-    if (count === 0) {
-      return "Brain build failed.";
-    }
-    if (count === 1) {
-      return `Brain build failed: ${firstMessage}`;
-    }
-    return `Brain build failed (${count} errors): ${firstMessage}`;
-  }
-  return diagnostics;
-}
-var hasRequiredParser;
-function requireParser() {
-  if (hasRequiredParser) return parser;
-  hasRequiredParser = 1;
-  Object.defineProperty(parser, "__esModule", { value: true });
-  parser.isArithmeticOperator = isArithmeticOperator;
-  parser.parseBrainTiles = parseBrainTiles;
-  parser.beginsOperand = beginsOperand;
-  parser.validateTilePlacement = validateTilePlacement;
-  parser.validatePrecedingSiblingConsumers = validatePrecedingSiblingConsumers;
-  parser.validateTriggerMode = validateTriggerMode;
-  parser.collectProvidedOutputKeys = collectProvidedOutputKeys;
-  parser.validateOutputProviders = validateOutputProviders;
-  parser.whenResultConsumerEligible = whenResultConsumerEligible;
-  parser.validateWhenResultConsumers = validateWhenResultConsumers;
-  parser.collectProvidedCapabilities = collectProvidedCapabilities;
-  parser.validateCapabilityRequirements = validateCapabilityRequirements;
-  const dict_1 = /* @__PURE__ */ requireDict();
-  const error_1 = /* @__PURE__ */ requireError();
-  const list_1 = /* @__PURE__ */ requireList();
-  const string_1 = /* @__PURE__ */ requireString();
-  const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const sentence_projection_1 = /* @__PURE__ */ requireSentenceProjection();
-  const diagnostics_1 = /* @__PURE__ */ requireDiagnostics();
-  const lvalue_1 = /* @__PURE__ */ requireLvalue();
-  function markParenGroup(expr, state) {
-    if (expr.parenGroup === void 0)
-      expr.parenGroup = state;
-  }
-  function describeReadOnlyResultAssignment(target, localizer2) {
-    let cur = target.object;
-    while (cur.kind === "fieldAccess") {
-      if (cur.accessor.readOnly) {
-        const field = (0, sentence_projection_1.tileSentenceWord)(cur.accessor, localizer2);
-        return {
-          message: `Cannot assign to a field of read-only field "${field}"`,
-          params: { fieldName: cur.accessor.fieldName, fieldLabel: field }
-        };
-      }
-      cur = cur.object;
-    }
-    if (cur.kind === "sensor") {
-      const sensorLabel = (0, sentence_projection_1.tileSentenceWord)(cur.tileDef, localizer2);
-      return {
-        message: `Cannot assign to a field of "${sensorLabel}" because its result is read-only`,
-        params: { tileId: cur.tileDef.tileId, tileLabel: sensorLabel }
-      };
-    }
-    if (cur.kind === "output") {
-      const outputLabel = (0, sentence_projection_1.tileSentenceWord)(cur.tileDef, localizer2);
-      return {
-        message: `Cannot assign to a field of "${outputLabel}" because its value is read-only`,
-        params: { tileId: cur.tileDef.tileId, tileLabel: outputLabel }
-      };
-    }
-    if (cur.kind === "literal") {
-      const literalLabel = (0, sentence_projection_1.tileSentenceWord)(cur.tileDef, localizer2);
-      return {
-        message: `Cannot assign to a field of "${literalLabel}" because it is a fixed value`,
-        params: { tileId: cur.tileDef.tileId, tileLabel: literalLabel }
-      };
-    }
-    return { message: `Cannot assign to a field of a read-only value` };
-  }
-  function isArithmeticOperator(opId) {
-    return opId === runtime_1.CoreOpId.Add || opId === runtime_1.CoreOpId.Subtract || opId === runtime_1.CoreOpId.Multiply || opId === runtime_1.CoreOpId.Divide || opId === runtime_1.CoreOpId.Modulo;
-  }
-  class BrainParser {
-    constructor(src, localizer2, to = -1, from = 0, startNodeId = 0) {
-      __publicField(this, "src");
-      __publicField(this, "localizer");
-      __publicField(this, "i", 0);
-      __publicField(this, "diags", list_1.List.from([]));
-      __publicField(this, "nudHandlers");
-      __publicField(this, "to");
-      __publicField(this, "from");
-      __publicField(this, "nodeIdCounter", 0);
-      this.src = src;
-      this.localizer = localizer2;
-      this.nodeIdCounter = startNodeId;
-      if (to < 0) {
-        to = this.src.size();
-      }
-      this.to = to;
-      this.from = from;
-      if (this.from < 0 || this.to > this.src.size() || this.from > this.to) {
-        throw new error_1.Error(`BrainParser: invalid from/to range (${this.from}, ${this.to})`);
-      }
-      this.i = this.from;
-      this.nudHandlers = new dict_1.Dict([
-        ["literal", (tok, startPos, opts) => this.parseNudLiteral(tok, startPos, opts)],
-        ["variable", (tok, startPos, opts) => this.parseNudVariable(tok, startPos, opts)],
-        ["output", (tok, startPos, opts) => this.parseNudOutput(tok, startPos, opts)],
-        ["operator", (tok, startPos, opts) => this.parseNudOperator(tok, startPos, opts)],
-        ["controlFlow", (tok, startPos, opts) => this.parseNudControlFlow(tok, startPos, opts)],
-        ["sensor", (tok, startPos, opts) => this.parseNudSensor(tok, startPos, opts)],
-        ["page", (tok, startPos, opts) => this.parseNudLiteral(tok, startPos, opts)]
-      ]);
-    }
-    nextNodeId() {
-      return this.nodeIdCounter++;
-    }
-    /**
-     * Main entry point for parsing - consumes entire token stream.
-     * Returns both the parsed expressions and any diagnostics encountered.
-     */
-    parse() {
-      const start = this.peek();
-      if (!start) {
-        const exprs2 = new list_1.List();
-        exprs2.push({ nodeId: this.nextNodeId(), kind: "empty" });
-        return { exprs: exprs2, diags: this.diags.asReadonly(), nextNodeId: this.nodeIdCounter };
-      }
-      const exprs = this.parseTop({
-        stop: (nextTok) => {
-          return !nextTok;
-        },
-        minOperatorPrecedence: 0,
-        primaryAdjacencyTerminates: false,
-        valueMode: "expression"
-      });
-      if (!this.atEnd()) {
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.UnexpectedTokenAfterExpression,
-          message: `Unexpected token after when expression`,
-          span: { from: this.i, to: this.i + 1 }
-        });
-      }
-      return { exprs, diags: this.diags.asReadonly(), nextNodeId: this.nodeIdCounter };
-    }
-    /**
-     * Parse top-level sequence of expressions/action-calls until hitting stop condition.
-     *
-     * The first expression is always accepted. Subsequent expressions are considered to be errors,
-     * but still parsed and returned (wrapped in an error expression) to preserve as much context as possible.
-     */
-    parseTop(opts) {
-      const startTok = this.peek();
-      if (!startTok || opts.stop(startTok)) {
-        const exprs2 = list_1.List.empty();
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.ExpectedExpressionFoundEOF,
-          message: `Expected expression, found end of input`,
-          span: { from: this.i, to: this.i + 1 }
-        });
-        exprs2.push({
-          nodeId: this.nextNodeId(),
-          kind: "errorExpr",
-          message: "Expected expression, found end of input"
-        });
-        return exprs2.asReadonly();
-      }
-      const exprs = list_1.List.empty();
-      while (true) {
-        const nextTok = this.peek();
-        if (!nextTok || opts.stop(nextTok)) {
-          break;
-        }
-        const isActionCall = nextTok.kind === "sensor" && !(0, interfaces_1.isInlineTileDef)(nextTok) || nextTok.kind === "actuator";
-        const parser2 = isActionCall ? () => this.parseActionCall(opts) : () => this.parseExpression(opts);
-        const diagCode = isActionCall ? diagnostics_1.ParseDiagCode.UnexpectedActionCallAfterExpression : diagnostics_1.ParseDiagCode.UnexpectedExpressionAfterExpression;
-        const errorMessage = isActionCall ? `Unexpected action call '${nextTok.tileId}' after expression` : `Unexpected expression after previous expression`;
-        if (exprs.size() === 0) {
-          exprs.push(parser2());
-        } else {
-          const startPos = this.i;
-          this.diags.push({
-            code: diagCode,
-            message: errorMessage,
-            span: { from: startPos, to: startPos + 1 },
-            params: isActionCall ? { tileId: nextTok.tileId } : void 0
-          });
-          exprs.push({
-            nodeId: this.nextNodeId(),
-            kind: "errorExpr",
-            expr: parser2(),
-            message: errorMessage,
-            span: { from: startPos, to: startPos + 1 }
-          });
-        }
-      }
-      return exprs.asReadonly();
-    }
-    /**
-     * Parse a sensor or actuator call with its arguments according to its call spec grammar.
-     *
-     * Unlike expressions, action calls have structured grammars that define:
-     * - Which parameters/modifiers are required vs optional
-     * - The order and multiplicity of arguments
-     * - Anonymous vs named parameters vs modifiers
-     */
-    parseActionCall(opts) {
-      const startPos = this.i;
-      const actionTok = this.consume();
-      if (actionTok.kind !== "sensor" && actionTok.kind !== "actuator") {
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.ExpectedSensorOrActuator,
-          message: `Expected sensor or actuator, found '${actionTok.kind}'`,
-          span: { from: startPos, to: this.i },
-          params: { tileId: actionTok.tileId, tileKind: actionTok.kind }
-        });
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "errorExpr",
-          message: `Expected sensor or actuator, found '${actionTok.kind}'`,
-          span: { from: startPos, to: this.i }
-        };
-      }
-      const actionCall = actionTok;
-      const callSpec2 = actionCall.action.callDef.callSpec;
-      const argSpecToSlotId = new dict_1.Dict();
-      for (let i = 0; i < actionCall.action.callDef.argSlots.size(); i++) {
-        const slot = actionCall.action.callDef.argSlots.get(i);
-        if ((0, runtime_1.isDeclaredArgSlot)(slot))
-          argSpecToSlotId.set(slot.argSpec, slot.slotId);
-      }
-      const ctx = {
-        anons: list_1.List.empty(),
-        parameters: list_1.List.empty(),
-        modifiers: list_1.List.empty(),
-        argSpecToSlotId,
-        matchedNames: new uniqueset_1.UniqueSet(),
-        argValueMode: actionTok.kind === "sensor" ? "arithmetic" : "expression"
-      };
-      const parseSuccess = this.parseCallSpec(callSpec2, opts, ctx);
-      if (!parseSuccess) {
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.ActionCallParseFailure,
-          message: "Failed to parse action call - required arguments missing or invalid",
-          span: { from: startPos, to: this.i },
-          params: { tileId: actionTok.tileId, tileKind: actionTok.kind }
-        });
-      }
-      if (actionTok.kind === "actuator") {
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "actuator",
-          tileDef: actionTok,
-          anons: ctx.anons,
-          parameters: ctx.parameters,
-          modifiers: ctx.modifiers,
-          span: { from: startPos, to: this.i }
-        };
-      } else if (actionTok.kind === "sensor") {
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "sensor",
-          tileDef: actionTok,
-          anons: ctx.anons,
-          parameters: ctx.parameters,
-          modifiers: ctx.modifiers,
-          span: { from: startPos, to: this.i }
-        };
-      } else {
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.UnexpectedActionCallKind,
-          message: `Unexpected action call kind '${actionTok.kind}'`,
-          span: { from: startPos, to: this.i },
-          params: { tileId: actionTok.tileId, tileKind: actionTok.kind }
-        });
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "errorExpr",
-          message: `Unexpected action call kind '${actionTok.kind}'`,
-          span: { from: startPos, to: this.i }
-        };
-      }
-    }
-    /**
-     * Parse according to a grammar-based variant specification.
-     * Returns true if successful, false if no match.
-     *
-     * The spec system is inspired by parser combinators but adapted for this tile-based language:
-     * - arg: Match a specific tile (parameter/modifier) or anonymous expression
-     * - seq: Match all items in order (like concatenation)
-     * - choice: Match one of several alternatives (like alternation)
-     * - optional: Match zero or one occurrence (like ?)
-     * - repeat: Match multiple occurrences with bounds (like * or +)
-     *
-     * Results accumulate in the provided lists rather than returning new structures
-     * to avoid excessive allocation in hot parsing paths.
-     */
-    parseCallSpec(spec, opts, ctx, outerCtx) {
-      let matched = false;
-      switch (spec.type) {
-        case "arg":
-          matched = this.parseArgSpec(spec, opts, ctx);
-          break;
-        case "seq":
-          matched = this.parseSeqSpec(spec, opts, ctx, outerCtx);
-          break;
-        case "choice":
-          matched = this.parseChoiceSpec(spec, opts, ctx, outerCtx);
-          break;
-        case "optional":
-          matched = this.parseOptionalSpec(spec, opts, ctx, outerCtx);
-          break;
-        case "repeat":
-          matched = this.parseRepeatSpec(spec, opts, ctx, outerCtx);
-          break;
-        case "bag":
-          matched = this.parseBagSpec(spec, opts, ctx);
-          break;
-        case "conditional":
-          matched = this.parseConditionalSpec(spec, opts, ctx, outerCtx);
-          break;
-      }
-      if (matched && spec.name) {
-        ctx.matchedNames.add(spec.name);
-        if (outerCtx) {
-          outerCtx.matchedNames.add(spec.name);
-        }
-      }
-      return matched;
-    }
-    /**
-     * Try to parse a spec with backtracking support.
-     * If parsing succeeds, commits the results to the provided lists.
-     * If parsing fails, restores the parser position and drops the diagnostics
-     * the attempt reported.
-     *
-     * Backtracking is needed for choice specs where we need to try alternatives.
-     * Example: choice([modifier: "quickly", parameter: "speed"]) requires trying
-     * the first option, and if it fails, rewinding and trying the second.
-     *
-     * We use temporary lists to collect results during speculative parsing,
-     * only committing them if the parse succeeds.
-     *
-     * Returns true if the spec matched AND consumed at least one token.
-     * This is important for bag specs where we want to know if an optional item
-     * actually matched something or just succeeded without consuming tokens.
-     *
-     * The context lists (contextAnons, contextParams, contextMods) contain already-parsed
-     * items from outer scopes (e.g., from previous bag iterations) and are used by
-     * conditionals to check if certain arguments have been provided.
-     */
-    tryParseWithBacktrack(spec, opts, ctx, outerCtx) {
-      const savePos = this.i;
-      const saveDiagCount = this.diags.size();
-      const tempCtx = {
-        anons: list_1.List.empty(),
-        parameters: list_1.List.empty(),
-        modifiers: list_1.List.empty(),
-        argSpecToSlotId: ctx.argSpecToSlotId,
-        matchedNames: new uniqueset_1.UniqueSet(),
-        argValueMode: ctx.argValueMode
-      };
-      if (this.parseCallSpec(spec, opts, tempCtx, outerCtx)) {
-        const consumedTokens = this.i > savePos;
-        if (consumedTokens) {
-          ctx.anons.push(...tempCtx.anons.toArray());
-          ctx.parameters.push(...tempCtx.parameters.toArray());
-          ctx.modifiers.push(...tempCtx.modifiers.toArray());
-          return true;
-        } else {
-          this.rollback(savePos, saveDiagCount);
-          return false;
-        }
-      }
-      this.rollback(savePos, saveDiagCount);
-      return false;
-    }
-    /** Restore the parser position to `pos` and drop every diagnostic after the first `diagCount`. */
-    rollback(pos, diagCount) {
-      this.i = pos;
-      while (this.diags.size() > diagCount) {
-        this.diags.pop();
-      }
-    }
-    /**
-     * Parse a single argument: a bare value (spec.anonymous), a modifier tile
-     * (exact tileId match, no value), or a parameter tile (exact tileId match).
-     * A bare value is the expression at the next tile when that tile starts one
-     * (see `startsBareValue`); any other tile is left unconsumed and the bare
-     * value is absent, which matches an optional argument and fails a required
-     * one. A parameter's value is the expression after it when the next tile
-     * begins an operand; otherwise the word is lone, with no value and the next
-     * tile unconsumed, and reports `ExpectedExpressionInSubExpr` at the word unless
-     * its parameter declares `optionalValue`. Both values are parsed in the call's
-     * `argValueMode`. Every recorded argument carries `at`, the index of its first
-     * tile. Returns false if the argument does not match.
-     */
-    parseArgSpec(spec, opts, ctx) {
-      const nextTok = this.peek();
-      if (!nextTok || opts.stop(nextTok)) {
-        return spec.required === false;
-      }
-      if (spec.anonymous) {
-        if (!this.startsBareValue(nextTok)) {
-          return spec.required === false;
-        }
-        const anonPos = this.i;
-        const anonExpr = this.parseExpression({
-          stop: (tok) => this.isPrimaryStart(tok) || opts.stop(tok),
-          minOperatorPrecedence: 0,
-          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
-          valueMode: ctx.argValueMode
-        });
-        if (opts.choiceTypeFilter && !this.isAnonTypeCompatible(spec, anonExpr)) {
-          return false;
-        }
-        const slotId = ctx.argSpecToSlotId.get(spec);
-        ctx.anons.push({ slotId, expr: anonExpr, at: anonPos });
-        return true;
-      }
-      if (nextTok.kind === "modifier") {
-        const modTok = nextTok;
-        if (modTok.tileId === spec.tileId) {
-          const modPos = this.i;
-          this.consume();
-          const slotId = ctx.argSpecToSlotId.get(spec);
-          ctx.modifiers.push({
-            slotId,
-            at: modPos,
-            expr: {
-              nodeId: this.nextNodeId(),
-              kind: "modifier",
-              tileDef: modTok,
-              span: { from: modPos, to: this.i }
-            }
-          });
-          return true;
-        }
-      } else if (nextTok.kind === "parameter") {
-        const paramTok = nextTok;
-        if (paramTok.tileId === spec.tileId) {
-          const paramPos = this.i;
-          this.consume();
-          const value2 = beginsOperand(this.peek()) ? this.parseExpression({
-            stop: (tok) => this.isPrimaryStart(tok) || opts.stop(tok),
-            minOperatorPrecedence: 0,
-            primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
-            valueMode: ctx.argValueMode
-          }) : void 0;
-          if (value2 === void 0 && spec.optionalValue !== true) {
-            this.diags.push({
-              code: diagnostics_1.ParseDiagCode.ExpectedExpressionInSubExpr,
-              message: `Expected a value after the parameter`,
-              span: { from: paramPos, to: this.i },
-              params: { tileId: paramTok.tileId }
-            });
-          }
-          const slotId = ctx.argSpecToSlotId.get(spec);
-          ctx.parameters.push({
-            slotId,
-            at: paramPos,
-            expr: {
-              nodeId: this.nextNodeId(),
-              kind: "parameter",
-              tileDef: paramTok,
-              value: value2,
-              span: { from: paramPos, to: this.i }
-            }
-          });
-          return true;
-        }
-      }
-      return false;
-    }
-    /**
-     * Whether `tok`, the tile at the current position, starts a bare value: it
-     * begins an operand (see `beginsOperand`), or it is a statement-level sensor
-     * tile, which starts a bare value although it does not begin an operand,
-     * unless it stands directly after a parameter word.
-     */
-    startsBareValue(tok) {
-      if (beginsOperand(tok))
-        return true;
-      return tok.kind === "sensor" && !this.afterParameterWord();
-    }
-    /** Whether the tile before the current position is a parameter word. */
-    afterParameterWord() {
-      return this.i > this.from && this.src.get(this.i - 1).kind === "parameter";
-    }
-    /**
-     * Parse all items in sequence
-     */
-    parseSeqSpec(spec, opts, ctx, outerCtx) {
-      for (const item of spec.items) {
-        if (!this.parseCallSpec(item, opts, ctx, outerCtx)) {
-          return false;
-        }
-      }
-      return true;
-    }
-    /**
-     * Parse exactly one of the options.
-     *
-     * Options are first tried with the choice type filter, so a value whose
-     * type names one option lands in that option's slot. When no option matches
-     * under the filter, an outermost choice retries its options with the filter
-     * off: the value lands in the first anonymous option's slot, and type
-     * inference then settles the option -- converting the value into the first
-     * conversion-reachable option or reporting the type mismatch.
-     */
-    parseChoiceSpec(spec, opts, ctx, outerCtx) {
-      const choiceOpts = opts.choiceTypeFilter ? opts : { ...opts, choiceTypeFilter: true };
-      for (const option of spec.options) {
-        if (this.tryParseWithBacktrack(option, choiceOpts, ctx, outerCtx)) {
-          return true;
-        }
-      }
-      if (!opts.choiceTypeFilter) {
-        for (const option of spec.options) {
-          if (this.tryParseWithBacktrack(option, opts, ctx, outerCtx)) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-    /**
-     * Parse zero or one occurrence
-     */
-    parseOptionalSpec(spec, opts, ctx, outerCtx) {
-      this.tryParseWithBacktrack(spec.item, opts, ctx, outerCtx);
-      return true;
-    }
-    /**
-     * Parse repeated occurrences with min/max bounds
-     */
-    parseRepeatSpec(spec, opts, ctx, outerCtx) {
-      const min = spec.min ?? 0;
-      const max = spec.max ?? 999999;
-      let count = 0;
-      while (count < max) {
-        if (this.tryParseWithBacktrack(spec.item, opts, ctx, outerCtx)) {
-          count++;
-        } else {
-          break;
-        }
-      }
-      return count >= min;
-    }
-    /**
-     * Parse items in any order (unordered bag).
-     *
-     * The bag spec allows items to appear in any order. The parser will greedily
-     * match items until no more items from the bag can be matched.
-     *
-     * Algorithm:
-     * 1. Keep trying to match any item from the bag
-     * 2. Once matched, mark that item as consumed and try again
-     * 3. Continue until no items can be matched
-     * 4. Check if all required items were matched
-     *
-     * Items containing `repeat` specs are eligible for re-matching even after
-     * a previous successful match. This handles interleaved bag items like
-     * [slowly] [priority] [1] [slowly] where both [slowly] tiles belong to
-     * the same repeated speed modifier group but are separated by another
-     * bag item. Termination is guaranteed because tryParseWithBacktrack only
-     * returns true when at least one token is consumed.
-     */
-    parseBagSpec(spec, opts, ctx) {
-      const matched = /* @__PURE__ */ new Set();
-      let anyMatched = true;
-      const retriable = /* @__PURE__ */ new Set();
-      let preIdx = 0;
-      for (const item of spec.items) {
-        if (specContainsRepeat(item)) {
-          retriable.add(preIdx);
-        }
-        preIdx++;
-      }
-      while (anyMatched) {
-        anyMatched = false;
-        let idx2 = 0;
-        for (const item of spec.items) {
-          if (!matched.has(idx2) || retriable.has(idx2)) {
-            if (this.tryParseWithBacktrack(item, opts, ctx, ctx)) {
-              matched.add(idx2);
-              anyMatched = true;
-              break;
-            }
-          }
-          idx2++;
-        }
-      }
-      let idx = 0;
-      for (const item of spec.items) {
-        if (!matched.has(idx)) {
-          if (item.type === "optional") {
-            idx++;
-            continue;
-          }
-          if (item.type === "conditional") {
-            idx++;
-            continue;
-          }
-          if (item.type === "arg" && item.required === false) {
-            idx++;
-            continue;
-          }
-          return false;
-        }
-        idx++;
-      }
-      return true;
-    }
-    /**
-     * Parse a conditional spec that checks if a named call spec has been matched.
-     * Used in bag specs to make certain items conditionally available.
-     */
-    parseConditionalSpec(spec, opts, ctx, outerCtx) {
-      const checkNames = (outerCtx == null ? void 0 : outerCtx.matchedNames) || ctx.matchedNames;
-      const conditionMet = checkNames.has(spec.condition);
-      if (conditionMet) {
-        return this.parseCallSpec(spec.then, opts, ctx, outerCtx);
-      } else if (spec.else) {
-        return this.parseCallSpec(spec.else, opts, ctx, outerCtx);
-      } else {
-        return true;
-      }
-    }
-    /**
-     * Parse an expression using Pratt parsing (top-down operator precedence).
-     *
-     * Algorithm:
-     * 1. Parse prefix (NUD - null denotation)
-     * 2. While next token is an operator with sufficient precedence:
-     *    a. Consume operator
-     *    b. Recursively parse right side with higher min precedence (for left-associativity)
-     *    c. Build binary operation node
-     *
-     * In the `arithmetic` value mode the loop also ends at an operator tile that
-     * is not an arithmetic operator, leaving it unconsumed.
-     */
-    parseExpression(opts) {
-      const startPos = this.i;
-      let left = this.parseNud(opts);
-      while (true) {
-        const nextTok = this.peek();
-        if (!nextTok || opts.stop(nextTok)) {
-          break;
-        }
-        if (opts.primaryAdjacencyTerminates && this.isPrimaryStart(nextTok)) {
-          break;
-        }
-        if (nextTok.kind === "accessor") {
-          this.consume();
-          const accessorTok = nextTok;
-          left = {
-            nodeId: this.nextNodeId(),
-            kind: "fieldAccess",
-            object: left,
-            accessor: accessorTok,
-            span: { from: startPos, to: this.i }
-          };
-          continue;
-        }
-        if (nextTok.kind !== "operator") {
-          break;
-        }
-        const opTok = nextTok;
-        const op = opTok.op;
-        if (opts.valueMode === "arithmetic" && !isArithmeticOperator(op.id)) {
-          break;
-        }
-        const opPrecedence = op.parse.precedence;
-        if (opPrecedence < opts.minOperatorPrecedence) {
-          break;
-        }
-        this.consume();
-        const right = this.parseExpression({
-          stop: opts.stop,
-          minOperatorPrecedence: op.id === runtime_1.CoreOpId.Assign ? opPrecedence : opPrecedence + 1,
-          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
-          valueMode: opts.valueMode
-        });
-        if (op.id === runtime_1.CoreOpId.Assign) {
-          if (left.kind !== "variable" && left.kind !== "fieldAccess") {
-            this.diags.push({
-              code: diagnostics_1.ParseDiagCode.InvalidAssignmentTarget,
-              message: `Invalid assignment target - expected variable or field access`,
-              span: { from: startPos, to: this.i }
-            });
-            return {
-              nodeId: this.nextNodeId(),
-              kind: "errorExpr",
-              message: `Invalid assignment target - expected variable or field access`,
-              span: { from: startPos, to: this.i },
-              expr: left
-            };
-          }
-          if (left.kind === "fieldAccess" && left.accessor.readOnly) {
-            const fieldLabel = (0, sentence_projection_1.tileSentenceWord)(left.accessor, this.localizer);
-            this.diags.push({
-              code: diagnostics_1.ParseDiagCode.ReadOnlyFieldAssignment,
-              message: `Cannot assign to read-only field "${fieldLabel}"`,
-              span: { from: startPos, to: this.i },
-              params: { fieldName: left.accessor.fieldName, fieldLabel }
-            });
-            return {
-              nodeId: this.nextNodeId(),
-              kind: "errorExpr",
-              message: `Cannot assign to read-only field "${fieldLabel}"`,
-              span: { from: startPos, to: this.i },
-              expr: left
-            };
-          }
-          if (left.kind === "fieldAccess" && !(0, lvalue_1.isLValue)(left)) {
-            const described = describeReadOnlyResultAssignment(left, this.localizer);
-            const message = described.message;
-            this.diags.push({
-              code: diagnostics_1.ParseDiagCode.ReadOnlyResultFieldAssignment,
-              message,
-              span: { from: startPos, to: this.i },
-              params: described.params
-            });
-            return {
-              nodeId: this.nextNodeId(),
-              kind: "errorExpr",
-              message,
-              span: { from: startPos, to: this.i },
-              expr: left
-            };
-          }
-          left = {
-            nodeId: this.nextNodeId(),
-            kind: "assignment",
-            target: left,
-            value: right,
-            span: { from: startPos, to: this.i }
-          };
-        } else {
-          left = {
-            nodeId: this.nextNodeId(),
-            kind: "binaryOp",
-            operator: opTok,
-            left,
-            right,
-            span: { from: startPos, to: this.i }
-          };
-        }
-      }
-      return left;
-    }
-    /**
-     * Parse NUD (null denotation) - a token in prefix position.
-     *
-     * In Pratt terminology:
-     * - NUD handles tokens at the start of an expression (prefix operators, literals, variables, etc.)
-     * - LED (left denotation) handles infix operators - we handle this inline in parseExpression
-     *
-     * We dispatch to registered handlers based on token kind.
-     */
-    parseNud(opts) {
-      const startPos = this.i;
-      const tok = this.consume();
-      if (!tok) {
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.ExpectedExpressionInSubExpr,
-          message: `Expected expression, found end of input`,
-          span: { from: startPos, to: this.i }
-        });
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "errorExpr",
-          message: "Expected expression, found end of input",
-          span: { from: startPos, to: this.i }
-        };
-      }
-      const handler = this.nudHandlers.get(tok.kind);
-      if (handler) {
-        return handler(tok, startPos, opts);
-      }
-      this.diags.push({
-        code: diagnostics_1.ParseDiagCode.UnexpectedTokenKindInExpression,
-        message: `Unexpected token of kind '${tok.kind}' in expression`,
-        span: { from: startPos, to: this.i },
-        params: { tileId: tok.tileId, tileKind: tok.kind }
-      });
-      return {
-        nodeId: this.nextNodeId(),
-        kind: "errorExpr",
-        message: `Unexpected token of kind '${tok.kind}' in expression`,
-        span: { from: startPos, to: this.i }
-      };
-    }
-    parseNudLiteral(tok, startPos, opts) {
-      return {
-        nodeId: this.nextNodeId(),
-        kind: "literal",
-        tileDef: tok,
-        span: { from: startPos, to: this.i }
-      };
-    }
-    parseNudVariable(tok, startPos, opts) {
-      return {
-        nodeId: this.nextNodeId(),
-        kind: "variable",
-        tileDef: tok,
-        span: { from: startPos, to: this.i }
-      };
-    }
-    parseNudOutput(tok, startPos, opts) {
-      return {
-        nodeId: this.nextNodeId(),
-        kind: "output",
-        tileDef: tok,
-        span: { from: startPos, to: this.i }
-      };
-    }
-    /**
-     * Handle sensors in prefix (NUD) position.
-     *
-     * **Inline sensors** participate in Pratt expressions like literals -- they produce
-     * a SensorExpr with empty argument lists and no call spec parsing.
-     *
-     * **Non-inline sensors** can also appear in expression positions as operands of
-     * prefix operators (e.g., `[not] [see ...]`). When a non-inline sensor appears
-     * here, we back up the parser position and delegate to `parseActionCall()`, which
-     * consumes the sensor token and parses its arguments according to the call spec.
-     */
-    parseNudSensor(tok, startPos, opts) {
-      const sensorTok = tok;
-      if (!(0, interfaces_1.isInlineTileDef)(tok)) {
-        this.i = startPos;
-        return this.parseActionCall(opts);
-      }
-      return {
-        nodeId: this.nextNodeId(),
-        kind: "sensor",
-        tileDef: sensorTok,
-        anons: list_1.List.empty(),
-        parameters: list_1.List.empty(),
-        modifiers: list_1.List.empty(),
-        span: { from: startPos, to: this.i }
-      };
-    }
-    /**
-     * Handle operators in prefix position (unary operators).
-     */
-    parseNudOperator(tok, startPos, opts) {
-      const opTok = tok;
-      const op = opTok.op;
-      if (op.parse.fixity === "prefix") {
-        const right = this.parseExpression({
-          stop: opts.stop,
-          minOperatorPrecedence: op.parse.precedence,
-          primaryAdjacencyTerminates: opts.primaryAdjacencyTerminates,
-          valueMode: opts.valueMode
-        });
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "unaryOp",
-          operator: opTok,
-          operand: right,
-          span: { from: startPos, to: this.i }
-        };
-      } else {
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.UnexpectedOperatorInExpression,
-          message: `Unexpected operator '${opTok.op.id}' in expression`,
-          span: { from: startPos, to: this.i },
-          params: { tileId: opTok.tileId, operatorId: opTok.op.id }
-        });
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "errorExpr",
-          message: `Unexpected operator '${opTok.op.id}' in expression`,
-          span: { from: startPos, to: this.i }
-        };
-      }
-    }
-    /**
-     * Handle control flow tokens in prefix position.
-     * Currently only handles opening parenthesis for grouped expressions.
-     */
-    parseNudControlFlow(tok, startPos, opts) {
-      const cfTok = tok;
-      if (cfTok.cfId === interfaces_1.CoreControlFlowId.OpenParen) {
-        const expr = this.parseExpression({
-          stop: (nextTok) => {
-            if (nextTok && nextTok.kind === "controlFlow" && nextTok.cfId === interfaces_1.CoreControlFlowId.CloseParen) {
-              return true;
-            }
-            return opts.stop(nextTok);
-          },
-          minOperatorPrecedence: 0,
-          // Reset precedence inside parens
-          primaryAdjacencyTerminates: false,
-          valueMode: "expression"
-        });
-        const closeParen = this.peek();
-        if ((closeParen == null ? void 0 : closeParen.kind) === "controlFlow" && closeParen.cfId === interfaces_1.CoreControlFlowId.CloseParen) {
-          this.consume();
-          markParenGroup(expr, "closed");
-          return expr;
-        } else {
-          this.diags.push({
-            code: diagnostics_1.ParseDiagCode.ExpectedClosingParen,
-            message: `Expected closing parenthesis`,
-            span: { from: startPos, to: this.i }
-          });
-          markParenGroup(expr, "unclosed");
-          return expr;
-        }
-      } else {
-        this.diags.push({
-          code: diagnostics_1.ParseDiagCode.UnexpectedControlFlowInExpression,
-          message: `Unexpected control flow token '${cfTok.cfId}' in expression`,
-          span: { from: startPos, to: this.i },
-          params: { tileId: cfTok.tileId, controlFlowId: cfTok.cfId }
-        });
-        return {
-          nodeId: this.nextNodeId(),
-          kind: "errorExpr",
-          message: `Unexpected control flow token '${cfTok.cfId}' in expression`,
-          span: { from: startPos, to: this.i }
-        };
-      }
-    }
-    /**
-     * Check if an anonymous expression's type is compatible with the expected
-     * anonymous param type. Used inside choice specs to discriminate between
-     * anonymous options of different types.
-     *
-     * Returns true when the types are compatible or when the expression type
-     * cannot be determined (graceful fallback).
-     */
-    isAnonTypeCompatible(spec, expr) {
-      var _a;
-      const parsed = (0, interfaces_1.parseTileId)(spec.tileId);
-      if (!parsed)
-        return true;
-      const kAnonPrefix = "anon.";
-      if (!string_1.StringUtils.startsWith(parsed.id, kAnonPrefix))
-        return true;
-      const expectedName = string_1.StringUtils.substring(parsed.id, string_1.StringUtils.length(kAnonPrefix));
-      let actualTypeId;
-      if (expr.kind === "variable") {
-        actualTypeId = expr.tileDef.varType;
-      } else if (expr.kind === "literal") {
-        actualTypeId = expr.tileDef.valueType;
-      } else if (expr.kind === "sensor") {
-        actualTypeId = (_a = expr.tileDef.action) == null ? void 0 : _a.outputType;
-      }
-      if (!actualTypeId)
-        return true;
-      const ltIdx = string_1.StringUtils.indexOf(actualTypeId, "<");
-      if (ltIdx < 0)
-        return true;
-      const gtIdx = string_1.StringUtils.indexOf(actualTypeId, ">", ltIdx + 1);
-      if (gtIdx < 0)
-        return true;
-      const actualName = string_1.StringUtils.substring(actualTypeId, ltIdx + 1, gtIdx);
-      return expectedName === actualName;
-    }
-    /**
-     * Check if a token can start a "primary" expression (parameter, modifier, or action call).
-     *
-     * This is used with primaryAdjacencyTerminates to prevent ambiguous parsing.
-     * Example: "move forward" should parse as action_call("move") + expression("forward"),
-     * not as action_call("move", anon=variable("forward")).
-     *
-     * When parsing anonymous arguments for an action, we stop if we see another primary,
-     * assuming it's the start of the next statement.
-     */
-    isPrimaryStart(tok) {
-      if (!tok) {
-        return false;
-      }
-      return tok.kind === "modifier" || tok.kind === "parameter" || tok.kind === "sensor" && !(0, interfaces_1.isInlineTileDef)(tok) || tok.kind === "actuator" || tok.kind === "controlFlow" && tok.cfId === interfaces_1.CoreControlFlowId.OpenParen;
-    }
-    /** Look at current token without consuming it */
-    peek() {
-      if (this.i >= this.to) {
-        return void 0;
-      }
-      return this.src.get(this.i);
-    }
-    /** Consume current token and advance position */
-    consume() {
-      const tok = this.peek();
-      if (tok) {
-        this.i++;
-      }
-      return tok;
-    }
-    /** Check if we've reached the end of the token range */
-    atEnd() {
-      return this.i >= this.to;
-    }
-  }
-  function specContainsRepeat(spec) {
-    switch (spec.type) {
-      case "arg":
-        return false;
-      case "repeat":
-        return true;
-      case "optional":
-        return specContainsRepeat(spec.item);
-      case "seq":
-      case "bag":
-        for (const item of spec.items) {
-          if (specContainsRepeat(item))
-            return true;
-        }
-        return false;
-      case "choice":
-        for (const option of spec.options) {
-          if (specContainsRepeat(option))
-            return true;
-        }
-        return false;
-      case "conditional":
-        if (specContainsRepeat(spec.then))
-          return true;
-        return spec.else !== void 0 && specContainsRepeat(spec.else);
-      default: {
-        const _exhaustive = spec;
-        return _exhaustive;
-      }
-    }
-  }
-  function parseBrainTiles(src, localizer2, to = -1, from = 0, startNodeId = 0) {
-    const parser2 = new BrainParser(src, localizer2, to, from, startNodeId);
-    return parser2.parse();
-  }
-  function beginsOperand(tok) {
-    if (tok === void 0)
-      return false;
-    switch (tok.kind) {
-      case "literal":
-      case "page":
-      case "variable":
-      case "output":
-        return true;
-      case "sensor":
-        return (0, interfaces_1.isInlineTileDef)(tok);
-      case "controlFlow":
-        return tok.cfId === interfaces_1.CoreControlFlowId.OpenParen;
-      case "operator":
-        return tok.op.parse.fixity === "prefix";
-      default:
-        return false;
-    }
-  }
-  function validateTilePlacement(tiles2, side, localizer2) {
-    const diags = list_1.List.empty();
-    for (let i = 0; i < tiles2.size(); i++) {
-      const tile = tiles2.get(i);
-      const placement = tile.placement;
-      if (placement !== void 0 && (placement & side) === 0) {
-        const label = (0, sentence_projection_1.tileSentenceWord)(tile, localizer2);
-        const sideName = side === interfaces_1.RuleSide.When ? "WHEN" : "DO";
-        diags.push({
-          code: diagnostics_1.ParseDiagCode.TilePlacementSideMismatch,
-          message: `Tile "${label}" cannot be used on the ${sideName} side`,
-          span: { from: i, to: i + 1 },
-          params: { tileId: tile.tileId, tileLabel: label, side }
-        });
-      }
-    }
-    return diags;
-  }
-  function validatePrecedingSiblingConsumers(tiles2, hasPrecedingSibling, localizer2) {
-    const diags = list_1.List.empty();
-    if (hasPrecedingSibling)
-      return diags;
-    for (let i = 0; i < tiles2.size(); i++) {
-      const tile = tiles2.get(i);
-      if ((0, interfaces_1.precedingSiblingConsumerEligible)(tile, hasPrecedingSibling))
-        continue;
-      const label = (0, sentence_projection_1.tileSentenceWord)(tile, localizer2);
-      diags.push({
-        code: diagnostics_1.ParseDiagCode.NoPrecedingSiblingRule,
-        message: `Tile "${label}" needs a rule above it at the same level`,
-        span: { from: i, to: i + 1 },
-        params: { tileId: tile.tileId, tileLabel: label }
-      });
-    }
-    return diags;
-  }
-  function validateTriggerMode(trigger, hasPrecedingSibling) {
-    const diags = list_1.List.empty();
-    if (hasPrecedingSibling || trigger === interfaces_1.RuleTriggerMode.When) {
-      return diags;
-    }
-    const otherwiseMode = trigger === interfaces_1.RuleTriggerMode.Otherwise;
-    diags.push({
-      code: otherwiseMode ? diagnostics_1.ParseDiagCode.OtherwiseTriggerNoPrecedingSiblingRule : diagnostics_1.ParseDiagCode.ThenTriggerNoPrecedingSiblingRule,
-      message: otherwiseMode ? "An 'otherwise' rule needs a rule above it at the same level to complement" : "A 'then' rule needs a rule above it at the same level to follow",
-      span: { from: 0, to: 0 }
-    });
-    return diags;
-  }
-  function collectProvidedOutputKeys(tiles2, keys) {
-    for (let i = 0; i < tiles2.size(); i++) {
-      const provided = tiles2.get(i).providedOutputs();
-      for (let j = 0; j < provided.size(); j++) {
-        keys.add(provided.get(j));
-      }
-    }
-  }
-  function validateOutputProviders(tiles2, providedKeys, localizer2) {
-    const diags = list_1.List.empty();
-    for (let i = 0; i < tiles2.size(); i++) {
-      const tile = tiles2.get(i);
-      if (tile.kind !== "output")
-        continue;
-      const outputDef = tile;
-      if (providedKeys.has(outputDef.outputKey))
-        continue;
-      const label = (0, sentence_projection_1.tileSentenceWord)(tile, localizer2);
-      diags.push({
-        code: diagnostics_1.ParseDiagCode.OutputTileMissingProvider,
-        message: `Output tile "${label}" has no providing action in this rule or an enclosing rule`,
-        span: { from: i, to: i + 1 },
-        params: { tileId: tile.tileId, tileLabel: label, outputKey: outputDef.outputKey }
-      });
-    }
-    return diags;
-  }
-  function whenResultConsumerEligible(tileDef, availableType, conversions2) {
-    const required = tileDef.consumesWhenResult();
-    if (required === void 0)
-      return true;
-    if (availableType === void 0)
-      return false;
-    if (availableType === required)
-      return true;
-    const path = conversions2.findBestPath(availableType, required, runtime_1.MAX_COERCION_PATH_LENGTH);
-    return path !== void 0 && path.size() > 0;
-  }
-  function validateWhenResultConsumers(tiles2, availableWhenResultType, conversions2, typeRegistry, localizer2) {
-    var _a;
-    const diags = list_1.List.empty();
-    for (let i = 0; i < tiles2.size(); i++) {
-      const tile = tiles2.get(i);
-      if (whenResultConsumerEligible(tile, availableWhenResultType, conversions2))
-        continue;
-      const required = tile.consumesWhenResult();
-      const label = (0, sentence_projection_1.tileSentenceWord)(tile, localizer2);
-      const typeName = ((_a = typeRegistry.get(required)) == null ? void 0 : _a.name) ?? required;
-      diags.push({
-        code: diagnostics_1.ParseDiagCode.TileWhenResultUnavailable,
-        message: `Tile "${label}" requires the WHEN to produce a ${typeName} result, but no compatible WHEN result is available here`,
-        span: { from: i, to: i + 1 },
-        params: {
-          tileId: tile.tileId,
-          tileLabel: label,
-          expectedTypeIds: list_1.List.from([required]),
-          actualTypeIds: availableWhenResultType === void 0 ? void 0 : list_1.List.from([availableWhenResultType])
-        }
-      });
-    }
-    return diags;
-  }
-  function collectProvidedCapabilities(tiles2, acc) {
-    let result = acc;
-    for (let i = 0; i < tiles2.size(); i++) {
-      const cap = tiles2.get(i).capabilities();
-      if (!cap.isEmpty()) {
-        result = result.or(cap);
-      }
-    }
-    return result;
-  }
-  function capabilityProviders(neededBits, catalogs, localizer2) {
-    const labels = list_1.List.empty();
-    const tileIds2 = list_1.List.empty();
-    const seen = new uniqueset_1.UniqueSet();
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const all = catalogs.get(ci).getAll();
-      for (let i = 0; i < all.size(); i++) {
-        const tile = all.get(i);
-        if (tile.kind !== "sensor" || tile.hidden === true || tile.deprecated === true)
-          continue;
-        const provided = tile.capabilities();
-        if (provided.isEmpty())
-          continue;
-        let coversAll = true;
-        for (let b = 0; b < neededBits.size(); b++) {
-          if (provided.get(neededBits.get(b)) === 0) {
-            coversAll = false;
-            break;
-          }
-        }
-        if (!coversAll)
-          continue;
-        const label = (0, sentence_projection_1.tileSentenceWord)(tile, localizer2);
-        if (seen.has(label))
-          continue;
-        seen.add(label);
-        labels.push(label);
-        tileIds2.push(tile.tileId);
-      }
-    }
-    return { labels, tileIds: tileIds2 };
-  }
-  function validateCapabilityRequirements(tiles2, availableCapabilities, catalogs, localizer2) {
-    const diags = list_1.List.empty();
-    for (let i = 0; i < tiles2.size(); i++) {
-      const tile = tiles2.get(i);
-      const requirements = tile.requirements();
-      if (requirements.isEmpty())
-        continue;
-      const uncovered = list_1.List.empty();
-      const msb = requirements.msb();
-      for (let b = 0; b <= msb; b++) {
-        if (requirements.get(b) === 1 && availableCapabilities.get(b) === 0) {
-          uncovered.push(b);
-        }
-      }
-      if (uncovered.size() === 0)
-        continue;
-      const label = (0, sentence_projection_1.tileSentenceWord)(tile, localizer2);
-      const providers = capabilityProviders(uncovered, catalogs, localizer2);
-      let providerText = "";
-      for (let j = 0; j < providers.labels.size(); j++) {
-        if (j > 0)
-          providerText += " or ";
-        providerText += `"${providers.labels.get(j)}"`;
-      }
-      const message = providers.labels.size() > 0 ? `Tile "${label}" requires a sensor like ${providerText} in this rule or an enclosing rule` : `Tile "${label}" requires a providing sensor in this rule or an enclosing rule`;
-      diags.push({
-        code: diagnostics_1.ParseDiagCode.TileRequirementsNotProvided,
-        message,
-        span: { from: i, to: i + 1 },
-        params: {
-          tileId: tile.tileId,
-          tileLabel: label,
-          providerTileIds: providers.tileIds.size() > 0 ? providers.tileIds.asReadonly() : void 0
-        }
-      });
-    }
-    return diags;
-  }
-  return parser;
-}
-var hasRequiredTileSuggestions;
-function requireTileSuggestions() {
-  if (hasRequiredTileSuggestions) return tileSuggestions;
-  hasRequiredTileSuggestions = 1;
-  Object.defineProperty(tileSuggestions, "__esModule", { value: true });
-  tileSuggestions.TileCompatibility = void 0;
-  tileSuggestions.getTileOutputType = getTileOutputType;
-  tileSuggestions.whenExprResultType = whenExprResultType;
-  tileSuggestions.getRuleWhenResultType = getRuleWhenResultType;
-  tileSuggestions.availableWhenResultType = availableWhenResultType;
-  tileSuggestions.collectRuleHierarchyCapabilities = collectRuleHierarchyCapabilities;
-  tileSuggestions.collectRuleHierarchyOutputKeys = collectRuleHierarchyOutputKeys;
-  tileSuggestions.availableTriggerModes = availableTriggerModes;
-  tileSuggestions.suggestTiles = suggestTiles;
-  tileSuggestions.parseTilesForSuggestions = parseTilesForSuggestions;
-  tileSuggestions.countUnclosedParens = countUnclosedParens;
-  tileSuggestions.matchedParenAt = matchedParenAt;
-  const localizer_1 = /* @__PURE__ */ requireLocalizer();
-  const list_1 = /* @__PURE__ */ requireList();
-  const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const bitset_1 = /* @__PURE__ */ requireBitset();
-  const lvalue_1 = /* @__PURE__ */ requireLvalue();
-  const parser_1 = /* @__PURE__ */ requireParser();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  var TileCompatibility;
-  (function(TileCompatibility2) {
-    TileCompatibility2[TileCompatibility2["Exact"] = 0] = "Exact";
-    TileCompatibility2[TileCompatibility2["Conversion"] = 1] = "Conversion";
-    TileCompatibility2[TileCompatibility2["Unchecked"] = 2] = "Unchecked";
-  })(TileCompatibility || (tileSuggestions.TileCompatibility = TileCompatibility = {}));
-  function getTileOutputType(tileDef) {
-    switch (tileDef.kind) {
-      case "literal":
-        return tileDef.valueType;
-      case "variable":
-        return tileDef.varType;
-      case "sensor":
-        return tileDef.outputType;
-      case "output":
-        return tileDef.outputType;
-      case "factory":
-        return tileDef.producedDataType;
-      case "parameter":
-        return tileDef.dataType;
-      case "actuator":
-        return runtime_1.CoreTypeIds.Void;
-      case "accessor":
-        return tileDef.fieldTypeId;
-      case "page":
-        return tileDef.valueType;
-      default:
-        return void 0;
-    }
-  }
-  function isPlacementValid(tileDef, ruleSide) {
-    const placement = tileDef.placement;
-    if (placement === void 0)
-      return true;
-    return (placement & ruleSide) !== 0;
-  }
-  function areRequirementsMet(tileDef, availableCapabilities, availableOutputKeys) {
-    const requirements = tileDef.requirements();
-    if (!requirements.isEmpty()) {
-      if (availableCapabilities === void 0)
-        return false;
-      const msb = requirements.msb();
-      for (let i = 0; i <= msb; i++) {
-        if (requirements.get(i) === 1 && availableCapabilities.get(i) === 0)
-          return false;
-      }
-    }
-    if (tileDef.kind === "output") {
-      if (availableOutputKeys === void 0)
-        return false;
-      if (!availableOutputKeys.has(tileDef.outputKey))
-        return false;
-    }
-    return true;
-  }
-  function isSlotFilled(slotId, filledSlotIds) {
-    for (let i = 0; i < filledSlotIds.size(); i++) {
-      if (filledSlotIds.get(i) === slotId)
-        return true;
-    }
-    return false;
-  }
-  function findTileInCatalogs(tileId, catalogs) {
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const tileDef = catalogs.get(ci).get(tileId);
-      if (tileDef)
-        return tileDef;
-    }
-    return void 0;
-  }
-  function hasTypeConstraint(expectedType) {
-    return expectedType !== void 0 && expectedType !== runtime_1.CoreTypeIds.Unknown;
-  }
-  function classifyTypeCompatibility(outputType, expectedType, conversions2, catalogs) {
-    if (!hasTypeConstraint(expectedType) || !outputType || outputType === runtime_1.CoreTypeIds.Unknown) {
-      return { compatibility: TileCompatibility.Unchecked, cost: 0 };
-    }
-    if (outputType === expectedType) {
-      return { compatibility: TileCompatibility.Exact, cost: 0 };
-    }
-    const path = conversions2.findBestPath(outputType, expectedType, runtime_1.MAX_COERCION_PATH_LENGTH);
-    if (path !== void 0 && path.size() > 0) {
-      let totalCost = 0;
-      for (let i = 0; i < path.size(); i++) {
-        totalCost += path.get(i).cost;
-      }
-      return { compatibility: TileCompatibility.Conversion, cost: totalCost };
-    }
-    const refinementCost = accessorRefinementCost(outputType, expectedType, conversions2, catalogs);
-    if (refinementCost !== void 0) {
-      return { compatibility: TileCompatibility.Conversion, cost: refinementCost };
-    }
-    return void 0;
-  }
-  function accessorRefinementCost(structTypeId, expectedType, conversions2, catalogs) {
-    let bestCost;
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const allTiles = catalogs.get(ci).getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind !== "accessor")
-          continue;
-        const accessorDef = tileDef;
-        if (accessorDef.structTypeId !== structTypeId)
-          continue;
-        const fieldTypeId = accessorDef.fieldTypeId;
-        if (fieldTypeId === expectedType)
-          return 1;
-        const path = conversions2.findBestPath(fieldTypeId, expectedType, runtime_1.MAX_COERCION_PATH_LENGTH);
-        if (path === void 0 || path.size() === 0)
-          continue;
-        let cost = 1;
-        for (let j = 0; j < path.size(); j++) {
-          cost += path.get(j).cost;
-        }
-        if (bestCost === void 0 || cost < bestCost)
-          bestCost = cost;
-      }
-    }
-    return bestCost;
-  }
-  function classifyExactOrFieldCompatibility(outputType, expectedType, catalogs) {
-    if (!hasTypeConstraint(expectedType) || !outputType || outputType === runtime_1.CoreTypeIds.Unknown) {
-      return { compatibility: TileCompatibility.Unchecked, cost: 0 };
-    }
-    if (outputType === expectedType) {
-      return { compatibility: TileCompatibility.Exact, cost: 0 };
-    }
-    if (accessorReadsFieldType(outputType, expectedType, catalogs)) {
-      return { compatibility: TileCompatibility.Conversion, cost: 1 };
-    }
-    return void 0;
-  }
-  function accessorReadsFieldType(structTypeId, fieldType, catalogs) {
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const allTiles = catalogs.get(ci).getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind !== "accessor")
-          continue;
-        const accessorDef = tileDef;
-        if (accessorDef.structTypeId === structTypeId && accessorDef.fieldTypeId === fieldType)
-          return true;
-      }
-    }
-    return false;
-  }
-  function collectFilledSlotIds(expr, excludeSlotId) {
-    const ids = list_1.List.empty();
-    let excluded = false;
-    for (let i = 0; i < expr.anons.size(); i++) {
-      const id3 = expr.anons.get(i).slotId;
-      if (!excluded && id3 === excludeSlotId) {
-        excluded = true;
-        continue;
-      }
-      ids.push(id3);
-    }
-    for (let i = 0; i < expr.parameters.size(); i++) {
-      const id3 = expr.parameters.get(i).slotId;
-      if (!excluded && id3 === excludeSlotId) {
-        excluded = true;
-        continue;
-      }
-      ids.push(id3);
-    }
-    for (let i = 0; i < expr.modifiers.size(); i++) {
-      const id3 = expr.modifiers.get(i).slotId;
-      if (!excluded && id3 === excludeSlotId) {
-        excluded = true;
-        continue;
-      }
-      ids.push(id3);
-    }
-    return ids.asReadonly();
-  }
-  function countSlotFills(slotId, filledSlotIds) {
-    let count = 0;
-    for (let i = 0; i < filledSlotIds.size(); i++) {
-      if (filledSlotIds.get(i) === slotId)
-        count++;
-    }
-    return count;
-  }
-  function findArgSlotBySpec(spec, argSlots) {
-    for (let i = 0; i < argSlots.size(); i++) {
-      const slot = argSlots.get(i);
-      if ((0, runtime_1.isDeclaredArgSlot)(slot) && slot.argSpec === spec)
-        return slot;
-    }
-    return void 0;
-  }
-  function specHasAnyFill(spec, argSlots, filledSlotIds) {
-    switch (spec.type) {
-      case "arg": {
-        const slot = findArgSlotBySpec(spec, argSlots);
-        return slot !== void 0 && isSlotFilled(slot.slotId, filledSlotIds);
-      }
-      case "seq":
-      case "bag":
-        for (const item of spec.items) {
-          if (specHasAnyFill(item, argSlots, filledSlotIds))
-            return true;
-        }
-        return false;
-      case "choice":
-        for (const option of spec.options) {
-          if (specHasAnyFill(option, argSlots, filledSlotIds))
-            return true;
-        }
-        return false;
-      case "optional":
-      case "repeat":
-        return specHasAnyFill(spec.item, argSlots, filledSlotIds);
-      case "conditional":
-        if (specHasAnyFill(spec.then, argSlots, filledSlotIds))
-          return true;
-        return spec.else !== void 0 && specHasAnyFill(spec.else, argSlots, filledSlotIds);
-      default: {
-        const _exhaustive = spec;
-        return _exhaustive;
-      }
-    }
-  }
-  function findNamedSpec(spec, name) {
-    if (spec.name === name)
-      return spec;
-    switch (spec.type) {
-      case "arg":
-        return void 0;
-      case "seq":
-      case "bag":
-        for (const item of spec.items) {
-          const found = findNamedSpec(item, name);
-          if (found !== void 0)
-            return found;
-        }
-        return void 0;
-      case "choice":
-        for (const option of spec.options) {
-          const found = findNamedSpec(option, name);
-          if (found !== void 0)
-            return found;
-        }
-        return void 0;
-      case "optional":
-      case "repeat":
-        return findNamedSpec(spec.item, name);
-      case "conditional": {
-        const found = findNamedSpec(spec.then, name);
-        if (found !== void 0)
-          return found;
-        return spec.else !== void 0 ? findNamedSpec(spec.else, name) : void 0;
-      }
-      default: {
-        const _exhaustive = spec;
-        return _exhaustive;
-      }
-    }
-  }
-  function hasUnfilledRequiredArg(spec, argSlots, filledSlotIds, rootSpec) {
-    switch (spec.type) {
-      case "arg": {
-        if (spec.required === false)
-          return false;
-        const slot = findArgSlotBySpec(spec, argSlots);
-        return slot !== void 0 && !isSlotFilled(slot.slotId, filledSlotIds);
-      }
-      case "seq":
-      case "bag":
-        for (const item of spec.items) {
-          if (hasUnfilledRequiredArg(item, argSlots, filledSlotIds, rootSpec))
-            return true;
-        }
-        return false;
-      case "optional":
-        return false;
-      case "repeat":
-        return (spec.min ?? 0) > 0 && !specHasAnyFill(spec.item, argSlots, filledSlotIds);
-      case "choice": {
-        for (const option of spec.options) {
-          if (specHasAnyFill(option, argSlots, filledSlotIds)) {
-            return hasUnfilledRequiredArg(option, argSlots, filledSlotIds, rootSpec);
-          }
-        }
-        return true;
-      }
-      case "conditional": {
-        const condSpec = findNamedSpec(rootSpec, spec.condition);
-        const conditionMet = condSpec !== void 0 && specHasAnyFill(condSpec, argSlots, filledSlotIds);
-        if (conditionMet)
-          return hasUnfilledRequiredArg(spec.then, argSlots, filledSlotIds, rootSpec);
-        return spec.else !== void 0 && hasUnfilledRequiredArg(spec.else, argSlots, filledSlotIds, rootSpec);
-      }
-      default: {
-        const _exhaustive = spec;
-        return _exhaustive;
-      }
-    }
-  }
-  function collectAvailableArgSlots(spec, argSlots, filledSlotIds, available, repeatMax, rootSpec) {
-    switch (spec.type) {
-      case "arg": {
-        const slot = findArgSlotBySpec(spec, argSlots);
-        if (slot === void 0)
-          break;
-        const fillCount = countSlotFills(slot.slotId, filledSlotIds);
-        if (repeatMax === void 0 || fillCount < repeatMax) {
-          available.push(slot);
-        }
-        break;
-      }
-      case "bag":
-        for (const item of spec.items) {
-          collectAvailableArgSlots(item, argSlots, filledSlotIds, available, repeatMax, rootSpec);
-        }
-        break;
-      case "choice": {
-        let selectedOption;
-        for (const option of spec.options) {
-          if (specHasAnyFill(option, argSlots, filledSlotIds)) {
-            selectedOption = option;
-            break;
-          }
-        }
-        if (selectedOption !== void 0) {
-          collectAvailableArgSlots(selectedOption, argSlots, filledSlotIds, available, repeatMax, rootSpec);
-        } else {
-          for (const option of spec.options) {
-            collectAvailableArgSlots(option, argSlots, filledSlotIds, available, repeatMax, rootSpec);
-          }
-        }
-        break;
-      }
-      case "optional":
-        collectAvailableArgSlots(spec.item, argSlots, filledSlotIds, available, repeatMax, rootSpec);
-        break;
-      case "repeat":
-        collectAvailableArgSlots(spec.item, argSlots, filledSlotIds, available, spec.max, rootSpec);
-        break;
-      case "seq":
-        for (const item of spec.items) {
-          collectAvailableArgSlots(item, argSlots, filledSlotIds, available, repeatMax, rootSpec);
-        }
-        break;
-      case "conditional": {
-        const condSpec = findNamedSpec(rootSpec, spec.condition);
-        const conditionMet = condSpec !== void 0 && specHasAnyFill(condSpec, argSlots, filledSlotIds);
-        if (conditionMet) {
-          collectAvailableArgSlots(spec.then, argSlots, filledSlotIds, available, repeatMax, rootSpec);
-        } else if (spec.else !== void 0) {
-          collectAvailableArgSlots(spec.else, argSlots, filledSlotIds, available, repeatMax, rootSpec);
-        }
-        break;
-      }
-    }
-  }
-  function isUnfinishedValue(value2) {
-    switch (value2.kind) {
-      case "empty":
-      case "errorExpr":
-        return true;
-      case "binaryOp":
-        return isUnfinishedValue(value2.right);
-      case "unaryOp":
-        return isUnfinishedValue(value2.operand);
-      case "assignment":
-        return isUnfinishedValue(value2.value);
-      default:
-        return false;
-    }
-  }
-  function isEmptyOpenGroup(value2) {
-    return value2.kind === "errorExpr" && value2.parenGroup === "unclosed";
-  }
-  function hasUnfinishedValue(expr) {
-    return expr.kind === "parameter" && expr.value !== void 0 && isUnfinishedValue(expr.value);
-  }
-  function isLoneWord(expr) {
-    return expr.kind === "parameter" && expr.value === void 0;
-  }
-  function declaresOptionalValue(actionExpr, slotId) {
-    return (0, runtime_1.findPresenceSlotId)(actionExpr.tileDef.action.callDef.argSlots, slotId) !== void 0;
-  }
-  function valueOfWordAt(actionExpr, tileIndex) {
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      const slot = actionExpr.parameters.get(i);
-      if (slot.at === tileIndex && slot.expr.kind === "parameter")
-        return slot.expr.value;
-    }
-    return void 0;
-  }
-  function wordAwaitingValueAt(actionExpr, tileIndex) {
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      const slot = actionExpr.parameters.get(i);
-      const word = slot.expr;
-      if (word.kind !== "parameter" || slot.at + 1 !== tileIndex)
-        continue;
-      return word.value === void 0 || word.span.to === tileIndex + 1 ? { ...slot, expr: word } : void 0;
-    }
-    return void 0;
-  }
-  function hasParametersNeedingValues(actionExpr, awaitedWord, excludeSlotId) {
-    if (awaitedWord !== void 0 && !declaresOptionalValue(actionExpr, awaitedWord.slotId))
-      return true;
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      if (actionExpr.parameters.get(i).slotId === excludeSlotId)
-        continue;
-      if (hasUnfinishedValue(actionExpr.parameters.get(i).expr))
-        return true;
-    }
-    return false;
-  }
-  function holdsStrandedLoneWord(expr, sideEnd, replacedIndex) {
-    switch (expr.kind) {
-      case "binaryOp":
-        return holdsStrandedLoneWord(expr.left, sideEnd, replacedIndex) || holdsStrandedLoneWord(expr.right, sideEnd, replacedIndex);
-      case "unaryOp":
-        return holdsStrandedLoneWord(expr.operand, sideEnd, replacedIndex);
-      case "assignment":
-        return holdsStrandedLoneWord(expr.value, sideEnd, replacedIndex);
-      case "fieldAccess":
-        return holdsStrandedLoneWord(expr.object, sideEnd, replacedIndex);
-      case "sensor":
-      case "actuator":
-        for (let i = 0; i < expr.parameters.size(); i++) {
-          const slot = expr.parameters.get(i);
-          const word = slot.expr;
-          if (!isLoneWord(word) || declaresOptionalValue(expr, slot.slotId))
-            continue;
-          if (word.span.to !== sideEnd && word.span.to !== replacedIndex && slot.at !== replacedIndex)
-            return true;
-        }
-        return false;
-      default:
-        return false;
-    }
-  }
-  function hasIncompleteAnonValues(actionExpr, excludeSlotId) {
-    for (let i = 0; i < actionExpr.anons.size(); i++) {
-      if (actionExpr.anons.get(i).slotId === excludeSlotId)
-        continue;
-      const anonExpr = actionExpr.anons.get(i).expr;
-      if (anonExpr.kind !== "empty" && anonExpr.kind !== "errorExpr" && !isCompleteValueExpr(anonExpr)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  function holdsUnclosedParenGroup(expr) {
-    if (expr.parenGroup === "unclosed")
-      return true;
-    switch (expr.kind) {
-      case "binaryOp":
-        return holdsUnclosedParenGroup(expr.left) || holdsUnclosedParenGroup(expr.right);
-      case "unaryOp":
-        return holdsUnclosedParenGroup(expr.operand);
-      case "assignment":
-        return holdsUnclosedParenGroup(expr.target) || holdsUnclosedParenGroup(expr.value);
-      case "parameter":
-        return expr.value !== void 0 && holdsUnclosedParenGroup(expr.value);
-      case "fieldAccess":
-        return holdsUnclosedParenGroup(expr.object);
-      case "errorExpr":
-        return expr.expr !== void 0 && holdsUnclosedParenGroup(expr.expr);
-      case "sensor":
-      case "actuator":
-        return hasUnclosedParenGroupInArgs(expr);
-      default:
-        return false;
-    }
-  }
-  function slotsHoldUnclosedParenGroup(slots, excludeSlotId) {
-    for (let i = 0; i < slots.size(); i++) {
-      if (slots.get(i).slotId === excludeSlotId)
-        continue;
-      if (holdsUnclosedParenGroup(slots.get(i).expr))
-        return true;
-    }
-    return false;
-  }
-  function hasUnclosedParenGroupInArgs(actionExpr, excludeSlotId) {
-    return slotsHoldUnclosedParenGroup(actionExpr.anons, excludeSlotId) || slotsHoldUnclosedParenGroup(actionExpr.parameters, excludeSlotId);
-  }
-  function actionCallTakesArgs(actionExpr, awaitedWord, unclosedParenDepth) {
-    const callDef2 = actionExpr.tileDef.action.callDef;
-    const availableArgSlots = list_1.List.empty();
-    collectAvailableArgSlots(callDef2.callSpec, callDef2.argSlots, collectFilledSlotIds(actionExpr), availableArgSlots, 1, callDef2.callSpec);
-    return availableArgSlots.size() > 0 || awaitedWord !== void 0 || hasParametersNeedingValues(actionExpr, awaitedWord) || hasIncompleteAnonValues(actionExpr) || (unclosedParenDepth ?? 0) > 0 && hasUnclosedParenGroupInArgs(actionExpr);
-  }
-  function hasStructValuePendingAccessor(actionExpr, catalogs, types2, excludeSlotId) {
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      if (actionExpr.parameters.get(i).slotId === excludeSlotId)
-        continue;
-      const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind !== "parameter")
-        continue;
-      if (slotExpr.value === void 0 || !isCompleteValueExpr(slotExpr.value))
-        continue;
-      const outputType = getExprOutputType(slotExpr.value);
-      if (outputType === void 0 || outputType === slotExpr.tileDef.dataType)
-        continue;
-      const typeDef = types2.get(outputType);
-      if (typeDef && typeDef.coreType === runtime_1.NativeType.Struct)
-        return true;
-    }
-    const callDef2 = actionExpr.tileDef.action.callDef;
-    for (let i = 0; i < actionExpr.anons.size(); i++) {
-      if (actionExpr.anons.get(i).slotId === excludeSlotId)
-        continue;
-      const anonExpr = actionExpr.anons.get(i).expr;
-      if (!isCompleteValueExpr(anonExpr))
-        continue;
-      const outputType = getExprOutputType(anonExpr);
-      if (outputType === void 0)
-        continue;
-      const typeDef = types2.get(outputType);
-      if (!typeDef || typeDef.coreType !== runtime_1.NativeType.Struct)
-        continue;
-      const slotId = actionExpr.anons.get(i).slotId;
-      for (let j = 0; j < callDef2.argSlots.size(); j++) {
-        const slotDef = callDef2.argSlots.get(j);
-        if ((0, runtime_1.isDeclaredArgSlot)(slotDef) && slotDef.slotId === slotId) {
-          const argTileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
-          if (argTileDef && argTileDef.kind === "parameter") {
-            const expectedType = argTileDef.dataType;
-            if (outputType !== expectedType)
-              return true;
-          }
-          break;
-        }
-      }
-    }
-    return false;
-  }
-  function collectActionCallExpectedTypes(actionExpr, catalogs, types2) {
-    const callDef2 = actionExpr.tileDef.action.callDef;
-    const filledSlotIds = collectFilledSlotIds(actionExpr);
-    const availableSlots = list_1.List.empty();
-    collectAvailableArgSlots(callDef2.callSpec, callDef2.argSlots, filledSlotIds, availableSlots, 1, callDef2.callSpec);
-    const expectedTypes2 = list_1.List.empty();
-    for (let i = 0; i < availableSlots.size(); i++) {
-      const slot = availableSlots.get(i);
-      if (!slot.argSpec.anonymous)
-        continue;
-      const argTileDef = findTileInCatalogs(slot.argSpec.tileId, catalogs);
-      if (argTileDef && argTileDef.kind === "parameter") {
-        expectedTypes2.push(argTileDef.dataType);
-      }
-    }
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      const slotExpr = actionExpr.parameters.get(i).expr;
-      if (hasUnfinishedValue(slotExpr)) {
-        expectedTypes2.push(slotExpr.tileDef.dataType);
-      }
-    }
-    for (let i = 0; i < actionExpr.anons.size(); i++) {
-      const anonExpr = actionExpr.anons.get(i).expr;
-      const slotId = actionExpr.anons.get(i).slotId;
-      const slotAcceptedTypes = list_1.List.empty();
-      for (let j = 0; j < callDef2.argSlots.size(); j++) {
-        const slotDef = callDef2.argSlots.get(j);
-        if ((0, runtime_1.isDeclaredArgSlot)(slotDef) && slotDef.slotId === slotId) {
-          const argTileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
-          if (argTileDef && argTileDef.kind === "parameter") {
-            slotAcceptedTypes.push(argTileDef.dataType);
-          }
-          if (slotDef.choiceGroup !== void 0) {
-            for (let k = 0; k < callDef2.argSlots.size(); k++) {
-              const sibling = callDef2.argSlots.get(k);
-              if (!(0, runtime_1.isDeclaredArgSlot)(sibling))
-                continue;
-              if (sibling.choiceGroup !== slotDef.choiceGroup || sibling.slotId === slotId)
-                continue;
-              if (!sibling.argSpec.anonymous)
-                continue;
-              const siblingTileDef = findTileInCatalogs(sibling.argSpec.tileId, catalogs);
-              if (siblingTileDef && siblingTileDef.kind === "parameter") {
-                slotAcceptedTypes.push(siblingTileDef.dataType);
-              }
-            }
-          }
-          break;
-        }
-      }
-      if (slotAcceptedTypes.size() === 0)
-        continue;
-      if (anonExpr.kind !== "empty" && anonExpr.kind !== "errorExpr" && !isCompleteValueExpr(anonExpr)) {
-        expectedTypes2.push(...slotAcceptedTypes.toArray());
-        continue;
-      }
-      if (isCompleteValueExpr(anonExpr)) {
-        const outputType = getExprOutputType(anonExpr);
-        if (outputType !== void 0 && !slotAcceptedTypes.contains(outputType)) {
-          const typeDef = types2.get(outputType);
-          if (typeDef && typeDef.coreType === runtime_1.NativeType.Struct) {
-            expectedTypes2.push(...slotAcceptedTypes.toArray());
-          }
-        }
-      }
-    }
-    return expectedTypes2;
-  }
-  function isCompleteValueExpr(expr) {
-    switch (expr.kind) {
-      case "literal":
-      case "variable":
-      case "output":
-      case "sensor":
-      case "fieldAccess":
-        return true;
-      case "binaryOp":
-        return isCompleteValueExpr(expr.right);
-      case "unaryOp":
-        return isCompleteValueExpr(expr.operand);
-      case "assignment":
-        return isCompleteValueExpr(expr.value);
-      default:
-        return false;
-    }
-  }
-  function isArithmeticValueExpr(expr) {
-    if (expr.parenGroup !== void 0)
-      return true;
-    switch (expr.kind) {
-      case "binaryOp":
-        return (0, parser_1.isArithmeticOperator)(expr.operator.op.id) && isArithmeticValueExpr(expr.left) && isArithmeticValueExpr(expr.right);
-      case "unaryOp":
-        return isArithmeticValueExpr(expr.operand);
-      case "assignment":
-        return false;
-      default:
-        return true;
-    }
-  }
-  function operatorStandsInSensorValue(expr, tileIndex, inSensorValue) {
-    const inValue = inSensorValue && expr.parenGroup === void 0;
-    const within = (child, childInValue) => exprContainsTileIndex(child, tileIndex) && operatorStandsInSensorValue(child, tileIndex, childInValue);
-    switch (expr.kind) {
-      case "binaryOp":
-        if (exprContainsTileIndex(expr.left, tileIndex))
-          return operatorStandsInSensorValue(expr.left, tileIndex, inValue);
-        if (exprContainsTileIndex(expr.right, tileIndex))
-          return operatorStandsInSensorValue(expr.right, tileIndex, inValue);
-        return inValue;
-      case "assignment":
-        if (exprContainsTileIndex(expr.target, tileIndex))
-          return operatorStandsInSensorValue(expr.target, tileIndex, inValue);
-        if (exprContainsTileIndex(expr.value, tileIndex))
-          return operatorStandsInSensorValue(expr.value, tileIndex, inValue);
-        return inValue;
-      case "unaryOp":
-        return within(expr.operand, inValue);
-      case "fieldAccess":
-        return within(expr.object, inValue);
-      case "errorExpr":
-        return expr.expr !== void 0 && within(expr.expr, inValue);
-      case "sensor":
-      case "actuator": {
-        const callIsSensor = expr.kind === "sensor";
-        for (let i = 0; i < expr.anons.size(); i++) {
-          if (within(expr.anons.get(i).expr, callIsSensor))
-            return true;
-        }
-        for (let i = 0; i < expr.parameters.size(); i++) {
-          const word = expr.parameters.get(i).expr;
-          if (word.kind === "parameter" && word.value !== void 0 && within(word.value, callIsSensor))
-            return true;
-        }
-        return false;
-      }
-      default:
-        return false;
-    }
-  }
-  function resultTakerAfterSensorValue(root, call, filledSlotIds) {
-    const callDef2 = call.tileDef.action.callDef;
-    const hasRequiredArgs = !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec);
-    if (call.parenGroup !== void 0)
-      return hasRequiredArgs ? call : void 0;
-    if (call === root)
-      return void 0;
-    return resultTakerWithin(root, root, call, hasRequiredArgs);
-  }
-  function resultTakerWithin(expr, region, call, hasRequiredArgs) {
-    const top = expr.parenGroup !== void 0 ? expr : region;
-    if (expr === call)
-      return top !== void 0 && hasRequiredArgs ? call : void 0;
-    const holdsCall = (child) => exprContainsTileIndex(child, call.span.from);
-    switch (expr.kind) {
-      case "unaryOp":
-        if (expr.operand === call)
-          return top !== void 0 && hasRequiredArgs ? expr : void 0;
-        return resultTakerWithin(expr.operand, top, call, hasRequiredArgs);
-      case "binaryOp":
-        if (expr.right === call)
-          return top;
-        return resultTakerWithin(holdsCall(expr.left) ? expr.left : expr.right, top, call, hasRequiredArgs);
-      case "assignment":
-        if (expr.value === call)
-          return top;
-        return resultTakerWithin(holdsCall(expr.target) ? expr.target : expr.value, top, call, hasRequiredArgs);
-      case "fieldAccess":
-        return resultTakerWithin(expr.object, top, call, hasRequiredArgs);
-      case "errorExpr":
-        return expr.expr !== void 0 ? resultTakerWithin(expr.expr, top, call, hasRequiredArgs) : void 0;
-      case "sensor":
-      case "actuator": {
-        for (let i = 0; i < expr.anons.size(); i++) {
-          const value2 = expr.anons.get(i).expr;
-          if (holdsCall(value2)) {
-            return resultTakerWithin(value2, expr.kind === "actuator" ? value2 : void 0, call, hasRequiredArgs);
-          }
-        }
-        for (let i = 0; i < expr.parameters.size(); i++) {
-          const word = expr.parameters.get(i).expr;
-          if (word.kind === "parameter" && word.value !== void 0 && holdsCall(word.value)) {
-            const value2 = word.value;
-            return resultTakerWithin(value2, expr.kind === "actuator" ? value2 : void 0, call, hasRequiredArgs);
-          }
-        }
-        return void 0;
-      }
-      default:
-        return void 0;
-    }
-  }
-  function afterClosedGroup(context2, expr) {
-    return context2.replaceTileIndex === void 0 && expr.parenGroup === "closed";
-  }
-  function incompleteExprExpectedType(expr, operatorOverloads, conversions2) {
-    switch (expr.kind) {
-      case "assignment":
-        if (expr.target.kind === "fieldAccess") {
-          return expr.target.accessor.fieldTypeId;
-        }
-        return expr.target.tileDef.varType;
-      case "binaryOp":
-        if (!isCompleteValueExpr(expr.right)) {
-          const nestedType = incompleteExprExpectedType(expr.right, operatorOverloads);
-          if (nestedType !== void 0)
-            return nestedType;
-          if (operatorOverloads) {
-            const leftType = getExprOutputType(expr.left, operatorOverloads);
-            if (leftType) {
-              const allOverloads = expr.operator.op.overloads();
-              let rhsType;
-              let ambiguous = false;
-              for (let i = 0; i < allOverloads.size(); i++) {
-                const overload = allOverloads.get(i);
-                if (overload.argTypes[0] === leftType && overload.argTypes[1] !== void 0) {
-                  const rhs = overload.argTypes[1];
-                  if (rhs === runtime_1.CoreTypeIds.Nil)
-                    continue;
-                  if (rhsType === void 0) {
-                    rhsType = rhs;
-                  } else if (rhsType !== rhs) {
-                    ambiguous = true;
-                    break;
-                  }
-                }
-              }
-              if (!ambiguous && rhsType !== void 0)
-                return rhsType;
-            }
-          }
-        }
-        return void 0;
-      case "unaryOp":
-        if (!isCompleteValueExpr(expr.operand)) {
-          return incompleteExprExpectedType(expr.operand, operatorOverloads);
-        }
-        return void 0;
-      default:
-        return void 0;
-    }
-  }
-  function equalityTakesNilOnRight(operator, leftType, operatorOverloads) {
-    const opId = operator.op.id;
-    if (opId !== runtime_1.CoreOpId.EqualTo && opId !== runtime_1.CoreOpId.NotEqualTo)
-      return false;
-    return leftType !== void 0 && operatorOverloads.resolve(opId, [leftType, runtime_1.CoreTypeIds.Nil]) !== void 0;
-  }
-  function missingOperandTakesNil(expr, operatorOverloads, conversions2) {
-    switch (expr.kind) {
-      case "binaryOp": {
-        if (isCompleteValueExpr(expr.right))
-          return false;
-        if (expr.right.kind !== "empty" && expr.right.kind !== "errorExpr") {
-          return missingOperandTakesNil(expr.right, operatorOverloads);
-        }
-        const leftType = getExprOutputType(expr.left, operatorOverloads);
-        return equalityTakesNilOnRight(expr.operator, leftType, operatorOverloads);
-      }
-      case "unaryOp":
-        return !isCompleteValueExpr(expr.operand) && missingOperandTakesNil(expr.operand, operatorOverloads);
-      case "assignment":
-        if (isCompleteValueExpr(expr.value))
-          return false;
-        if (expr.value.kind === "empty" || expr.value.kind === "errorExpr")
-          return true;
-        return missingOperandTakesNil(expr.value, operatorOverloads);
-      default:
-        return false;
-    }
-  }
-  function trailingPrimaryExpr(expr) {
-    switch (expr.kind) {
-      case "binaryOp":
-        return trailingPrimaryExpr(expr.right);
-      case "unaryOp":
-        return trailingPrimaryExpr(expr.operand);
-      case "assignment":
-        return trailingPrimaryExpr(expr.value);
-      default:
-        return expr;
-    }
-  }
-  function trailingPrimaryAcceptedTypes(expr, operatorOverloads, conversions2) {
-    switch (expr.kind) {
-      case "assignment": {
-        const deeper = trailingPrimaryAcceptedTypes(expr.value, operatorOverloads);
-        if (deeper !== void 0)
-          return deeper;
-        const targetType = expr.target.kind === "fieldAccess" ? expr.target.accessor.fieldTypeId : expr.target.tileDef.varType;
-        return list_1.List.from([targetType]);
-      }
-      case "binaryOp": {
-        const deeper = trailingPrimaryAcceptedTypes(expr.right, operatorOverloads);
-        if (deeper !== void 0)
-          return deeper;
-        if (operatorOverloads) {
-          const leftType = getExprOutputType(expr.left, operatorOverloads);
-          if (leftType) {
-            const allOverloads = expr.operator.op.overloads();
-            let rhsType;
-            let ambiguous = false;
-            for (let i = 0; i < allOverloads.size(); i++) {
-              const overload = allOverloads.get(i);
-              if (overload.argTypes[0] === leftType && overload.argTypes[1] !== void 0) {
-                const rhs = overload.argTypes[1];
-                if (rhsType === void 0) {
-                  rhsType = rhs;
-                } else if (rhsType !== rhs) {
-                  ambiguous = true;
-                  break;
-                }
-              }
-            }
-            if (!ambiguous && rhsType !== void 0)
-              return list_1.List.from([rhsType]);
-          }
-        }
-        return void 0;
-      }
-      case "unaryOp":
-        return trailingPrimaryAcceptedTypes(expr.operand, operatorOverloads);
-      default:
-        return void 0;
-    }
-  }
-  function trailingValueExpr(actionExpr) {
-    let trailing;
-    let trailingEnd = -1;
-    for (let i = 0; i < actionExpr.anons.size(); i++) {
-      const slotExpr = actionExpr.anons.get(i).expr;
-      if (isCompleteValueExpr(slotExpr) && slotExpr.span.to > trailingEnd) {
-        trailing = slotExpr;
-        trailingEnd = slotExpr.span.to;
-      }
-    }
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind === "parameter" && slotExpr.value !== void 0 && isCompleteValueExpr(slotExpr.value)) {
-        const valueExpr = slotExpr.value;
-        if (valueExpr.span.to > trailingEnd) {
-          trailing = valueExpr;
-          trailingEnd = valueExpr.span.to;
-        }
-      }
-    }
-    if (trailing === void 0)
-      return void 0;
-    for (let i = 0; i < actionExpr.modifiers.size(); i++) {
-      const modExpr = actionExpr.modifiers.get(i).expr;
-      if (modExpr.kind === "modifier" && modExpr.span.to > trailingEnd) {
-        return void 0;
-      }
-    }
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      const wordExpr = actionExpr.parameters.get(i).expr;
-      if (isLoneWord(wordExpr) && wordExpr.span.to > trailingEnd) {
-        return void 0;
-      }
-    }
-    return trailing;
-  }
-  function slotValueEndingAt(actionExpr, tileIndex) {
-    for (let i = 0; i < actionExpr.anons.size(); i++) {
-      const slotExpr = actionExpr.anons.get(i).expr;
-      if (isCompleteValueExpr(slotExpr) && slotExpr.span.to === tileIndex)
-        return slotExpr;
-    }
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      const slotExpr = actionExpr.parameters.get(i).expr;
-      if (slotExpr.kind === "parameter" && slotExpr.value !== void 0 && isCompleteValueExpr(slotExpr.value) && slotExpr.value.span.to === tileIndex) {
-        return slotExpr.value;
-      }
-    }
-    return void 0;
-  }
-  function getExprOutputType(expr, operatorOverloads, conversions2) {
-    switch (expr.kind) {
-      case "literal":
-        return expr.tileDef.valueType;
-      case "variable":
-        return expr.tileDef.varType;
-      case "sensor":
-        return expr.tileDef.outputType;
-      case "output":
-        return expr.tileDef.outputType;
-      case "actuator":
-        return runtime_1.CoreTypeIds.Void;
-      case "assignment":
-        if (expr.target.kind === "fieldAccess") {
-          return expr.target.accessor.fieldTypeId;
-        }
-        return expr.target.tileDef.varType;
-      case "fieldAccess":
-        return expr.accessor.fieldTypeId;
-      case "binaryOp": {
-        if (!operatorOverloads)
-          return void 0;
-        const leftType = getExprOutputType(expr.left, operatorOverloads);
-        const rightType = getExprOutputType(expr.right, operatorOverloads);
-        if (!leftType || !rightType)
-          return void 0;
-        const resolved = operatorOverloads.resolve(expr.operator.op.id, [leftType, rightType]);
-        return resolved == null ? void 0 : resolved.overload.resultType;
-      }
-      case "unaryOp": {
-        if (!operatorOverloads)
-          return void 0;
-        const operandType = getExprOutputType(expr.operand, operatorOverloads);
-        if (!operandType)
-          return void 0;
-        const resolved = operatorOverloads.resolve(expr.operator.op.id, [operandType]);
-        return resolved == null ? void 0 : resolved.overload.resultType;
-      }
-      default:
-        return void 0;
-    }
-  }
-  function operatorHasFirstOperandOverload(opDef, operandType) {
-    const allOverloads = opDef.op.overloads();
-    for (let i = 0; i < allOverloads.size(); i++) {
-      const overload = allOverloads.get(i);
-      const firstArgType = overload.argTypes[0];
-      if (firstArgType === operandType)
-        return true;
-    }
-    return false;
-  }
-  function effectiveLhsType(expr, candidatePrecedence, operatorOverloads, conversions2) {
-    if (expr.kind === "binaryOp") {
-      const outerPrec = expr.operator.op.parse.precedence;
-      if (candidatePrecedence > outerPrec) {
-        return effectiveLhsType(expr.right, candidatePrecedence, operatorOverloads);
-      }
-    }
-    return getExprOutputType(expr, operatorOverloads);
-  }
-  function isValueProducingTile(tileDef) {
-    switch (tileDef.kind) {
-      case "literal":
-      case "variable":
-      case "output":
-      case "sensor":
-      case "factory":
-      case "page":
-        return true;
-      default:
-        return false;
-    }
-  }
-  function isNilLiteral(tileDef) {
-    return tileDef.kind === "literal" && tileDef.valueType === runtime_1.CoreTypeIds.Nil;
-  }
-  function operandConstraint(operator, operandIndex, otherType, conversions2) {
-    const overloads = operator.op.overloads();
-    const operandTypes = list_1.List.empty();
-    for (let i = 0; i < overloads.size(); i++) {
-      const overload = overloads.get(i);
-      const ownType = overload.argTypes[operandIndex];
-      if (ownType === void 0)
-        continue;
-      if (otherType !== void 0) {
-        const otherSideType = overload.argTypes[1 - operandIndex];
-        if (otherSideType === void 0)
-          continue;
-        if (otherSideType !== otherType) {
-          const path = conversions2.findBestPath(otherType, otherSideType, runtime_1.MAX_COERCION_PATH_LENGTH);
-          if (path === void 0 || path.size() === 0)
-            continue;
-        }
-      }
-      let alreadyIncluded = false;
-      for (let j = 0; j < operandTypes.size(); j++) {
-        if (operandTypes.get(j) === ownType) {
-          alreadyIncluded = true;
-          break;
-        }
-      }
-      if (!alreadyIncluded)
-        operandTypes.push(ownType);
-    }
-    if (operandTypes.size() === 0)
-      return void 0;
-    return { kind: "operand", types: operandTypes.asReadonly() };
-  }
-  function exprContainsTileIndex(expr, tileIndex) {
-    switch (expr.kind) {
-      case "empty":
-        return false;
-      case "errorExpr":
-        return expr.span !== void 0 && tileIndex >= expr.span.from && tileIndex < expr.span.to;
-      default:
-        return tileIndex >= expr.span.from && tileIndex < expr.span.to;
-    }
-  }
-  function findReplacementRole(expr, tileIndex, parentRole, operatorOverloads, conversions2) {
-    var _a, _b;
-    switch (expr.kind) {
-      case "empty":
-      case "literal":
-      case "variable":
-      case "output":
-      case "modifier":
-        return parentRole;
-      case "errorExpr":
-        if (expr.expr && exprContainsTileIndex(expr.expr, tileIndex)) {
-          return findReplacementRole(expr.expr, tileIndex, parentRole, operatorOverloads, conversions2);
-        }
-        return parentRole;
-      case "binaryOp": {
-        if (exprContainsTileIndex(expr.left, tileIndex)) {
-          const rightType = getExprOutputType(expr.right, operatorOverloads);
-          return findReplacementRole(expr.left, tileIndex, { kind: "value", constraint: operandConstraint(expr.operator, 0, rightType, conversions2) }, operatorOverloads, conversions2);
-        }
-        if (exprContainsTileIndex(expr.right, tileIndex)) {
-          const leftType = getExprOutputType(expr.left, operatorOverloads);
-          const constraint = operandConstraint(expr.operator, 1, leftType, conversions2);
-          return findReplacementRole(expr.right, tileIndex, {
-            kind: "value",
-            constraint: (constraint == null ? void 0 : constraint.kind) === "operand" && equalityTakesNilOnRight(expr.operator, leftType, operatorOverloads) ? { ...constraint, takesNil: true } : constraint
-          }, operatorOverloads, conversions2);
-        }
-        return { kind: "infixOperator", leftExpr: expr.left, rightExpr: expr.right };
-      }
-      case "unaryOp": {
-        if (exprContainsTileIndex(expr.operand, tileIndex)) {
-          return findReplacementRole(expr.operand, tileIndex, { kind: "value", constraint: operandConstraint(expr.operator, 0, void 0, conversions2) }, operatorOverloads, conversions2);
-        }
-        return { kind: "prefixOperator", operandExpr: expr.operand };
-      }
-      case "assignment": {
-        if (exprContainsTileIndex(expr.target, tileIndex)) {
-          return findReplacementRole(expr.target, tileIndex, {
-            kind: "value",
-            constraint: {
-              kind: "assignTarget",
-              valueType: getExprOutputType(expr.value, operatorOverloads)
-            }
-          }, operatorOverloads, conversions2);
-        }
-        if (exprContainsTileIndex(expr.value, tileIndex)) {
-          const expectedType = expr.target.kind === "fieldAccess" ? expr.target.accessor.fieldTypeId : expr.target.tileDef.varType;
-          return findReplacementRole(expr.value, tileIndex, { kind: "value", constraint: { kind: "typed", expectedType, takesNil: true } }, operatorOverloads, conversions2);
-        }
-        return { kind: "infixOperator", leftExpr: expr.target, rightExpr: expr.value };
-      }
-      case "fieldAccess": {
-        if (exprContainsTileIndex(expr.object, tileIndex)) {
-          let constraint;
-          if (parentRole.kind === "value" && ((_a = parentRole.constraint) == null ? void 0 : _a.kind) === "assignTarget") {
-            constraint = { kind: "assignTarget" };
-          } else if (parentRole.kind === "value" && ((_b = parentRole.constraint) == null ? void 0 : _b.kind) === "accessorBase") {
-            constraint = parentRole.constraint;
-          } else {
-            constraint = { kind: "accessorBase", fieldType: expr.accessor.fieldTypeId };
-          }
-          return findReplacementRole(expr.object, tileIndex, { kind: "value", constraint }, operatorOverloads, conversions2);
-        }
-        return {
-          kind: "accessorPosition",
-          structTypeId: expr.accessor.structTypeId,
-          objectExpr: expr.object,
-          standsAlone: parentRole.kind === "expressionPosition"
-        };
-      }
-      case "parameter": {
-        if (expr.value !== void 0 && exprContainsTileIndex(expr.value, tileIndex)) {
-          if (expr.span.to === expr.span.from + 2 && parentRole.kind === "actionCallArg") {
-            return { kind: "actionCallArg", actionExpr: parentRole.actionExpr };
-          }
-          return findReplacementRole(expr.value, tileIndex, {
-            kind: "value",
-            constraint: {
-              kind: "typed",
-              expectedType: expr.tileDef.dataType,
-              takesNil: expr.value.parenGroup !== void 0
-            }
-          }, operatorOverloads, conversions2);
-        }
-        return parentRole;
-      }
-      case "actuator":
-      case "sensor": {
-        for (let i = 0; i < expr.anons.size(); i++) {
-          const slot = expr.anons.get(i);
-          if (exprContainsTileIndex(slot.expr, tileIndex)) {
-            return findReplacementRole(slot.expr, tileIndex, { kind: "actionCallArg", actionExpr: expr, excludeSlotId: slot.slotId }, operatorOverloads, conversions2);
-          }
-        }
-        for (let i = 0; i < expr.parameters.size(); i++) {
-          const slot = expr.parameters.get(i);
-          if (exprContainsTileIndex(slot.expr, tileIndex)) {
-            return findReplacementRole(slot.expr, tileIndex, { kind: "actionCallArg", actionExpr: expr, excludeSlotId: slot.slotId }, operatorOverloads, conversions2);
-          }
-        }
-        for (let i = 0; i < expr.modifiers.size(); i++) {
-          const slot = expr.modifiers.get(i);
-          if (exprContainsTileIndex(slot.expr, tileIndex)) {
-            return findReplacementRole(slot.expr, tileIndex, { kind: "actionCallArg", actionExpr: expr, excludeSlotId: slot.slotId }, operatorOverloads, conversions2);
-          }
-        }
-        if (tileIndex === expr.span.from) {
-          return parentRole;
-        }
-        return {
-          kind: "actionCallArg",
-          actionExpr: expr,
-          excludeSlotId: findOwningSlotId(expr, tileIndex)
-        };
-      }
-    }
-  }
-  function findOwningSlotId(actionExpr, tileIndex) {
-    let bestBeforeId;
-    let bestBeforeDist;
-    let bestAfterId;
-    let bestAfterDist;
-    const checkSlot = (span, slotId) => {
-      if (span.from > tileIndex) {
-        const dist = span.from - tileIndex;
-        if (bestBeforeDist === void 0 || dist < bestBeforeDist) {
-          bestBeforeDist = dist;
-          bestBeforeId = slotId;
-        }
-      } else if (tileIndex >= span.to) {
-        const dist = tileIndex - span.to;
-        if (bestAfterDist === void 0 || dist < bestAfterDist) {
-          bestAfterDist = dist;
-          bestAfterId = slotId;
-        }
-      }
-    };
-    for (let i = 0; i < actionExpr.anons.size(); i++) {
-      const anonExpr = actionExpr.anons.get(i).expr;
-      if (anonExpr.kind !== "empty" && anonExpr.span !== void 0) {
-        checkSlot(anonExpr.span, actionExpr.anons.get(i).slotId);
-      }
-    }
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      const paramExpr = actionExpr.parameters.get(i).expr;
-      if (paramExpr.kind !== "empty" && paramExpr.span !== void 0) {
-        checkSlot(paramExpr.span, actionExpr.parameters.get(i).slotId);
-      }
-    }
-    for (let i = 0; i < actionExpr.modifiers.size(); i++) {
-      const modExpr = actionExpr.modifiers.get(i).expr;
-      if (modExpr.kind !== "empty" && modExpr.span !== void 0) {
-        checkSlot(modExpr.span, actionExpr.modifiers.get(i).slotId);
-      }
-    }
-    return bestBeforeId ?? bestAfterId;
-  }
-  function whenExprResultType(expr, operatorOverloads, conversions2) {
-    const outputType = getExprOutputType(expr, operatorOverloads);
-    if (outputType === void 0 || outputType === runtime_1.CoreTypeIds.Unknown || outputType === runtime_1.CoreTypeIds.Void) {
-      return void 0;
-    }
-    return outputType;
-  }
-  function getRuleWhenResultType(ruleDef, operatorOverloads, conversions2) {
-    let current = ruleDef;
-    while (current) {
-      const whenTiles = current.when().tiles();
-      if (whenTiles.size() > 0) {
-        const expr = parseTilesForSuggestions(whenTiles);
-        return whenExprResultType(expr, operatorOverloads);
-      }
-      if (current.trigger() !== interfaces_1.RuleTriggerMode.When) {
-        return runtime_1.CoreTypeIds.Boolean;
-      }
-      current = current.ancestor();
-    }
-    return void 0;
-  }
-  function availableWhenResultType(ruleDef, ruleSide, operatorOverloads, conversions2) {
-    if (ruleDef === void 0)
-      return void 0;
-    if (ruleSide === interfaces_1.RuleSide.When) {
-      const ancestor = ruleDef.ancestor();
-      return ancestor ? getRuleWhenResultType(ancestor, operatorOverloads) : void 0;
-    }
-    return getRuleWhenResultType(ruleDef, operatorOverloads);
-  }
-  function collectRuleHierarchyCapabilities(ruleDef) {
-    let result = new bitset_1.BitSet();
-    let current = ruleDef;
-    while (current) {
-      result = (0, parser_1.collectProvidedCapabilities)(current.when().tiles(), result);
-      result = (0, parser_1.collectProvidedCapabilities)(current.do().tiles(), result);
-      current = current.ancestor();
-    }
-    return result;
-  }
-  function collectRuleHierarchyOutputKeys(ruleDef) {
-    const result = new uniqueset_1.UniqueSet();
-    let current = ruleDef;
-    while (current) {
-      (0, parser_1.collectProvidedOutputKeys)(current.when().tiles(), result);
-      (0, parser_1.collectProvidedOutputKeys)(current.do().tiles(), result);
-      current = current.ancestor();
-    }
-    return result;
-  }
-  function hasPrecedingSiblingRule(ruleDef) {
-    var _a;
-    if (ruleDef === void 0)
-      return false;
-    const ancestor = ruleDef.ancestor();
-    const siblings = ancestor ? ancestor.children() : (_a = ruleDef.page()) == null ? void 0 : _a.children();
-    if (siblings === void 0)
-      return false;
-    return siblings.indexOf(ruleDef) > 0;
-  }
-  function availableTriggerModes(ruleDef) {
-    if (!hasPrecedingSiblingRule(ruleDef)) {
-      return list_1.List.from([interfaces_1.RuleTriggerMode.When]);
-    }
-    return list_1.List.from([interfaces_1.RuleTriggerMode.When, interfaces_1.RuleTriggerMode.Otherwise, interfaces_1.RuleTriggerMode.Then]);
-  }
-  function suggestTiles(context2, catalogs, services2) {
-    const { conversions: conversions2 } = services2.shared;
-    const { operatorOverloads } = services2.edit;
-    const { types: types2 } = services2.runtime;
-    const result = {
-      exact: list_1.List.empty(),
-      withConversion: list_1.List.empty()
-    };
-    const availableWhenResult = availableWhenResultType(context2.ruleDef, context2.ruleSide, operatorOverloads);
-    const expr = context2.expr ?? { nodeId: 0, kind: "empty" };
-    if (context2.replaceTileIndex !== void 0 && context2.matchedParen !== void 0) {
-      if (isPlacementValid(context2.matchedParen, context2.ruleSide)) {
-        result.exact.push({
-          tileDef: context2.matchedParen,
-          compatibility: TileCompatibility.Unchecked,
-          conversionCost: 0
-        });
-      }
-      return result;
-    }
-    if (expr.kind !== "empty" && expr.kind !== "errorExpr" && holdsStrandedLoneWord(expr, expr.parenGroup === "closed" ? void 0 : expr.span.to, context2.replaceTileIndex)) {
-      return result;
-    }
-    if (context2.replaceTileIndex !== void 0 && expr.kind !== "empty") {
-      if (exprContainsTileIndex(expr, context2.replaceTileIndex)) {
-        const role = findReplacementRole(expr, context2.replaceTileIndex, { kind: "expressionPosition" }, operatorOverloads, conversions2);
-        suggestForReplacementRole(role, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result);
-        return result;
-      }
-    }
-    switch (expr.kind) {
-      case "empty":
-      case "errorExpr":
-        suggestExpressionTiles(context2, catalogs, conversions2, types2, availableWhenResult, result);
-        break;
-      case "actuator":
-      case "sensor": {
-        if (afterClosedGroup(context2, expr)) {
-          const groupType = getExprOutputType(expr, operatorOverloads) ?? getExprOutputType(expr);
-          suggestInfixOperators(context2, catalogs, conversions2, result, groupType, operatorOverloads, expr);
-          suggestCloseParenIfNeeded(context2, catalogs, result);
-          suggestAccessorTiles(context2, catalogs, types2, conversions2, result, groupType);
-          break;
-        }
-        const callDef2 = expr.tileDef.action.callDef;
-        const filledSlotIds = collectFilledSlotIds(expr);
-        const awaitedWord = wordAwaitingValueAt(expr, expr.span.to);
-        const needsSlots = actionCallTakesArgs(expr, awaitedWord, context2.unclosedParenDepth);
-        if (needsSlots) {
-          suggestActionCallTiles(expr, expr.span.to, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth);
-        }
-        if (trailingValueExpr(expr) !== void 0 || expr.kind === "sensor" && !needsSlots && callDef2.argSlots.size() === 0 && (0, interfaces_1.isInlineTileDef)(expr.tileDef)) {
-          const leftExpr = trailingValueExpr(expr) ?? expr;
-          const leftType = operatorOverloads ? getExprOutputType(leftExpr, operatorOverloads) : void 0;
-          const afterSensorValue = expr.kind === "sensor" && leftExpr !== expr;
-          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftExpr, afterSensorValue ? "arithmetic" : "all");
-          if (afterSensorValue && expr.parenGroup === "unclosed" && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec)) {
-            suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(expr), operatorOverloads, expr, "resultTaking");
-          }
-          suggestCloseParenIfNeeded(context2, catalogs, result);
-          const trailingForAccessor = trailingPrimaryExpr(leftExpr);
-          const acceptedTypes = leftExpr === expr ? void 0 : collectActionCallExpectedTypes(expr, catalogs, types2);
-          suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(trailingForAccessor, operatorOverloads) ?? getExprOutputType(trailingForAccessor), acceptedTypes);
-        } else if (expr.parenGroup === "unclosed" && !hasParametersNeedingValues(expr, awaitedWord) && !hasIncompleteAnonValues(expr) && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec)) {
-          suggestCloseParenIfNeeded(context2, catalogs, result);
-          if (expr.kind === "sensor" && awaitedWord !== void 0) {
-            const resultType = getExprOutputType(expr);
-            suggestInfixOperators(context2, catalogs, conversions2, result, resultType, operatorOverloads, expr);
-            suggestAccessorTiles(context2, catalogs, types2, conversions2, result, resultType);
-          }
-        }
-        break;
-      }
-      case "unaryOp": {
-        if (!afterClosedGroup(context2, expr) && (expr.operand.kind === "sensor" || expr.operand.kind === "actuator")) {
-          const innerExpr = expr.operand;
-          const callDef2 = innerExpr.tileDef.action.callDef;
-          const filledSlotIds = collectFilledSlotIds(innerExpr);
-          const awaitedWord = wordAwaitingValueAt(innerExpr, expr.span.to);
-          const needsSlots = actionCallTakesArgs(innerExpr, awaitedWord, context2.unclosedParenDepth);
-          if (needsSlots) {
-            suggestActionCallTiles(innerExpr, expr.span.to, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth);
-          }
-          const operandComplete = innerExpr.kind === "sensor" && !hasParametersNeedingValues(innerExpr, awaitedWord) && !hasIncompleteAnonValues(innerExpr) && !hasUnfilledRequiredArg(callDef2.callSpec, callDef2.argSlots, filledSlotIds, callDef2.callSpec);
-          if (trailingValueExpr(innerExpr) !== void 0 || operandComplete) {
-            const leftExpr = trailingValueExpr(innerExpr) ?? expr;
-            const leftType = operatorOverloads ? getExprOutputType(leftExpr, operatorOverloads) : void 0;
-            const afterSensorValue = innerExpr.kind === "sensor" && leftExpr !== expr;
-            suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftExpr, afterSensorValue ? "arithmetic" : "all");
-            if (afterSensorValue && operandComplete) {
-              suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(expr, operatorOverloads), operatorOverloads, expr, "resultTaking");
-            }
-            suggestCloseParenIfNeeded(context2, catalogs, result);
-            const trailingForAccessor = trailingPrimaryExpr(leftExpr);
-            const innerAcceptedTypes = leftExpr === expr ? void 0 : collectActionCallExpectedTypes(innerExpr, catalogs, types2);
-            suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(trailingForAccessor, operatorOverloads) ?? getExprOutputType(trailingForAccessor), innerAcceptedTypes);
-          }
-        } else if (isCompleteValueExpr(expr)) {
-          const leftType = operatorOverloads ? getExprOutputType(expr, operatorOverloads) : void 0;
-          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, expr);
-          suggestCloseParenIfNeeded(context2, catalogs, result);
-          const trailingExpr = trailingPrimaryExpr(expr);
-          suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(trailingExpr, operatorOverloads) ?? getExprOutputType(trailingExpr), trailingPrimaryAcceptedTypes(expr, operatorOverloads));
-        } else {
-          const expectedType = incompleteExprExpectedType(expr, operatorOverloads);
-          const ctx = expectedType ? { ...context2, expectedType } : context2;
-          suggestExpressionTiles(ctx, catalogs, conversions2, types2, availableWhenResult, result, true, true);
-          if (missingOperandTakesNil(expr, operatorOverloads)) {
-            suggestNilLiteral(context2.ruleSide, catalogs, result);
-          }
-        }
-        break;
-      }
-      case "literal":
-      case "variable":
-      case "output":
-      case "binaryOp":
-      case "assignment":
-      case "fieldAccess":
-        if (isCompleteValueExpr(expr)) {
-          const trailingExpr = trailingPrimaryExpr(expr);
-          const awaitedWord = trailingExpr.kind === "sensor" ? wordAwaitingValueAt(trailingExpr, expr.span.to) : void 0;
-          if (trailingExpr.kind === "sensor" && actionCallTakesArgs(trailingExpr, awaitedWord, context2.unclosedParenDepth)) {
-            suggestActionCallTiles(trailingExpr, expr.span.to, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth);
-          }
-          if (trailingExpr.kind !== "sensor" || !hasParametersNeedingValues(trailingExpr, awaitedWord)) {
-            const leftType = operatorOverloads ? getExprOutputType(expr, operatorOverloads) : void 0;
-            const sensorValue = trailingExpr.kind === "sensor" ? trailingValueExpr(trailingExpr) : void 0;
-            suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, expr, sensorValue !== void 0 ? "resultTaking" : "all");
-            if (sensorValue !== void 0) {
-              suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(sensorValue, operatorOverloads), operatorOverloads, sensorValue, "arithmetic");
-            }
-            suggestCloseParenIfNeeded(context2, catalogs, result);
-            suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(trailingExpr, operatorOverloads) ?? getExprOutputType(trailingExpr), trailingPrimaryAcceptedTypes(expr, operatorOverloads));
-          }
-        } else {
-          const expectedType = incompleteExprExpectedType(expr, operatorOverloads);
-          const ctx = expectedType ? { ...context2, expectedType } : context2;
-          suggestExpressionTiles(ctx, catalogs, conversions2, types2, availableWhenResult, result, true);
-          if (missingOperandTakesNil(expr, operatorOverloads)) {
-            suggestNilLiteral(context2.ruleSide, catalogs, result);
-          }
-        }
-        break;
-    }
-    return result;
-  }
-  function suggestCloseParenIfNeeded(context2, catalogs, result) {
-    if ((context2.unclosedParenDepth ?? 0) <= 0)
-      return;
-    const closeParenId = (0, interfaces_1.mkControlFlowTileId)(interfaces_1.CoreControlFlowId.CloseParen);
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const tileDef = catalogs.get(ci).get(closeParenId);
-      if (tileDef && isPlacementValid(tileDef, context2.ruleSide)) {
-        result.exact.push({
-          tileDef,
-          compatibility: TileCompatibility.Unchecked,
-          conversionCost: 0
-        });
-        return;
-      }
-    }
-  }
-  function suggestOpenParen(ruleSide, catalogs, result) {
-    const openParenId = (0, interfaces_1.mkControlFlowTileId)(interfaces_1.CoreControlFlowId.OpenParen);
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const tileDef = catalogs.get(ci).get(openParenId);
-      if (tileDef && isPlacementValid(tileDef, ruleSide)) {
-        result.exact.push({
-          tileDef,
-          compatibility: TileCompatibility.Unchecked,
-          conversionCost: 0
-        });
-        return;
-      }
-    }
-  }
-  function suggestNilLiteral(ruleSide, catalogs, result) {
-    const tileDef = findTileInCatalogs((0, interfaces_1.mkLiteralTileId)(runtime_1.CoreTypeIds.Nil, "nil"), catalogs);
-    if (tileDef === void 0 || tileDef.hidden || tileDef.deprecated || !isPlacementValid(tileDef, ruleSide))
-      return;
-    result.exact.push({ tileDef, compatibility: TileCompatibility.Exact, conversionCost: 0 });
-  }
-  function suggestExpressionTiles(context2, catalogs, conversions2, types2, availableWhenResult, result, valueOnly = false, allowNonInlineSensors = false, prefixOperandType) {
-    const seen = new uniqueset_1.UniqueSet();
-    const hasPrecedingSibling = hasPrecedingSiblingRule(context2.ruleDef);
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind === "modifier" || tileDef.kind === "parameter" || tileDef.kind === "accessor")
-          continue;
-        if (tileDef.kind === "controlFlow" && tileDef.cfId === interfaces_1.CoreControlFlowId.CloseParen)
-          continue;
-        if (tileDef.kind === "operator") {
-          const opDef = tileDef;
-          if (opDef.op.parse.fixity === "infix")
-            continue;
-          if (opDef.op.parse.fixity === "prefix" && hasTypeConstraint(context2.expectedType)) {
-            const allOverloads = opDef.op.overloads();
-            let anyMatch = false;
-            for (let oi = 0; oi < allOverloads.size(); oi++) {
-              if (allOverloads.get(oi).resultType === context2.expectedType) {
-                anyMatch = true;
-                break;
-              }
-            }
-            if (!anyMatch)
-              continue;
-          }
-          if (opDef.op.parse.fixity === "prefix" && prefixOperandType !== void 0 && !operatorHasFirstOperandOverload(opDef, prefixOperandType)) {
-            continue;
-          }
-        }
-        const insideParens = (context2.unclosedParenDepth ?? 0) > 0;
-        if ((valueOnly && !allowNonInlineSensors || insideParens) && tileDef.kind === "sensor") {
-          if (!(0, interfaces_1.isInlineTileDef)(tileDef))
-            continue;
-        }
-        if ((valueOnly || insideParens) && tileDef.kind === "actuator")
-          continue;
-        if (valueOnly && isNilLiteral(tileDef))
-          continue;
-        if (!isPlacementValid(tileDef, context2.ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, context2.availableCapabilities, context2.availableOutputKeys))
-          continue;
-        if (!(0, parser_1.whenResultConsumerEligible)(tileDef, availableWhenResult, conversions2))
-          continue;
-        if (!(0, interfaces_1.precedingSiblingConsumerEligible)(tileDef, hasPrecedingSibling))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        seen.add(tileDef.tileId);
-        const outputType = getTileOutputType(tileDef);
-        const typeResult = classifyTypeCompatibility(outputType, context2.expectedType, conversions2, catalogs);
-        if (!typeResult)
-          continue;
-        const suggestion = {
-          tileDef,
-          compatibility: typeResult.compatibility,
-          conversionCost: typeResult.cost
-        };
-        if (typeResult.compatibility === TileCompatibility.Conversion) {
-          result.withConversion.push(suggestion);
-        } else {
-          result.exact.push(suggestion);
-        }
-      }
-    }
-  }
-  function suggestInfixOperators(context2, catalogs, conversions2, result, leftOperandType, operatorOverloads, leftExpr, operators2 = "all") {
-    const seen = new uniqueset_1.UniqueSet();
-    const canFilter = leftOperandType !== void 0 && operatorOverloads !== void 0;
-    const lhsIsLValue = leftExpr !== void 0 && (leftExpr.kind === "variable" || leftExpr.kind === "fieldAccess") && (0, lvalue_1.isLValue)(leftExpr);
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind !== "operator")
-          continue;
-        const opDef = tileDef;
-        if (opDef.op.parse.fixity !== "infix")
-          continue;
-        if (operators2 !== "all" && (0, parser_1.isArithmeticOperator)(opDef.op.id) !== (operators2 === "arithmetic"))
-          continue;
-        if (opDef.op.id === runtime_1.CoreOpId.Assign && !lhsIsLValue)
-          continue;
-        if (!isPlacementValid(tileDef, context2.ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, context2.availableCapabilities, context2.availableOutputKeys))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        seen.add(tileDef.tileId);
-        if (canFilter && opDef.op.id !== runtime_1.CoreOpId.Assign) {
-          let matched = operatorHasFirstOperandOverload(opDef, leftOperandType);
-          if (!matched && leftExpr !== void 0 && leftExpr.kind === "binaryOp") {
-            const reboundLhsType = effectiveLhsType(leftExpr, opDef.op.parse.precedence, operatorOverloads);
-            if (reboundLhsType !== void 0 && reboundLhsType !== leftOperandType) {
-              matched = operatorHasFirstOperandOverload(opDef, reboundLhsType);
-            }
-          }
-          if (!matched)
-            continue;
-        }
-        result.exact.push({
-          tileDef,
-          compatibility: TileCompatibility.Unchecked,
-          conversionCost: 0
-        });
-      }
-    }
-  }
-  function suggestAccessorTiles(context2, catalogs, types2, serviceConversions, result, leftExprType, acceptedFieldTypes) {
-    if (leftExprType === void 0)
-      return;
-    const typeDef = types2.get(leftExprType);
-    if (!typeDef || typeDef.coreType !== runtime_1.NativeType.Struct)
-      return;
-    const conversions2 = acceptedFieldTypes ? serviceConversions : void 0;
-    const seen = new uniqueset_1.UniqueSet();
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind !== "accessor")
-          continue;
-        const accessorDef = tileDef;
-        if (accessorDef.structTypeId !== leftExprType)
-          continue;
-        if (acceptedFieldTypes !== void 0 && conversions2) {
-          let fieldAccepted = false;
-          for (let ai = 0; ai < acceptedFieldTypes.size(); ai++) {
-            const compat = classifyTypeCompatibility(accessorDef.fieldTypeId, acceptedFieldTypes.get(ai), conversions2, catalogs);
-            if (compat) {
-              fieldAccepted = true;
-              break;
-            }
-          }
-          if (!fieldAccepted)
-            continue;
-        }
-        if (!isPlacementValid(tileDef, context2.ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, context2.availableCapabilities, context2.availableOutputKeys))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        seen.add(tileDef.tileId);
-        result.exact.push({
-          tileDef,
-          compatibility: TileCompatibility.Exact,
-          conversionCost: 0
-        });
-      }
-    }
-  }
-  function suggestPrefixOperatorsForValue(ruleSide, catalogs, expectedTypes2, result, availableCapabilities) {
-    const seen = new uniqueset_1.UniqueSet();
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind !== "operator")
-          continue;
-        const opDef = tileDef;
-        if (opDef.op.parse.fixity !== "prefix")
-          continue;
-        if (!isPlacementValid(tileDef, ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, availableCapabilities, void 0))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        const allOverloads = opDef.op.overloads();
-        let matched = false;
-        for (let oi = 0; oi < allOverloads.size() && !matched; oi++) {
-          const overload = allOverloads.get(oi);
-          for (let ei = 0; ei < expectedTypes2.size(); ei++) {
-            if (overload.resultType === expectedTypes2.get(ei)) {
-              matched = true;
-              break;
-            }
-          }
-        }
-        if (!matched)
-          continue;
-        seen.add(tileDef.tileId);
-        result.exact.push({
-          tileDef,
-          compatibility: TileCompatibility.Unchecked,
-          conversionCost: 0
-        });
-      }
-    }
-  }
-  function suggestPrefixOperators(context2, catalogs, result, operandType) {
-    const seen = new uniqueset_1.UniqueSet();
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind !== "operator")
-          continue;
-        const opDef = tileDef;
-        if (opDef.op.parse.fixity !== "prefix")
-          continue;
-        if (operandType !== void 0 && !operatorHasFirstOperandOverload(opDef, operandType))
-          continue;
-        if (!isPlacementValid(tileDef, context2.ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, context2.availableCapabilities, context2.availableOutputKeys))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        seen.add(tileDef.tileId);
-        result.exact.push({
-          tileDef,
-          compatibility: TileCompatibility.Unchecked,
-          conversionCost: 0
-        });
-      }
-    }
-  }
-  function suggestAssignmentTargetTiles(context2, catalogs, conversions2, types2, availableWhenResult, valueType, result) {
-    const seen = new uniqueset_1.UniqueSet();
-    const hasPrecedingSibling = hasPrecedingSiblingRule(context2.ruleDef);
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (!(0, lvalue_1.isLValueTile)(tileDef))
-          continue;
-        if (!isPlacementValid(tileDef, context2.ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, context2.availableCapabilities, context2.availableOutputKeys))
-          continue;
-        if (!(0, parser_1.whenResultConsumerEligible)(tileDef, availableWhenResult, conversions2))
-          continue;
-        if (!(0, interfaces_1.precedingSiblingConsumerEligible)(tileDef, hasPrecedingSibling))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        seen.add(tileDef.tileId);
-        const outputType = getTileOutputType(tileDef);
-        let typeResult = classifyExactOrFieldCompatibility(outputType, valueType, catalogs);
-        if (typeResult === void 0 && outputType !== void 0 && hasTypeConstraint(valueType)) {
-          const path = conversions2.findBestPath(valueType, outputType, runtime_1.MAX_COERCION_PATH_LENGTH);
-          if (path !== void 0 && path.size() > 0) {
-            let cost = 0;
-            for (let i = 0; i < path.size(); i++) {
-              cost += path.get(i).cost;
-            }
-            typeResult = { compatibility: TileCompatibility.Conversion, cost };
-          } else if (accessorReadsFieldType(valueType, outputType, catalogs)) {
-            typeResult = { compatibility: TileCompatibility.Conversion, cost: 1 };
-          }
-        }
-        if (!typeResult)
-          continue;
-        const suggestion = {
-          tileDef,
-          compatibility: typeResult.compatibility,
-          conversionCost: typeResult.cost
-        };
-        if (typeResult.compatibility === TileCompatibility.Conversion) {
-          result.withConversion.push(suggestion);
-        } else {
-          result.exact.push(suggestion);
-        }
-      }
-    }
-  }
-  function anonymousSlotAccepts(argSlots, valueTypes, catalogs, conversions2) {
-    for (let i = 0; i < argSlots.size(); i++) {
-      const slot = argSlots.get(i);
-      if (!(0, runtime_1.isDeclaredArgSlot)(slot) || !slot.argSpec.anonymous)
-        continue;
-      const argTileDef = findTileInCatalogs(slot.argSpec.tileId, catalogs);
-      if (!argTileDef || argTileDef.kind !== "parameter")
-        continue;
-      const slotType = argTileDef.dataType;
-      for (let vi = 0; vi < valueTypes.size(); vi++) {
-        if (classifyTypeCompatibility(valueTypes.get(vi), slotType, conversions2, catalogs) !== void 0)
-          return true;
-      }
-    }
-    return false;
-  }
-  function suggestValueAbsorbingSensors(context2, catalogs, conversions2, types2, availableWhenResult, absorbedTypes, result) {
-    const seen = new uniqueset_1.UniqueSet();
-    const hasPrecedingSibling = hasPrecedingSiblingRule(context2.ruleDef);
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (tileDef.kind !== "sensor" || (0, interfaces_1.isInlineTileDef)(tileDef))
-          continue;
-        if (!isPlacementValid(tileDef, context2.ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, context2.availableCapabilities, context2.availableOutputKeys))
-          continue;
-        if (!(0, parser_1.whenResultConsumerEligible)(tileDef, availableWhenResult, conversions2))
-          continue;
-        if (!(0, interfaces_1.precedingSiblingConsumerEligible)(tileDef, hasPrecedingSibling))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        const argSlots = tileDef.action.callDef.argSlots;
-        if (!anonymousSlotAccepts(argSlots, absorbedTypes, catalogs, conversions2))
-          continue;
-        seen.add(tileDef.tileId);
-        result.exact.push({
-          tileDef,
-          compatibility: TileCompatibility.Unchecked,
-          conversionCost: 0
-        });
-      }
-    }
-  }
-  function replacementIsAtExpressionHead(context2) {
-    const expr = context2.expr;
-    if (expr === void 0 || expr.kind === "empty" || context2.replaceTileIndex === void 0)
-      return false;
-    return expr.span !== void 0 && expr.span.from === context2.replaceTileIndex;
-  }
-  function suggestForReplacementRole(role, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result) {
-    switch (role.kind) {
-      case "expressionPosition":
-        suggestExpressionTiles({ ...context2, unclosedParenDepth: void 0 }, catalogs, conversions2, types2, availableWhenResult, result);
-        break;
-      case "value": {
-        const constraint = role.constraint;
-        if ((constraint == null ? void 0 : constraint.kind) === "assignTarget") {
-          suggestAssignmentTargetTiles(context2, catalogs, conversions2, types2, availableWhenResult, constraint.valueType, result);
-          suggestOpenParen(context2.ruleSide, catalogs, result);
-          break;
-        }
-        if ((constraint == null ? void 0 : constraint.kind) === "operand") {
-          const atExpressionHead = replacementIsAtExpressionHead(context2);
-          suggestExpressionsForAnonymousSlots(constraint.types, context2.ruleSide, catalogs, conversions2, types2, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, context2.availableCapabilities, context2.availableOutputKeys, !atExpressionHead);
-          if (atExpressionHead && context2.expr !== void 0 && isArithmeticValueExpr(context2.expr)) {
-            suggestValueAbsorbingSensors(context2, catalogs, conversions2, types2, availableWhenResult, constraint.types, result);
-          }
-          suggestPrefixOperatorsForValue(context2.ruleSide, catalogs, constraint.types, result, context2.availableCapabilities);
-          if (constraint.takesNil === true) {
-            suggestNilLiteral(context2.ruleSide, catalogs, result);
-          }
-          suggestOpenParen(context2.ruleSide, catalogs, result);
-          break;
-        }
-        if ((constraint == null ? void 0 : constraint.kind) === "accessorBase") {
-          suggestExpressionTiles(context2, catalogs, conversions2, types2, availableWhenResult, result, true, false, constraint.fieldType);
-          break;
-        }
-        const ctx = {
-          ...context2,
-          expectedType: (constraint == null ? void 0 : constraint.kind) === "typed" ? constraint.expectedType : context2.expectedType
-        };
-        suggestExpressionTiles(ctx, catalogs, conversions2, types2, availableWhenResult, result, true);
-        if ((constraint == null ? void 0 : constraint.kind) === "typed" && constraint.takesNil === true) {
-          suggestNilLiteral(context2.ruleSide, catalogs, result);
-        }
-        break;
-      }
-      case "infixOperator": {
-        const rightAbsent = role.rightExpr === void 0 || role.rightExpr.kind === "empty" || role.rightExpr.kind === "errorExpr";
-        if (suggestForWordBeforeReplacedTile(role.leftExpr, rightAbsent ? void 0 : role.rightExpr, true, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result)) {
-          break;
-        }
-        const leftType = role.leftExpr && operatorOverloads ? getExprOutputType(role.leftExpr, operatorOverloads) : void 0;
-        const inSensorValue = context2.expr !== void 0 && context2.replaceTileIndex !== void 0 && operatorStandsInSensorValue(context2.expr, context2.replaceTileIndex, false);
-        suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, role.leftExpr, inSensorValue ? "arithmetic" : "all");
-        if (rightAbsent) {
-          suggestCloseParenIfNeeded(context2, catalogs, result);
-        }
-        if (role.leftExpr) {
-          suggestAccessorTiles(context2, catalogs, types2, conversions2, result, getExprOutputType(role.leftExpr, operatorOverloads) ?? getExprOutputType(role.leftExpr));
-        }
-        break;
-      }
-      case "prefixOperator": {
-        const operandType = role.operandExpr ? getExprOutputType(role.operandExpr, operatorOverloads) : void 0;
-        suggestPrefixOperators(context2, catalogs, result, operandType);
-        if (operandType !== void 0 && (!replacementIsAtExpressionHead(context2) || context2.expr !== void 0 && isArithmeticValueExpr(context2.expr))) {
-          suggestValueAbsorbingSensors(context2, catalogs, conversions2, types2, availableWhenResult, list_1.List.from([operandType]), result);
-        }
-        suggestOpenParen(context2.ruleSide, catalogs, result);
-        break;
-      }
-      case "actionCallArg": {
-        suggestActionCallTiles(role.actionExpr, context2.replaceTileIndex ?? role.actionExpr.span.to, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, role.excludeSlotId, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth);
-        const leftValue = context2.replaceTileIndex !== void 0 ? slotValueEndingAt(role.actionExpr, context2.replaceTileIndex) : void 0;
-        if (leftValue !== void 0) {
-          const leftType = getExprOutputType(leftValue, operatorOverloads);
-          suggestInfixOperators(context2, catalogs, conversions2, result, leftType, operatorOverloads, leftValue, role.actionExpr.kind === "sensor" ? "arithmetic" : "all");
-          const resultTaker = role.actionExpr.kind === "sensor" && context2.expr !== void 0 ? resultTakerAfterSensorValue(context2.expr, role.actionExpr, collectFilledSlotIds(role.actionExpr, role.excludeSlotId)) : void 0;
-          if (resultTaker !== void 0) {
-            suggestInfixOperators(context2, catalogs, conversions2, result, getExprOutputType(resultTaker, operatorOverloads), operatorOverloads, resultTaker, "resultTaking");
-          }
-        }
-        break;
-      }
-      case "accessorPosition":
-        if (suggestForWordBeforeReplacedTile(role.objectExpr, void 0, role.standsAlone, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result)) {
-          break;
-        }
-        suggestAccessorTiles(context2, catalogs, types2, conversions2, result, role.structTypeId);
-        break;
-    }
-  }
-  function suggestForWordBeforeReplacedTile(operand, displacedValue, callResultFits, context2, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, result) {
-    const call = operand !== void 0 ? trailingPrimaryExpr(operand) : void 0;
-    if (call === void 0 || call.kind !== "sensor" || context2.replaceTileIndex === void 0)
-      return false;
-    const awaitedWord = wordAwaitingValueAt(call, context2.replaceTileIndex);
-    if (awaitedWord === void 0)
-      return false;
-    if (callResultFits) {
-      suggestActionCallTiles(call, context2.replaceTileIndex, context2.ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSiblingRule(context2.ruleDef), result, void 0, context2.availableCapabilities, context2.availableOutputKeys, context2.unclosedParenDepth, displacedValue);
-    }
-    return !declaresOptionalValue(call, awaitedWord.slotId);
-  }
-  function suggestActionCallTiles(actionExpr, insertionTileIndex, ruleSide, catalogs, conversions2, types2, operatorOverloads, availableWhenResult, hasPrecedingSibling, result, excludeSlotId, availableCapabilities, availableOutputKeys, unclosedParenDepth, displacedValue) {
-    const callDef2 = actionExpr.tileDef.action.callDef;
-    const filledSlotIds = collectFilledSlotIds(actionExpr, excludeSlotId);
-    const availableSlots = list_1.List.empty();
-    collectAvailableArgSlots(callDef2.callSpec, callDef2.argSlots, filledSlotIds, availableSlots, 1, callDef2.callSpec);
-    const awaitedWord = wordAwaitingValueAt(actionExpr, insertionTileIndex);
-    const replacedValueSlotId = excludeSlotId ?? (awaitedWord == null ? void 0 : awaitedWord.slotId);
-    const followingValue = awaitedWord !== void 0 ? displacedValue ?? valueOfWordAt(actionExpr, insertionTileIndex) : void 0;
-    const followingValueNeedsTaker = followingValue !== void 0 && !anonymousSlotAccepts(availableSlots, list_1.List.from([getExprOutputType(followingValue, operatorOverloads) ?? runtime_1.CoreTypeIds.Unknown]), catalogs, conversions2);
-    const valuePending = (unclosedParenDepth ?? 0) > 0 && hasUnclosedParenGroupInArgs(actionExpr, replacedValueSlotId) || hasParametersNeedingValues(actionExpr, awaitedWord, replacedValueSlotId) || hasIncompleteAnonValues(actionExpr, replacedValueSlotId) || hasStructValuePendingAccessor(actionExpr, catalogs, types2, replacedValueSlotId);
-    const valueExpectedTypes = list_1.List.empty();
-    let bareSlotOpen = false;
-    let operandTakesNil = false;
-    let emptyGroupOpen = false;
-    for (let i = 0; i < availableSlots.size(); i++) {
-      const slot = availableSlots.get(i);
-      const argTileDef = findTileInCatalogs(slot.argSpec.tileId, catalogs);
-      if (!argTileDef)
-        continue;
-      if (slot.argSpec.anonymous) {
-        if (argTileDef.kind === "parameter") {
-          valueExpectedTypes.push(argTileDef.dataType);
-          bareSlotOpen = true;
-        }
-      } else if (!valuePending && !(followingValueNeedsTaker && argTileDef.kind === "modifier")) {
-        if (!areRequirementsMet(argTileDef, availableCapabilities, void 0))
-          continue;
-        result.exact.push({
-          tileDef: argTileDef,
-          compatibility: TileCompatibility.Exact,
-          conversionCost: 0
-        });
-      }
-    }
-    for (let i = 0; i < actionExpr.parameters.size(); i++) {
-      if (actionExpr.parameters.get(i).slotId === replacedValueSlotId)
-        continue;
-      const slotExpr = actionExpr.parameters.get(i).expr;
-      if (hasUnfinishedValue(slotExpr)) {
-        valueExpectedTypes.push(slotExpr.tileDef.dataType);
-        if (slotExpr.value !== void 0 && isEmptyOpenGroup(slotExpr.value)) {
-          emptyGroupOpen = true;
-        } else if (slotExpr.value !== void 0 && missingOperandTakesNil(slotExpr.value, operatorOverloads)) {
-          operandTakesNil = true;
-        }
-      }
-    }
-    const includeAnonErrors = (unclosedParenDepth ?? 0) > 0;
-    const opOverloads = operatorOverloads;
-    for (let i = 0; i < actionExpr.anons.size(); i++) {
-      const anonExpr = actionExpr.anons.get(i).expr;
-      const isIncomplete = anonExpr.kind !== "empty" && anonExpr.kind !== "errorExpr" && !isCompleteValueExpr(anonExpr);
-      const isErrorInUnclosedParen = includeAnonErrors && anonExpr.kind === "errorExpr";
-      if (isIncomplete || isErrorInUnclosedParen) {
-        if (isEmptyOpenGroup(anonExpr))
-          emptyGroupOpen = true;
-        let usedOperandType = false;
-        if (isIncomplete) {
-          if (missingOperandTakesNil(anonExpr, opOverloads))
-            operandTakesNil = true;
-          const operandType = incompleteExprExpectedType(anonExpr, opOverloads);
-          if (operandType !== void 0) {
-            valueExpectedTypes.push(operandType);
-            usedOperandType = true;
-          }
-        }
-        if (!usedOperandType) {
-          const slotId = actionExpr.anons.get(i).slotId;
-          for (let j = 0; j < callDef2.argSlots.size(); j++) {
-            const slotDef = callDef2.argSlots.get(j);
-            if ((0, runtime_1.isDeclaredArgSlot)(slotDef) && slotDef.slotId === slotId) {
-              const argTileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
-              if (argTileDef && argTileDef.kind === "parameter") {
-                valueExpectedTypes.push(argTileDef.dataType);
-              }
-              break;
-            }
-          }
-        }
-      }
-    }
-    if (awaitedWord !== void 0) {
-      valueExpectedTypes.clear();
-      valueExpectedTypes.push(awaitedWord.expr.tileDef.dataType);
-    }
-    if (valueExpectedTypes.size() > 0) {
-      if (!followingValueNeedsTaker) {
-        suggestExpressionsForAnonymousSlots(valueExpectedTypes, ruleSide, catalogs, conversions2, types2, availableWhenResult, hasPrecedingSibling, result, availableCapabilities, availableOutputKeys);
-        if (awaitedWord !== void 0 || bareSlotOpen && !valuePending || emptyGroupOpen || operandTakesNil) {
-          suggestNilLiteral(ruleSide, catalogs, result);
-        }
-      }
-      if (actionExpr.kind === "sensor" || slotValueEndingAt(actionExpr, insertionTileIndex) === void 0) {
-        suggestPrefixOperatorsForValue(ruleSide, catalogs, valueExpectedTypes, result, availableCapabilities);
-      }
-      suggestOpenParen(ruleSide, catalogs, result);
-    }
-  }
-  function suggestExpressionsForAnonymousSlots(expectedTypes2, ruleSide, catalogs, conversions2, types2, availableWhenResult, hasPrecedingSibling, result, availableCapabilities, availableOutputKeys, allowNonInlineSensors = false) {
-    const seen = new uniqueset_1.UniqueSet();
-    for (let ci = 0; ci < catalogs.size(); ci++) {
-      const catalog2 = catalogs.get(ci);
-      const allTiles = catalog2.getAll();
-      for (let ti = 0; ti < allTiles.size(); ti++) {
-        const tileDef = allTiles.get(ti);
-        if (tileDef.hidden || tileDef.deprecated)
-          continue;
-        if (!isValueProducingTile(tileDef) || isNilLiteral(tileDef))
-          continue;
-        if (!allowNonInlineSensors && tileDef.kind !== "factory" && !(0, parser_1.beginsOperand)(tileDef))
-          continue;
-        if (!isPlacementValid(tileDef, ruleSide))
-          continue;
-        if (!areRequirementsMet(tileDef, availableCapabilities, availableOutputKeys))
-          continue;
-        if (!(0, parser_1.whenResultConsumerEligible)(tileDef, availableWhenResult, conversions2))
-          continue;
-        if (!(0, interfaces_1.precedingSiblingConsumerEligible)(tileDef, hasPrecedingSibling))
-          continue;
-        if (seen.has(tileDef.tileId))
-          continue;
-        const outputType = getTileOutputType(tileDef);
-        if (!outputType || outputType === runtime_1.CoreTypeIds.Unknown)
-          continue;
-        let bestCompatibility;
-        let bestCost = 0;
-        for (let ei = 0; ei < expectedTypes2.size(); ei++) {
-          const typeResult = classifyTypeCompatibility(outputType, expectedTypes2.get(ei), conversions2, catalogs);
-          if (!typeResult)
-            continue;
-          if (typeResult.compatibility === TileCompatibility.Exact) {
-            bestCompatibility = TileCompatibility.Exact;
-            bestCost = 0;
-            break;
-          }
-          if (typeResult.compatibility === TileCompatibility.Conversion && (bestCompatibility === void 0 || typeResult.cost < bestCost)) {
-            bestCompatibility = TileCompatibility.Conversion;
-            bestCost = typeResult.cost;
-          }
-        }
-        if (bestCompatibility === void 0)
-          continue;
-        seen.add(tileDef.tileId);
-        const suggestion = {
-          tileDef,
-          compatibility: bestCompatibility,
-          conversionCost: bestCost
-        };
-        if (bestCompatibility === TileCompatibility.Conversion) {
-          result.withConversion.push(suggestion);
-        } else {
-          result.exact.push(suggestion);
-        }
-      }
-    }
-  }
-  const kSuggestionParseLocalizer = (0, localizer_1.createDefaultLocalizer)();
-  function parseTilesForSuggestions(tiles2) {
-    if (tiles2.size() === 0)
-      return { nodeId: 0, kind: "empty" };
-    const result = (0, parser_1.parseBrainTiles)(tiles2, kSuggestionParseLocalizer);
-    if (result.exprs.size() === 0)
-      return { nodeId: 0, kind: "empty" };
-    return result.exprs.get(0);
-  }
-  function controlFlowIdOf(tileDef) {
-    return tileDef.kind === "controlFlow" ? tileDef.cfId : void 0;
-  }
-  function countUnclosedParens(tiles2, excludeIndex) {
-    let depth = 0;
-    for (let i = 0; i < tiles2.size(); i++) {
-      if (i === excludeIndex)
-        continue;
-      const cfId = controlFlowIdOf(tiles2.get(i));
-      if (cfId === interfaces_1.CoreControlFlowId.OpenParen)
-        depth++;
-      else if (cfId === interfaces_1.CoreControlFlowId.CloseParen && depth > 0)
-        depth--;
-    }
-    return depth;
-  }
-  function matchedParenAt(tiles2, index) {
-    if (index < 0 || index >= tiles2.size())
-      return void 0;
-    const tile = tiles2.get(index);
-    const cfId = controlFlowIdOf(tile);
-    if (cfId !== interfaces_1.CoreControlFlowId.OpenParen && cfId !== interfaces_1.CoreControlFlowId.CloseParen)
-      return void 0;
-    const step = cfId === interfaces_1.CoreControlFlowId.OpenParen ? 1 : -1;
-    let depth = 0;
-    for (let i = index; i >= 0 && i < tiles2.size(); i += step) {
-      const id3 = controlFlowIdOf(tiles2.get(i));
-      if (id3 === cfId)
-        depth++;
-      else if (id3 === interfaces_1.CoreControlFlowId.OpenParen || id3 === interfaces_1.CoreControlFlowId.CloseParen) {
-        depth--;
-        if (depth === 0)
-          return tile;
-      }
-    }
-    return void 0;
-  }
-  return tileSuggestions;
 }
 var rulePath = {};
 var hasRequiredRulePath;
@@ -19476,6 +14732,136 @@ function requireConstantPool() {
   }
   constantPool.ConstantPool = ConstantPool;
   return constantPool;
+}
+var diagnostics = {};
+var hasRequiredDiagnostics;
+function requireDiagnostics() {
+  if (hasRequiredDiagnostics) return diagnostics;
+  hasRequiredDiagnostics = 1;
+  Object.defineProperty(diagnostics, "__esModule", { value: true });
+  diagnostics.BrainBuildError = diagnostics.LinkDiagCode = diagnostics.CompilationDiagCode = diagnostics.TypeDiagCode = diagnostics.ParseDiagCode = void 0;
+  diagnostics.diagnosticSeverity = diagnosticSeverity;
+  diagnostics.isBrainBuildError = isBrainBuildError;
+  diagnostics.summarizeBrainBuildDiagnostics = summarizeBrainBuildDiagnostics;
+  const error_1 = /* @__PURE__ */ requireError();
+  var ParseDiagCode;
+  (function(ParseDiagCode2) {
+    ParseDiagCode2[ParseDiagCode2["HeadOnlySensorOutOfPosition"] = 1e3] = "HeadOnlySensorOutOfPosition";
+    ParseDiagCode2[ParseDiagCode2["ShaperWithoutSignal"] = 1001] = "ShaperWithoutSignal";
+    ParseDiagCode2[ParseDiagCode2["UnexpectedActionCallAfterExpression"] = 1002] = "UnexpectedActionCallAfterExpression";
+    ParseDiagCode2[ParseDiagCode2["UnexpectedExpressionAfterExpression"] = 1003] = "UnexpectedExpressionAfterExpression";
+    ParseDiagCode2[ParseDiagCode2["ShaperOutsideChain"] = 1004] = "ShaperOutsideChain";
+    ParseDiagCode2[ParseDiagCode2["ActionCallParseFailure"] = 1005] = "ActionCallParseFailure";
+    ParseDiagCode2[ParseDiagCode2["ValueShaperAfterChain"] = 1006] = "ValueShaperAfterChain";
+    ParseDiagCode2[ParseDiagCode2["ExpectedExpressionInSubExpr"] = 1007] = "ExpectedExpressionInSubExpr";
+    ParseDiagCode2[ParseDiagCode2["UnexpectedTokenKindInExpression"] = 1008] = "UnexpectedTokenKindInExpression";
+    ParseDiagCode2[ParseDiagCode2["UnexpectedOperatorInExpression"] = 1009] = "UnexpectedOperatorInExpression";
+    ParseDiagCode2[ParseDiagCode2["ExpectedClosingParen"] = 1010] = "ExpectedClosingParen";
+    ParseDiagCode2[ParseDiagCode2["UnexpectedControlFlowInExpression"] = 1011] = "UnexpectedControlFlowInExpression";
+    ParseDiagCode2[ParseDiagCode2["UnknownOperator"] = 1012] = "UnknownOperator";
+    ParseDiagCode2[ParseDiagCode2["InvalidAssignmentTarget"] = 1013] = "InvalidAssignmentTarget";
+    ParseDiagCode2[ParseDiagCode2["ReadOnlyFieldAssignment"] = 1014] = "ReadOnlyFieldAssignment";
+    ParseDiagCode2[ParseDiagCode2["ReadOnlyResultFieldAssignment"] = 1015] = "ReadOnlyResultFieldAssignment";
+    ParseDiagCode2[ParseDiagCode2["TilePlacementSideMismatch"] = 1016] = "TilePlacementSideMismatch";
+    ParseDiagCode2[ParseDiagCode2["OutputTileMissingProvider"] = 1017] = "OutputTileMissingProvider";
+    ParseDiagCode2[ParseDiagCode2["TileRequirementsNotProvided"] = 1018] = "TileRequirementsNotProvided";
+    ParseDiagCode2[ParseDiagCode2["TileWhenResultUnavailable"] = 1019] = "TileWhenResultUnavailable";
+    ParseDiagCode2[ParseDiagCode2["NoPrecedingSiblingRule"] = 1020] = "NoPrecedingSiblingRule";
+    ParseDiagCode2[ParseDiagCode2["OtherwiseTriggerNoPrecedingSiblingRule"] = 1021] = "OtherwiseTriggerNoPrecedingSiblingRule";
+    ParseDiagCode2[ParseDiagCode2["ThenTriggerNoPrecedingSiblingRule"] = 1022] = "ThenTriggerNoPrecedingSiblingRule";
+    ParseDiagCode2[ParseDiagCode2["AssignmentInArgumentValue"] = 1023] = "AssignmentInArgumentValue";
+  })(ParseDiagCode || (diagnostics.ParseDiagCode = ParseDiagCode = {}));
+  var TypeDiagCode;
+  (function(TypeDiagCode2) {
+    TypeDiagCode2[TypeDiagCode2["NoOverloadForBinaryOp"] = 2e3] = "NoOverloadForBinaryOp";
+    TypeDiagCode2[TypeDiagCode2["NoOverloadForUnaryOp"] = 2001] = "NoOverloadForUnaryOp";
+    TypeDiagCode2[TypeDiagCode2["DataTypeMismatch"] = 2002] = "DataTypeMismatch";
+    TypeDiagCode2[TypeDiagCode2["TileTypeMismatch"] = 2003] = "TileTypeMismatch";
+    TypeDiagCode2[TypeDiagCode2["TileNotFound"] = 2004] = "TileNotFound";
+    TypeDiagCode2[TypeDiagCode2["DataTypeConverted"] = 2005] = "DataTypeConverted";
+    TypeDiagCode2[TypeDiagCode2["AccessorBaseTypeMismatch"] = 2006] = "AccessorBaseTypeMismatch";
+  })(TypeDiagCode || (diagnostics.TypeDiagCode = TypeDiagCode = {}));
+  var CompilationDiagCode;
+  (function(CompilationDiagCode2) {
+    CompilationDiagCode2[CompilationDiagCode2["MissingTypeInfo"] = 3e3] = "MissingTypeInfo";
+    CompilationDiagCode2[CompilationDiagCode2["MissingOperatorOverload"] = 3001] = "MissingOperatorOverload";
+    CompilationDiagCode2[CompilationDiagCode2["UncompilableExpressionDropped"] = 3002] = "UncompilableExpressionDropped";
+    CompilationDiagCode2[CompilationDiagCode2["VariableTypeConflict"] = 3003] = "VariableTypeConflict";
+    CompilationDiagCode2[CompilationDiagCode2["StringTooLarge"] = 3004] = "StringTooLarge";
+  })(CompilationDiagCode || (diagnostics.CompilationDiagCode = CompilationDiagCode = {}));
+  var LinkDiagCode;
+  (function(LinkDiagCode2) {
+    LinkDiagCode2[LinkDiagCode2["MissingActionDescriptor"] = 4e3] = "MissingActionDescriptor";
+    LinkDiagCode2[LinkDiagCode2["MissingActionBinding"] = 4001] = "MissingActionBinding";
+    LinkDiagCode2[LinkDiagCode2["InvalidActionArtifact"] = 4002] = "InvalidActionArtifact";
+  })(LinkDiagCode || (diagnostics.LinkDiagCode = LinkDiagCode = {}));
+  function diagnosticSeverity(code) {
+    switch (code) {
+      case TypeDiagCode.DataTypeConverted:
+        return "info";
+      case ParseDiagCode.UnexpectedActionCallAfterExpression:
+      case ParseDiagCode.UnexpectedExpressionAfterExpression:
+      case ParseDiagCode.ActionCallParseFailure:
+      case ParseDiagCode.ExpectedExpressionInSubExpr:
+      case ParseDiagCode.UnexpectedTokenKindInExpression:
+      case ParseDiagCode.UnexpectedOperatorInExpression:
+      case ParseDiagCode.ExpectedClosingParen:
+      case ParseDiagCode.UnexpectedControlFlowInExpression:
+      case ParseDiagCode.UnknownOperator:
+      case ParseDiagCode.InvalidAssignmentTarget:
+      case ParseDiagCode.ReadOnlyFieldAssignment:
+      case ParseDiagCode.ReadOnlyResultFieldAssignment:
+      case ParseDiagCode.AssignmentInArgumentValue:
+      case ParseDiagCode.ShaperWithoutSignal:
+      case ParseDiagCode.ShaperOutsideChain:
+      case ParseDiagCode.ValueShaperAfterChain:
+        return "warning";
+      case TypeDiagCode.NoOverloadForBinaryOp:
+      case TypeDiagCode.NoOverloadForUnaryOp:
+      case TypeDiagCode.DataTypeMismatch:
+      case TypeDiagCode.TileTypeMismatch:
+      case TypeDiagCode.TileNotFound:
+        return "warning";
+      case CompilationDiagCode.UncompilableExpressionDropped:
+      case CompilationDiagCode.VariableTypeConflict:
+        return "warning";
+      default:
+        return "error";
+    }
+  }
+  class BrainBuildError extends error_1.Error {
+    constructor(message, diagnostics2) {
+      super(message);
+      __publicField(this, "diagnostics");
+      this.diagnostics = diagnostics2;
+      this.name = "BrainBuildError";
+    }
+  }
+  diagnostics.BrainBuildError = BrainBuildError;
+  function isBrainBuildError(value2) {
+    return value2 instanceof BrainBuildError;
+  }
+  function summarizeBrainBuildDiagnostics(diagnostics2) {
+    let count2 = 0;
+    let firstMessage = "";
+    for (let i = 0; i < diagnostics2.size(); i++) {
+      const diag = diagnostics2.get(i);
+      if (diag.severity === "error") {
+        count2++;
+        if (firstMessage === "") {
+          firstMessage = diag.message;
+        }
+      }
+    }
+    if (count2 === 0) {
+      return "Brain build failed.";
+    }
+    if (count2 === 1) {
+      return `Brain build failed: ${firstMessage}`;
+    }
+    return `Brain build failed (${count2} errors): ${firstMessage}`;
+  }
+  return diagnostics;
 }
 var emitter = {};
 var hasRequiredEmitter;
@@ -19914,7 +15300,15 @@ function requireTypes() {
   if (hasRequiredTypes) return types;
   hasRequiredTypes = 1;
   Object.defineProperty(types, "__esModule", { value: true });
+  types.callSpanOf = callSpanOf;
+  types.isChainShaper = isChainShaper;
   types.acceptExprVisitor = acceptExprVisitor;
+  function callSpanOf(call) {
+    return call.kind === "shaper" ? call.callSpan : call.span;
+  }
+  function isChainShaper(expr) {
+    return expr.kind === "shaper" && expr.tileDef.signature.produces === "bit";
+  }
   function acceptExprVisitor(expr, visitor) {
     switch (expr.kind) {
       case "binaryOp":
@@ -19937,6 +15331,8 @@ function requireTypes() {
         return visitor.visitActuator(expr);
       case "sensor":
         return visitor.visitSensor(expr);
+      case "shaper":
+        return visitor.visitShaper(expr);
       case "fieldAccess":
         return visitor.visitFieldAccess(expr);
       case "empty":
@@ -20030,6 +15426,16 @@ function requireExpectedTypes() {
         (0, types_1.acceptExprVisitor)(e.expr, this);
       });
     }
+    visitShaper(expr) {
+      const typeInfo = this.ensureTypeInfo(expr.nodeId);
+      typeInfo.expected = expr.tileDef.action.outputType ?? runtime_1.CoreTypeNames.Unknown;
+      (0, types_1.acceptExprVisitor)(expr.signal, this);
+      for (const slots of [expr.anons, expr.parameters, expr.modifiers]) {
+        slots.forEach((e) => {
+          (0, types_1.acceptExprVisitor)(e.expr, this);
+        });
+      }
+    }
     visitFieldAccess(expr) {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       typeInfo.expected = expr.accessor.fieldTypeId;
@@ -20043,6 +15449,9 @@ function requireExpectedTypes() {
       if (expr.expr) {
         (0, types_1.acceptExprVisitor)(expr.expr, this);
       }
+      if (expr.trailing) {
+        (0, types_1.acceptExprVisitor)(expr.trailing, this);
+      }
     }
   }
   function computeExpectedTypes(expr, env) {
@@ -20052,6 +15461,1380 @@ function requireExpectedTypes() {
   return expectedTypes;
 }
 var inferredTypes = {};
+var tileLabel = {};
+var catalog$1 = {};
+var hasRequiredCatalog$1;
+function requireCatalog$1() {
+  if (hasRequiredCatalog$1) return catalog$1;
+  hasRequiredCatalog$1 = 1;
+  Object.defineProperty(catalog$1, "__esModule", { value: true });
+  catalog$1.kTileLabelContext = catalog$1.kListContext = catalog$1.kDefaultLocale = void 0;
+  catalog$1.kDefaultLocale = "en";
+  catalog$1.kListContext = "list";
+  catalog$1.kTileLabelContext = "tile-label";
+  return catalog$1;
+}
+var catalog = {};
+var literals = {};
+var tiledef = {};
+var bitset = {};
+var hasRequiredBitset;
+function requireBitset() {
+  if (hasRequiredBitset) return bitset;
+  hasRequiredBitset = 1;
+  Object.defineProperty(bitset, "__esModule", { value: true });
+  bitset.BitSet = void 0;
+  const list_1 = /* @__PURE__ */ requireList();
+  const math_1 = /* @__PURE__ */ requireMath();
+  ({
+    data: new list_1.List()
+  });
+  const _BitSet = class _BitSet {
+    constructor(param) {
+      __publicField(this, "data");
+      // The "infinity fill" bit: when the set represents an infinite bit string,
+      // this value (0 or ~0) fills all words beyond the stored data length.
+      __publicField(this, "_", 0);
+      this.data = new list_1.List();
+      _BitSet.parse(this, param);
+      this.data = list_1.List.from(this.data.toArray());
+    }
+    // Hamming weight / population count: counts the number of set bits in a 32-bit word.
+    // Uses the classic parallel-addition bit-twiddling algorithm.
+    // See: https://en.wikipedia.org/wiki/Hamming_weight
+    static popCount(v) {
+      v -= v >>> 1 & 1431655765;
+      v = (v & 858993459) + (v >>> 2 & 858993459);
+      return (v + (v >>> 4) & 252645135) * 16843009 >>> 24;
+    }
+    // Long division on a big-number represented as a List of 32-bit words (MSB first).
+    // Returns the remainder; mutates `arr` in place to hold the quotient.
+    static divide(arr, B) {
+      let r = 0;
+      const len = arr.size();
+      for (let i = 0; i < len; i++) {
+        r *= 2;
+        const d = (arr.get(i) + r) / B | 0;
+        r = (arr.get(i) + r) % B;
+        arr.set(i, d);
+      }
+      return r;
+    }
+    static parse(P, val) {
+      if (val === void 0) {
+        P.data = list_1.List.from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        P._ = 0;
+        return;
+      }
+      if (val instanceof _BitSet) {
+        P.data = list_1.List.from(val.data.toArray());
+        P._ = val._;
+        return;
+      }
+      const numVal = val;
+      if (numVal === numVal && (numVal | 0) === numVal) {
+        P.data = list_1.List.from([numVal | 0]);
+        P._ = 0;
+        return;
+      }
+      P.data = list_1.List.from([0]);
+      P._ = 0;
+    }
+    static fromBinaryString(str) {
+      return new _BitSet();
+    }
+    static fromHexString(str) {
+      return new _BitSet();
+    }
+    static Random(n) {
+      if (n === void 0 || n < 0) {
+        n = _BitSet.WORD_LENGTH;
+      }
+      const m = n % _BitSet.WORD_LENGTH;
+      const len = math_1.MathOps.ceil(n / _BitSet.WORD_LENGTH);
+      const data = new list_1.List();
+      for (let i = 0; i < len; i++) {
+        data.push(math_1.MathOps.entropy() * 4294967296 | 0);
+      }
+      if (m > 0) {
+        data.set(len - 1, data.get(len - 1) & (1 << m) - 1);
+      }
+      const s = new _BitSet();
+      s.data = data;
+      s._ = 0;
+      return s;
+    }
+    set(ndx, value2) {
+      ndx |= 0;
+      const wordIndex = ndx >>> _BitSet.WORD_LOG;
+      while (this.data.size() <= wordIndex) {
+        this.data.push(0);
+      }
+      if (value2 === void 0 || value2) {
+        this.data.set(wordIndex, this.data.get(wordIndex) | 1 << (ndx & 31));
+      } else {
+        this.data.set(wordIndex, this.data.get(wordIndex) & ~(1 << (ndx & 31)));
+      }
+      return this;
+    }
+    get(ndx) {
+      ndx |= 0;
+      const n = ndx >>> _BitSet.WORD_LOG;
+      if (n >= this.data.size()) {
+        return this._ & 1;
+      }
+      return this.data.get(n) >>> (ndx & 31) & 1;
+    }
+    not() {
+      const t = this.clone();
+      const len = t.data.size();
+      for (let i = 0; i < len; i++) {
+        t.data.set(i, ~t.data.get(i));
+      }
+      t._ = ~t._;
+      return t;
+    }
+    and(value2) {
+      const t = this.clone();
+      const minLen = math_1.MathOps.min(t.data.size(), value2.data.size());
+      for (let i = 0; i < minLen; i++) {
+        t.data.set(i, t.data.get(i) & value2.data.get(i));
+      }
+      return t;
+    }
+    or(val) {
+      const t = this.clone();
+      const valLen = val.data.size();
+      for (let i = 0; i < valLen; i++) {
+        if (i >= t.data.size()) {
+          t.data.push(val.data.get(i));
+        } else {
+          t.data.set(i, t.data.get(i) | val.data.get(i));
+        }
+      }
+      t._ |= val._;
+      return t;
+    }
+    xor(val) {
+      const t = this.clone();
+      const maxLen = math_1.MathOps.max(t.data.size(), val.data.size());
+      for (let i = 0; i < maxLen; i++) {
+        const tv = i < t.data.size() ? t.data.get(i) : 0;
+        const vv = i < val.data.size() ? val.data.get(i) : 0;
+        if (i >= t.data.size()) {
+          t.data.push(tv ^ vv);
+        } else {
+          t.data.set(i, tv ^ vv);
+        }
+      }
+      t._ ^= val._;
+      return t;
+    }
+    andNot(val) {
+      return this.and(val.not());
+    }
+    flip(from, to) {
+      if (from === void 0) {
+        const len = this.data.size();
+        for (let i = 0; i < len; i++) {
+          this.data.set(i, ~this.data.get(i));
+        }
+        this._ = ~this._;
+      } else if (to === void 0) {
+        this.set(from, this.get(from) === 0 ? 1 : 0);
+      } else {
+        for (let i = from; i <= to; i++) {
+          this.set(i, this.get(i) === 0 ? 1 : 0);
+        }
+      }
+      return this;
+    }
+    clear(from, to) {
+      if (from === void 0) {
+        const len = this.data.size();
+        for (let i = 0; i < len; i++) {
+          this.data.set(i, 0);
+        }
+        this._ = 0;
+      } else if (to === void 0) {
+        this.set(from, 0);
+      } else {
+        for (let i = from; i <= to; i++) {
+          this.set(i, 0);
+        }
+      }
+      return this;
+    }
+    slice(from, to) {
+      if (from === void 0) {
+        return this.clone();
+      }
+      const im = new _BitSet();
+      if (to === void 0) {
+        to = this.data.size() * _BitSet.WORD_LENGTH;
+      }
+      for (let i = from; i <= to; i++) {
+        im.set(i - from, this.get(i));
+      }
+      return im;
+    }
+    setRange(from, to, value2) {
+      for (let i = from; i <= to; i++) {
+        this.set(i, value2);
+      }
+      return this;
+    }
+    clone() {
+      const im = new _BitSet();
+      im.data = list_1.List.from(this.data.toArray());
+      im._ = this._;
+      return im;
+    }
+    toArray() {
+      const ret = [];
+      const len = this.data.size();
+      for (let i = len - 1; i >= 0; i--) {
+        let num = this.data.get(i);
+        while (num !== 0) {
+          const t = 31 - math_1.MathOps.clz32(num);
+          num ^= 1 << t;
+          ret.unshift(i * _BitSet.WORD_LENGTH + t);
+        }
+      }
+      if (this._ !== 0)
+        ret.push(math_1.INFINITY);
+      return ret;
+    }
+    toString(base) {
+      if (!base)
+        base = 2;
+      let result = "";
+      for (let i = this.data.size() - 1; i >= 0; i--) {
+        const num = this.data.get(i);
+        let bits = "";
+        if (base === 2) {
+          for (let j = 31; j >= 0; j--) {
+            bits += num >>> j & 1 ? "1" : "0";
+          }
+        } else {
+          bits = `${num}`;
+        }
+        result += bits;
+      }
+      return result || "0";
+    }
+    isEmpty() {
+      if (this._ !== 0)
+        return false;
+      const len = this.data.size();
+      for (let i = 0; i < len; i++) {
+        if (this.data.get(i) !== 0)
+          return false;
+      }
+      return true;
+    }
+    cardinality() {
+      if (this._ !== 0) {
+        return math_1.INFINITY;
+      }
+      let s = 0;
+      const len = this.data.size();
+      for (let i = 0; i < len; i++) {
+        const n = this.data.get(i);
+        if (n !== 0)
+          s += _BitSet.popCount(n);
+      }
+      return s;
+    }
+    msb() {
+      if (this._ !== 0) {
+        return math_1.INFINITY;
+      }
+      for (let i = this.data.size() - 1; i >= 0; i--) {
+        const c = math_1.MathOps.clz32(this.data.get(i));
+        if (c !== _BitSet.WORD_LENGTH) {
+          return i * _BitSet.WORD_LENGTH + _BitSet.WORD_LENGTH - 1 - c;
+        }
+      }
+      return math_1.INFINITY;
+    }
+    ntz() {
+      const len = this.data.size();
+      for (let j = 0; j < len; j++) {
+        let v = this.data.get(j);
+        if (v !== 0) {
+          v = (v ^ v - 1) >>> 1;
+          return j * _BitSet.WORD_LENGTH + _BitSet.popCount(v);
+        }
+      }
+      return math_1.INFINITY;
+    }
+    lsb() {
+      const len = this.data.size();
+      for (let i = 0; i < len; i++) {
+        const v = this.data.get(i);
+        if (v) {
+          const bit = v & -v;
+          let c = 0;
+          for (let b = bit; b >>>= 1; c++) {
+          }
+          return _BitSet.WORD_LENGTH * i + c;
+        }
+      }
+      return math_1.INFINITY;
+    }
+    equals(val) {
+      if (this._ !== val._)
+        return false;
+      const maxLen = math_1.MathOps.max(this.data.size(), val.data.size());
+      for (let i = 0; i < maxLen; i++) {
+        const tv = i < this.data.size() ? this.data.get(i) : this._;
+        const vv = i < val.data.size() ? val.data.get(i) : val._;
+        if (tv !== vv)
+          return false;
+      }
+      return true;
+    }
+  };
+  __publicField(_BitSet, "WORD_LENGTH", 32);
+  // log2(32) = 5; used to convert bit index -> word index via right shift
+  __publicField(_BitSet, "WORD_LOG", 5);
+  let BitSet = _BitSet;
+  bitset.BitSet = BitSet;
+  return bitset;
+}
+var hasRequiredTiledef;
+function requireTiledef() {
+  if (hasRequiredTiledef) return tiledef;
+  hasRequiredTiledef = 1;
+  Object.defineProperty(tiledef, "__esModule", { value: true });
+  tiledef.BrainActionTileBase = tiledef.BrainTileDefBase = void 0;
+  const list_1 = /* @__PURE__ */ requireList();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const bitset_1 = /* @__PURE__ */ requireBitset();
+  const emptyBitSet = new bitset_1.BitSet();
+  const emptyOutputs = new list_1.List();
+  class BrainTileDefBase {
+    constructor(tileId, opts) {
+      __publicField(this, "tileId");
+      __publicField(this, "metadata");
+      __publicField(this, "placement");
+      __publicField(this, "deprecated");
+      __publicField(this, "hidden");
+      __publicField(this, "persist");
+      __publicField(this, "capabilities_");
+      __publicField(this, "requirements_");
+      __publicField(this, "providedOutputs_");
+      __publicField(this, "consumesWhenResult_");
+      this.tileId = tileId;
+      this.placement = opts.placement;
+      this.deprecated = opts.deprecated;
+      this.hidden = opts.hidden;
+      this.persist = opts.persist;
+      this.capabilities_ = opts.capabilities;
+      this.requirements_ = opts.requirements;
+      this.providedOutputs_ = opts.providedOutputs;
+      this.consumesWhenResult_ = opts.consumesWhenResult;
+      this.metadata = opts.metadata;
+    }
+    capabilities() {
+      return this.capabilities_ ?? emptyBitSet;
+    }
+    requirements() {
+      return this.requirements_ ?? emptyBitSet;
+    }
+    providedOutputs() {
+      return this.providedOutputs_ ?? emptyOutputs;
+    }
+    consumesWhenResult() {
+      return this.consumesWhenResult_;
+    }
+  }
+  tiledef.BrainTileDefBase = BrainTileDefBase;
+  class BrainActionTileBase extends BrainTileDefBase {
+    constructor(tileId, action, opts) {
+      super(tileId, opts);
+      __publicField(this, "action");
+      this.action = action;
+      if (opts.providedOutputs === void 0 && action.outputs !== void 0) {
+        this.providedOutputs_ = list_1.List.from(action.outputs.map((output) => (0, runtime_1.mkOutputVarKey)(output.type, output.name)));
+      }
+    }
+  }
+  tiledef.BrainActionTileBase = BrainActionTileBase;
+  return tiledef;
+}
+var factories = {};
+var hasRequiredFactories;
+function requireFactories() {
+  if (hasRequiredFactories) return factories;
+  hasRequiredFactories = 1;
+  Object.defineProperty(factories, "__esModule", { value: true });
+  factories.BrainTileFactoryDef = void 0;
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileFactoryDef extends tiledef_1.BrainTileDefBase {
+    constructor(tileId, factoryId, manufacture2, producedDataType, opts = {}) {
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.EitherSide;
+      super(tileId, opts);
+      __publicField(this, "kind", "factory");
+      __publicField(this, "factoryId");
+      __publicField(this, "producedDataType");
+      __publicField(this, "manufacture");
+      this.factoryId = factoryId;
+      this.manufacture = manufacture2;
+      this.producedDataType = producedDataType;
+    }
+  }
+  factories.BrainTileFactoryDef = BrainTileFactoryDef;
+  return factories;
+}
+var hasRequiredLiterals;
+function requireLiterals() {
+  if (hasRequiredLiterals) return literals;
+  hasRequiredLiterals = 1;
+  Object.defineProperty(literals, "__esModule", { value: true });
+  literals.BrainTileLiteralDef = void 0;
+  literals.registerLiteralFactoryTileDef = registerLiteralFactoryTileDef;
+  literals.registerCoreLiteralFactoryTileDefs = registerCoreLiteralFactoryTileDefs;
+  const error_1 = /* @__PURE__ */ requireError();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  const factories_1 = /* @__PURE__ */ requireFactories();
+  const kVersion = 2;
+  function namedLiteralMetadata(base, displayName) {
+    return base ? { ...base, label: displayName } : { label: displayName };
+  }
+  class BrainTileLiteralDef extends tiledef_1.BrainTileDefBase {
+    constructor(valueType2, value2, opts = {}, services2) {
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.EitherSide;
+      if (opts.persist === void 0)
+        opts.persist = true;
+      const typeDef = services2.runtime.types.get(valueType2);
+      if (!typeDef) {
+        throw new error_1.Error(`BrainTileLiteralDef: unknown value type ${valueType2}`);
+      }
+      const valueStr = opts.valueLabel || opts.uniqueId || typeDef.codec.stringify(value2);
+      const fmt = opts.displayFormat || interfaces_1.LiteralDisplayFormats.Default;
+      const tileId = opts.uniqueId === void 0 ? (0, interfaces_1.mkLiteralTileId)(valueType2, valueStr, fmt) : (0, interfaces_1.mkUniqueLiteralTileId)(opts.uniqueId);
+      if (opts.displayName !== void 0) {
+        opts.metadata = namedLiteralMetadata(opts.metadata, opts.displayName);
+      }
+      super(tileId, opts);
+      __publicField(this, "kind", "literal");
+      __publicField(this, "valueLabel");
+      __publicField(this, "valueType");
+      __publicField(this, "value");
+      __publicField(this, "displayFormat");
+      /**
+       * The literal's name, and undefined for one carrying none. Set it with
+       * {@link BrainTileLiteralDef.setDisplayName}.
+       */
+      __publicField(this, "displayName");
+      /**
+       * This literal's own identity, and undefined for one whose tile id follows
+       * its content. Where it is set, the tile id derives from it alone.
+       */
+      __publicField(this, "uniqueId");
+      __publicField(this, "services_");
+      this.valueType = valueType2;
+      this.value = value2;
+      this.valueLabel = valueStr;
+      this.displayFormat = fmt;
+      this.displayName = opts.displayName;
+      this.uniqueId = opts.uniqueId;
+      this.services_ = services2;
+    }
+    /**
+     * A literal holding `edit`'s value and name under this literal's tile id,
+     * value type, value label, and display format. A field `edit` leaves
+     * undefined is carried over from this literal.
+     *
+     * Throws when this literal carries no unique identity.
+     */
+    edited(edit) {
+      const uniqueId = this.uniqueId;
+      if (uniqueId === void 0) {
+        throw new error_1.Error(`BrainTileLiteralDef.edited: literal ${this.tileId} carries no unique identity`);
+      }
+      return new BrainTileLiteralDef(this.valueType, edit.value === void 0 ? this.value : edit.value, {
+        uniqueId,
+        valueLabel: this.valueLabel,
+        displayFormat: this.displayFormat,
+        displayName: edit.displayName === void 0 ? this.displayName : edit.displayName
+      }, this.services_);
+    }
+    /**
+     * Names this literal `displayName`, which becomes its `metadata.label`, the
+     * name it goes by on every surface. The tile id is unchanged.
+     */
+    setDisplayName(displayName) {
+      this.displayName = displayName;
+      this.metadata = namedLiteralMetadata(this.metadata, displayName);
+    }
+    // -- JSON serialization ----------------------------------------------------
+    toJson() {
+      const typeDef = this.services_.runtime.types.get(this.valueType);
+      if (!typeDef) {
+        throw new error_1.Error(`BrainTileLiteralDef.toJson: unknown value type ${this.valueType}`);
+      }
+      const json = {
+        version: kVersion,
+        kind: "literal",
+        tileId: this.tileId,
+        valueType: this.valueType,
+        value: literalValueToJson(typeDef, this.value),
+        valueLabel: this.valueLabel,
+        displayFormat: this.displayFormat
+      };
+      if (this.displayName !== void 0)
+        json.displayName = this.displayName;
+      if (this.uniqueId !== void 0)
+        json.uniqueId = this.uniqueId;
+      return json;
+    }
+    static fromJson(json, catalog2, services2) {
+      if (json.version !== kVersion) {
+        throw new error_1.Error(`BrainTileLiteralDef.fromJson: unsupported version ${json.version}`);
+      }
+      if (catalog2.has(json.tileId))
+        return catalog2.get(json.tileId);
+      const typeDef = services2.runtime.types.get(json.valueType);
+      if (!typeDef) {
+        throw new error_1.Error(`BrainTileLiteralDef.fromJson: unknown value type ${json.valueType}`);
+      }
+      const value2 = literalValueFromJson(typeDef, json.value);
+      const tileDef = new BrainTileLiteralDef(json.valueType, value2, {
+        valueLabel: json.valueLabel,
+        displayFormat: json.displayFormat,
+        displayName: json.displayName,
+        uniqueId: json.uniqueId
+      }, services2);
+      catalog2.registerTileDef(tileDef);
+      return tileDef;
+    }
+  }
+  literals.BrainTileLiteralDef = BrainTileLiteralDef;
+  function literalValueToJson(typeDef, value2) {
+    switch (typeDef.coreType) {
+      case runtime_1.NativeType.Void:
+      case runtime_1.NativeType.Nil:
+        return void 0;
+      case runtime_1.NativeType.Boolean:
+      case runtime_1.NativeType.Number:
+      case runtime_1.NativeType.String:
+      case runtime_1.NativeType.Enum:
+        return value2;
+      case runtime_1.NativeType.Struct:
+      case runtime_1.NativeType.Buffer:
+        return (0, runtime_1.brainValueToJson)(value2);
+      default:
+        throw new error_1.Error(`literalValueToJson: unsupported coreType ${typeDef.coreType} (typeId: ${typeDef.typeId})`);
+    }
+  }
+  function literalValueFromJson(typeDef, json) {
+    switch (typeDef.coreType) {
+      case runtime_1.NativeType.Void:
+      case runtime_1.NativeType.Nil:
+        return void 0;
+      case runtime_1.NativeType.Boolean:
+      case runtime_1.NativeType.Number:
+      case runtime_1.NativeType.String:
+      case runtime_1.NativeType.Enum:
+        return json;
+      case runtime_1.NativeType.Struct:
+      case runtime_1.NativeType.Buffer:
+        return (0, runtime_1.brainValueFromJson)(json);
+      default:
+        throw new error_1.Error(`literalValueFromJson: unsupported coreType ${typeDef.coreType} (typeId: ${typeDef.typeId})`);
+    }
+  }
+  function registerLiteralFactoryTileDef(factoryId, producedDataType, opts = {}, services2) {
+    const tileDef = new factories_1.BrainTileFactoryDef((0, interfaces_1.mkLiteralFactoryTileId)(factoryId), factoryId, (factoryTileDef, opts2) => manufactureLiteralTileDef(factoryTileDef, opts2, services2), producedDataType, opts);
+    services2.edit.tiles.registerTileDef(tileDef);
+  }
+  function manufactureLiteralTileDef(factoryTileDef, opts, services2) {
+    const varValue = opts.value;
+    if (varValue === void 0) {
+      throw new error_1.Error("Literal factory tile definition requires a 'value' option");
+    }
+    const varType = factoryTileDef.producedDataType || runtime_1.CoreTypeIds.Void;
+    const displayFormat2 = opts.displayFormat;
+    const displayName = opts.displayName;
+    const tileDef = new BrainTileLiteralDef(varType, varValue, { displayFormat: displayFormat2, displayName }, services2);
+    return tileDef;
+  }
+  function registerCoreLiteralFactoryTileDefs(services2) {
+    const tiles2 = services2.edit.tiles;
+    registerLiteralFactoryTileDef(interfaces_1.CoreLiteralFactoryId.Number, runtime_1.CoreTypeIds.Number, { metadata: { label: "create a number tile" } }, services2);
+    registerLiteralFactoryTileDef(interfaces_1.CoreLiteralFactoryId.String, runtime_1.CoreTypeIds.String, { metadata: { label: "create a text tile" } }, services2);
+    const trueTileDef = new BrainTileLiteralDef(runtime_1.CoreTypeIds.Boolean, true, { persist: false }, services2);
+    const falseTileDef = new BrainTileLiteralDef(runtime_1.CoreTypeIds.Boolean, false, { persist: false }, services2);
+    const nilTileDef = new BrainTileLiteralDef(runtime_1.CoreTypeIds.Nil, void 0, { persist: false }, services2);
+    tiles2.registerTileDef(trueTileDef);
+    tiles2.registerTileDef(falseTileDef);
+    tiles2.registerTileDef(nilTileDef);
+  }
+  return literals;
+}
+var missing = {};
+var hasRequiredMissing;
+function requireMissing() {
+  if (hasRequiredMissing) return missing;
+  hasRequiredMissing = 1;
+  Object.defineProperty(missing, "__esModule", { value: true });
+  missing.BrainTileMissingDef = void 0;
+  const error_1 = /* @__PURE__ */ requireError();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  const kVersion = 1;
+  class BrainTileMissingDef extends tiledef_1.BrainTileDefBase {
+    constructor(tileId, originalKind, label) {
+      super(tileId, {
+        placement: interfaces_1.TilePlacement.EitherSide,
+        persist: true,
+        metadata: { label: `? ${label}` }
+      });
+      __publicField(this, "kind", "missing");
+      __publicField(this, "originalKind");
+      __publicField(this, "label");
+      this.originalKind = originalKind;
+      this.label = label;
+    }
+    // -- JSON serialization ----------------------------------------------------
+    toJson() {
+      return {
+        version: kVersion,
+        kind: "missing",
+        tileId: this.tileId,
+        originalKind: this.originalKind,
+        label: this.label
+      };
+    }
+    static fromJson(json, catalog2) {
+      if (json.version !== kVersion) {
+        throw new error_1.Error(`BrainTileMissingDef.fromJson: unsupported version ${json.version}`);
+      }
+      if (catalog2.has(json.tileId))
+        return catalog2.get(json.tileId);
+      return new BrainTileMissingDef(json.tileId, json.originalKind, json.label);
+    }
+  }
+  missing.BrainTileMissingDef = BrainTileMissingDef;
+  return missing;
+}
+var pagetiles = {};
+var hasRequiredPagetiles;
+function requirePagetiles() {
+  if (hasRequiredPagetiles) return pagetiles;
+  hasRequiredPagetiles = 1;
+  Object.defineProperty(pagetiles, "__esModule", { value: true });
+  pagetiles.BrainTilePageDef = void 0;
+  const error_1 = /* @__PURE__ */ requireError();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  const kVersion = 2;
+  class BrainTilePageDef extends tiledef_1.BrainTileDefBase {
+    constructor(pageId, pageName) {
+      super((0, interfaces_1.mkPageTileId)(pageId), {
+        placement: interfaces_1.TilePlacement.EitherSide,
+        persist: true,
+        metadata: { label: pageName || pageId }
+      });
+      __publicField(this, "kind", "page");
+      __publicField(this, "pageId");
+      /**
+       * The output type of this tile when used in expressions.
+       * Page tiles produce a String value (the pageId) at runtime.
+       */
+      __publicField(this, "valueType", runtime_1.CoreTypeIds.String);
+      /**
+       * The runtime value of this tile: the stable pageId string.
+       * This property parallels BrainTileLiteralDef.value so the compiler's
+       * visitLiteral can process page tiles without modification.
+       */
+      __publicField(this, "value");
+      this.pageId = pageId;
+      this.value = pageId;
+    }
+    // -- JSON serialization ----------------------------------------------------
+    toJson() {
+      var _a;
+      return {
+        version: kVersion,
+        kind: "page",
+        tileId: this.tileId,
+        pageId: this.pageId,
+        label: (_a = this.metadata) == null ? void 0 : _a.label
+      };
+    }
+    static fromJson(json, catalog2) {
+      if (json.version < 1 || json.version > kVersion) {
+        throw new error_1.Error(`BrainTilePageDef.fromJson: unsupported version ${json.version}`);
+      }
+      if (catalog2.has(json.tileId))
+        return catalog2.get(json.tileId);
+      const tileDef = new BrainTilePageDef(json.pageId, json.label);
+      catalog2.registerTileDef(tileDef);
+      return tileDef;
+    }
+  }
+  pagetiles.BrainTilePageDef = BrainTilePageDef;
+  return pagetiles;
+}
+var variables = {};
+var documentId = {};
+var hasRequiredDocumentId;
+function requireDocumentId() {
+  if (hasRequiredDocumentId) return documentId;
+  hasRequiredDocumentId = 1;
+  Object.defineProperty(documentId, "__esModule", { value: true });
+  documentId.mintDocumentId = mintDocumentId;
+  const string_1 = /* @__PURE__ */ requireString();
+  const kDocumentIdLength = 16;
+  function mintDocumentId(rng2) {
+    return string_1.StringUtils.mkid(kDocumentIdLength, () => rng2.next());
+  }
+  return documentId;
+}
+var hasRequiredVariables;
+function requireVariables() {
+  if (hasRequiredVariables) return variables;
+  hasRequiredVariables = 1;
+  Object.defineProperty(variables, "__esModule", { value: true });
+  variables.BrainTileVariableDef = void 0;
+  variables.createVariableFactoryTileDef = createVariableFactoryTileDef;
+  variables.registerVariableFactoryTileDef = registerVariableFactoryTileDef;
+  variables.registerCoreVariableFactoryTileDefs = registerCoreVariableFactoryTileDefs;
+  const error_1 = /* @__PURE__ */ requireError();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const document_id_1 = /* @__PURE__ */ requireDocumentId();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  const factories_1 = /* @__PURE__ */ requireFactories();
+  const kVersion = 1;
+  class BrainTileVariableDef extends tiledef_1.BrainTileDefBase {
+    constructor(tileId, varName, varType, uniqueId, opts = {}) {
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.EitherSide;
+      if (opts.persist === void 0)
+        opts.persist = true;
+      super(tileId, opts);
+      __publicField(this, "kind", "variable");
+      __publicField(this, "varName");
+      __publicField(this, "varType");
+      __publicField(this, "uniqueId");
+      this.varName = varName;
+      this.varType = varType;
+      this.uniqueId = uniqueId;
+    }
+    // -- JSON serialization ----------------------------------------------------
+    toJson() {
+      return {
+        version: kVersion,
+        kind: "variable",
+        tileId: this.tileId,
+        varName: this.varName,
+        varType: this.varType,
+        uniqueId: this.uniqueId
+      };
+    }
+    static fromJson(json, catalog2, _services) {
+      if (json.version !== kVersion) {
+        throw new error_1.Error(`BrainTileVariableDef.fromJson: unsupported version ${json.version}`);
+      }
+      if (catalog2.has(json.tileId))
+        return catalog2.get(json.tileId);
+      const tileDef = new BrainTileVariableDef(json.tileId, json.varName, json.varType, json.uniqueId, {});
+      catalog2.registerTileDef(tileDef);
+      return tileDef;
+    }
+  }
+  variables.BrainTileVariableDef = BrainTileVariableDef;
+  function createVariableFactoryTileDef(factoryId, producedDataType, opts = {}, services2) {
+    return new factories_1.BrainTileFactoryDef((0, interfaces_1.mkVariableFactoryTileId)(factoryId), factoryId, (factoryTileDef, manufactureOpts) => manufactureVarTileDef(factoryTileDef, manufactureOpts, services2), producedDataType, opts);
+  }
+  function registerVariableFactoryTileDef(factoryId, producedDataType, opts = {}, services2) {
+    services2.edit.tiles.registerTileDef(createVariableFactoryTileDef(factoryId, producedDataType, opts, services2));
+  }
+  function manufactureVarTileDef(factoryTileDef, opts, services2) {
+    const uniqueId = (0, document_id_1.mintDocumentId)(services2.app.rng);
+    const varName = opts.name ? opts.name : uniqueId;
+    const varType = factoryTileDef.producedDataType || runtime_1.CoreTypeIds.Unknown;
+    const tileDef = new BrainTileVariableDef((0, interfaces_1.mkVariableTileId)(uniqueId), varName, varType, uniqueId);
+    return tileDef;
+  }
+  function registerCoreVariableFactoryTileDefs(services2) {
+    registerVariableFactoryTileDef(interfaces_1.CoreVariableFactoryId.Boolean, runtime_1.CoreTypeIds.Boolean, { metadata: { label: "create a boolean variable" } }, services2);
+    registerVariableFactoryTileDef(interfaces_1.CoreVariableFactoryId.Number, runtime_1.CoreTypeIds.Number, { metadata: { label: "create a number variable" } }, services2);
+    registerVariableFactoryTileDef(interfaces_1.CoreVariableFactoryId.String, runtime_1.CoreTypeIds.String, { metadata: { label: "create a text variable" } }, services2);
+  }
+  return variables;
+}
+var hasRequiredCatalog;
+function requireCatalog() {
+  if (hasRequiredCatalog) return catalog;
+  hasRequiredCatalog = 1;
+  Object.defineProperty(catalog, "__esModule", { value: true });
+  catalog.TileCatalog = void 0;
+  catalog.getCatalogFallbackLabel = getCatalogFallbackLabel;
+  const dict_1 = /* @__PURE__ */ requireDict();
+  const error_1 = /* @__PURE__ */ requireError();
+  const list_1 = /* @__PURE__ */ requireList();
+  const literals_1 = /* @__PURE__ */ requireLiterals();
+  const missing_1 = /* @__PURE__ */ requireMissing();
+  const pagetiles_1 = /* @__PURE__ */ requirePagetiles();
+  const variables_1 = /* @__PURE__ */ requireVariables();
+  function getCatalogFallbackLabel(tileDef) {
+    return tileDef.tileId.split(".").pop() || tileDef.tileId;
+  }
+  class TileCatalog {
+    constructor() {
+      __publicField(this, "tiles", new dict_1.Dict());
+    }
+    has(tileId) {
+      return this.tiles.has(tileId);
+    }
+    add(tile) {
+      if (!this.tiles.has(tile.tileId)) {
+        this.tiles.set(tile.tileId, tile);
+      }
+    }
+    get(tileId) {
+      return this.tiles.get(tileId);
+    }
+    delete(tileId) {
+      return this.tiles.delete(tileId);
+    }
+    clear() {
+      this.tiles.clear();
+    }
+    getAll() {
+      return this.tiles.values();
+    }
+    find(predicate) {
+      const tileList = this.tiles.values();
+      for (let i = 0; i < tileList.size(); i++) {
+        const tile = tileList.get(i);
+        if (predicate(tile)) {
+          return tile;
+        }
+      }
+      return void 0;
+    }
+    // -- JSON serialization ----------------------------------------------------
+    toJson() {
+      const result = new list_1.List();
+      const tileList = this.tiles.values().filter((tile) => !!tile.persist);
+      for (let i = 0; i < tileList.size(); i++) {
+        const tile = tileList.get(i);
+        switch (tile.kind) {
+          case "literal":
+            result.push(tile.toJson());
+            break;
+          case "variable":
+            result.push(tile.toJson());
+            break;
+          case "page":
+            result.push(tile.toJson());
+            break;
+          case "missing":
+            result.push(tile.toJson());
+            break;
+          default:
+            throw new error_1.Error(`TileCatalog.toJson: unsupported persistent tile kind '${tile.kind}'`);
+        }
+      }
+      return result;
+    }
+    deserializeJson(json, services2) {
+      for (let i = 0; i < json.size(); i++) {
+        const entry = json.get(i);
+        switch (entry.kind) {
+          case "literal":
+            literals_1.BrainTileLiteralDef.fromJson(entry, this, services2);
+            break;
+          case "variable":
+            variables_1.BrainTileVariableDef.fromJson(entry, this, services2);
+            break;
+          case "page":
+            pagetiles_1.BrainTilePageDef.fromJson(entry, this);
+            break;
+          case "missing":
+            missing_1.BrainTileMissingDef.fromJson(entry, this);
+            break;
+          default:
+            throw new error_1.Error(`TileCatalog.deserializeJson: unsupported tile kind '${entry.kind}'`);
+        }
+      }
+    }
+    registerTileDef(tile) {
+      this.add(tile);
+    }
+  }
+  catalog.TileCatalog = TileCatalog;
+  return catalog;
+}
+var displayFormat = {};
+var hasRequiredDisplayFormat;
+function requireDisplayFormat() {
+  if (hasRequiredDisplayFormat) return displayFormat;
+  hasRequiredDisplayFormat = 1;
+  Object.defineProperty(displayFormat, "__esModule", { value: true });
+  displayFormat.applyDisplayFormat = applyDisplayFormat;
+  const math_1 = /* @__PURE__ */ requireMath();
+  const string_1 = /* @__PURE__ */ requireString();
+  const types_1 = /* @__PURE__ */ requireTypes$1();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const DOT_CHAR_CODE = 46;
+  function findDot(str) {
+    const len = string_1.StringUtils.length(str);
+    for (let i = 0; i < len; i++) {
+      if (string_1.StringUtils.charCodeAt(str, i) === DOT_CHAR_CODE)
+        return i;
+    }
+    return -1;
+  }
+  function applyDisplayFormat(value2, format) {
+    if (!format || format === interfaces_1.LiteralDisplayFormats.Default) {
+      return string_1.StringUtils.toString(value2);
+    }
+    const parsed = (0, interfaces_1.parseDisplayFormat)(format);
+    if (parsed.kind === "percent") {
+      const pctValue = value2 * 100;
+      if (types_1.TypeUtils.isNumber(parsed.decimals)) {
+        return `${toFixed(pctValue, parsed.decimals)}%`;
+      }
+      return `${string_1.StringUtils.toString(pctValue)}%`;
+    }
+    if (parsed.kind === "fixed") {
+      const decimals = types_1.TypeUtils.isNumber(parsed.decimals) ? parsed.decimals : 0;
+      return toFixed(value2, decimals);
+    }
+    if (parsed.kind === "thousands") {
+      return addThousandsSeparator(value2);
+    }
+    if (parsed.kind === "time_seconds") {
+      if (types_1.TypeUtils.isNumber(parsed.decimals)) {
+        return `${toFixed(value2, parsed.decimals)}s`;
+      }
+      const rounded = math_1.MathOps.round(value2 * 100) / 100;
+      return `${string_1.StringUtils.toString(rounded)}s`;
+    }
+    if (parsed.kind === "time_ms") {
+      if (types_1.TypeUtils.isNumber(parsed.decimals)) {
+        return `${toFixed(value2 * 1e3, parsed.decimals)}ms`;
+      }
+      return `${string_1.StringUtils.toString(math_1.MathOps.round(value2 * 1e3))}ms`;
+    }
+    return string_1.StringUtils.toString(value2);
+  }
+  function toFixed(value2, decimals) {
+    if (decimals < 0)
+      decimals = 0;
+    if (decimals > 20)
+      decimals = 20;
+    const factor = 10 ** decimals;
+    const rounded = math_1.MathOps.round(value2 * factor) / factor;
+    const str = string_1.StringUtils.toString(rounded);
+    const strLen = string_1.StringUtils.length(str);
+    if (decimals === 0) {
+      const dotIdx2 = findDot(str);
+      if (dotIdx2 >= 0)
+        return string_1.StringUtils.substring(str, 0, dotIdx2);
+      return str;
+    }
+    const dotIdx = findDot(str);
+    if (dotIdx < 0) {
+      return `${str}.${string_1.StringUtils.rep("0", decimals)}`;
+    }
+    const existingDecimals = strLen - dotIdx - 1;
+    if (existingDecimals >= decimals) {
+      return string_1.StringUtils.substring(str, 0, dotIdx + 1 + decimals);
+    }
+    return str + string_1.StringUtils.rep("0", decimals - existingDecimals);
+  }
+  function addThousandsSeparator(value2) {
+    const str = string_1.StringUtils.toString(value2);
+    const dotIdx = findDot(str);
+    const intPart = dotIdx >= 0 ? string_1.StringUtils.substring(str, 0, dotIdx) : str;
+    const decPart = dotIdx >= 0 ? string_1.StringUtils.substring(str, dotIdx) : "";
+    const isNegative = string_1.StringUtils.startsWith(intPart, "-");
+    const digits = isNegative ? string_1.StringUtils.substring(intPart, 1) : intPart;
+    const digitsLen = string_1.StringUtils.length(digits);
+    if (digitsLen <= 3) {
+      return str;
+    }
+    let result = "";
+    let count2 = 0;
+    for (let i = digitsLen - 1; i >= 0; i--) {
+      if (count2 > 0 && count2 % 3 === 0) {
+        result = `,${result}`;
+      }
+      result = string_1.StringUtils.substring(digits, i, i + 1) + result;
+      count2++;
+    }
+    return (isNegative ? "-" : "") + result + decPart;
+  }
+  return displayFormat;
+}
+var hasRequiredTileLabel;
+function requireTileLabel() {
+  if (hasRequiredTileLabel) return tileLabel;
+  hasRequiredTileLabel = 1;
+  Object.defineProperty(tileLabel, "__esModule", { value: true });
+  tileLabel.tileDefaultLabel = tileDefaultLabel;
+  tileLabel.tileLabel = tileLabel$1;
+  const catalog_1 = /* @__PURE__ */ requireCatalog$1();
+  const string_1 = /* @__PURE__ */ requireString();
+  const types_1 = /* @__PURE__ */ requireTypes$1();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const catalog_2 = /* @__PURE__ */ requireCatalog();
+  const display_format_1 = /* @__PURE__ */ requireDisplayFormat();
+  function ownContentLabel(tileDef) {
+    if (tileDef.kind === "literal") {
+      const literalDef = tileDef;
+      const format = literalDef.displayFormat;
+      if (format !== interfaces_1.LiteralDisplayFormats.Default && types_1.TypeUtils.isNumber(literalDef.value)) {
+        return (0, display_format_1.applyDisplayFormat)(literalDef.value, format);
+      }
+      return literalDef.valueLabel || string_1.StringUtils.toString(literalDef.value);
+    }
+    if (tileDef.kind === "variable") {
+      return tileDef.varName;
+    }
+    return void 0;
+  }
+  function vocabularyTerm(tileDef) {
+    if (tileDef.kind === "accessor") {
+      return tileDef.fieldName;
+    }
+    if (tileDef.kind === "output") {
+      return tileDef.outputName;
+    }
+    return (0, catalog_2.getCatalogFallbackLabel)(tileDef);
+  }
+  function labelIsAuthorText(tileDef) {
+    if (tileDef.kind === "page") {
+      return true;
+    }
+    return tileDef.kind === "literal" && tileDef.displayName !== void 0;
+  }
+  function tileDefaultLabel(tileDef) {
+    return ownContentLabel(tileDef) ?? vocabularyTerm(tileDef);
+  }
+  function tileLabel$1(tileDef, localizer2) {
+    var _a;
+    const label = (_a = tileDef.metadata) == null ? void 0 : _a.label;
+    if (label !== void 0 && label !== "") {
+      return labelIsAuthorText(tileDef) ? label : localizer2.tr(label, void 0, catalog_1.kTileLabelContext);
+    }
+    const ownContent = ownContentLabel(tileDef);
+    if (ownContent !== void 0) {
+      return ownContent;
+    }
+    return localizer2.tr(vocabularyTerm(tileDef), void 0, catalog_1.kTileLabelContext);
+  }
+  return tileLabel;
+}
+var valueType = {};
+var hasRequiredValueType;
+function requireValueType() {
+  if (hasRequiredValueType) return valueType;
+  hasRequiredValueType = 1;
+  (function(exports$1) {
+    Object.defineProperty(exports$1, "__esModule", { value: true });
+    exports$1.kFailedType = void 0;
+    exports$1.isUnknownType = isUnknownType;
+    exports$1.isVoidType = isVoidType;
+    exports$1.takesEveryValue = takesEveryValue;
+    exports$1.registeredConversionPath = registeredConversionPath;
+    exports$1.fitValueToTarget = fitValueToTarget;
+    exports$1.shortCircuitOperandType = shortCircuitOperandType;
+    exports$1.resolveBinaryOperator = resolveBinaryOperator;
+    exports$1.resolvesOverLeftOperand = resolvesOverLeftOperand;
+    exports$1.typeBinaryOperator = typeBinaryOperator;
+    exports$1.resolveUnaryOperator = resolveUnaryOperator;
+    exports$1.typeUnaryOperator = typeUnaryOperator;
+    exports$1.resolveFieldAccess = resolveFieldAccess;
+    exports$1.resolveAssignment = resolveAssignment;
+    exports$1.typeAssignment = typeAssignment;
+    exports$1.typeShaperOperand = typeShaperOperand;
+    exports$1.isNilLiteral = isNilLiteral;
+    exports$1.valueTypeOf = valueTypeOf;
+    exports$1.checkedTypeOf = checkedTypeOf;
+    const runtime_1 = /* @__PURE__ */ requireRuntime();
+    exports$1.kFailedType = "<failed>";
+    function isUnknownType(typeId) {
+      return typeId === runtime_1.CoreTypeNames.Unknown || typeId === runtime_1.CoreTypeIds.Unknown;
+    }
+    function isVoidType(typeId) {
+      return typeId === runtime_1.CoreTypeNames.Void || typeId === runtime_1.CoreTypeIds.Void;
+    }
+    function takesEveryValue(targetType) {
+      return targetType === runtime_1.CoreTypeIds.Any || isUnknownType(targetType);
+    }
+    function registeredConversionPath(valueType2, targetType, conversions2) {
+      const path = conversions2.findBestPath(valueType2, targetType, runtime_1.MAX_COERCION_PATH_LENGTH);
+      return path !== void 0 && path.size() > 0 ? path : void 0;
+    }
+    function fitValueToTarget(valueType2, targetType, conversions2) {
+      if (valueType2 === void 0 || valueType2 === targetType || takesEveryValue(targetType))
+        return { kind: "asIs" };
+      const path = registeredConversionPath(valueType2, targetType, conversions2);
+      return path !== void 0 ? { kind: "converted", path } : void 0;
+    }
+    function shortCircuitOperandType(op) {
+      return op.id === runtime_1.CoreOpId.And || op.id === runtime_1.CoreOpId.Or ? runtime_1.CoreTypeIds.Boolean : void 0;
+    }
+    function resolveBinaryOperator(op, leftType, rightType, conversions2) {
+      const direct = op.get([leftType, rightType]);
+      if (direct)
+        return { overload: direct, leftConverted: void 0, rightConverted: void 0 };
+      const operandType = shortCircuitOperandType(op);
+      if (operandType !== void 0) {
+        const overload = op.get([operandType, operandType]);
+        const leftPath = registeredConversionPath(leftType, operandType, conversions2);
+        const rightPath = registeredConversionPath(rightType, operandType, conversions2);
+        const leftFits = leftType === operandType || leftPath !== void 0;
+        const rightFits = rightType === operandType || rightPath !== void 0;
+        if (overload === void 0 || !leftFits || !rightFits)
+          return void 0;
+        return {
+          overload,
+          leftConverted: leftPath ? { conversion: leftPath.get(0), from: leftType, to: operandType } : void 0,
+          rightConverted: rightPath ? { conversion: rightPath.get(0), from: rightType, to: operandType } : void 0
+        };
+      }
+      const rightToLeft = registeredConversionPath(rightType, leftType, conversions2);
+      if (rightToLeft !== void 0) {
+        const overload = op.get([leftType, leftType]);
+        if (overload) {
+          return {
+            overload,
+            leftConverted: void 0,
+            rightConverted: { conversion: rightToLeft.get(0), from: rightType, to: leftType }
+          };
+        }
+      }
+      const leftToRight = registeredConversionPath(leftType, rightType, conversions2);
+      if (leftToRight !== void 0) {
+        const overload = op.get([rightType, rightType]);
+        if (overload) {
+          return {
+            overload,
+            leftConverted: { conversion: leftToRight.get(0), from: leftType, to: rightType },
+            rightConverted: void 0
+          };
+        }
+      }
+      return void 0;
+    }
+    function resolvesOverLeftOperand(op, leftType, conversions2) {
+      const overloads = op.overloads();
+      for (let i = 0; i < overloads.size(); i++) {
+        const rightType = overloads.get(i).argTypes[1];
+        if (rightType !== void 0 && resolveBinaryOperator(op, leftType, rightType, conversions2) !== void 0) {
+          return true;
+        }
+      }
+      return false;
+    }
+    function typeBinaryOperator(op, leftType, rightType, conversions2) {
+      if (leftType === exports$1.kFailedType || rightType === exports$1.kFailedType)
+        return "absorbed";
+      return resolveBinaryOperator(op, leftType, rightType, conversions2) ?? "failed";
+    }
+    const kPrefixOperandTargets = [runtime_1.CoreTypeIds.Number, runtime_1.CoreTypeIds.Boolean, runtime_1.CoreTypeIds.String];
+    function resolveUnaryOperator(op, operandType, conversions2) {
+      const direct = op.get([operandType]);
+      if (direct)
+        return { overload: direct, converted: void 0 };
+      for (const targetType of kPrefixOperandTargets) {
+        if (targetType === operandType)
+          continue;
+        const path = conversions2.findBestPath(operandType, targetType, runtime_1.MAX_COERCION_PATH_LENGTH);
+        if (path !== void 0 && path.size() > 0) {
+          const overload = op.get([targetType]);
+          if (overload)
+            return { overload, converted: { conversion: path.get(0), from: operandType, to: targetType } };
+        }
+      }
+      return void 0;
+    }
+    function typeUnaryOperator(op, operandType, conversions2) {
+      if (operandType === exports$1.kFailedType)
+        return "absorbed";
+      return resolveUnaryOperator(op, operandType, conversions2) ?? "failed";
+    }
+    function resolveFieldAccess(accessor, objectTypeId, typeRegistry) {
+      const baseIsDeterminate = objectTypeId !== void 0 && !isUnknownType(objectTypeId) && objectTypeId !== exports$1.kFailedType;
+      if (baseIsDeterminate && objectTypeId !== accessor.structTypeId) {
+        return { typeId: accessor.fieldTypeId, fieldId: void 0, baseMismatch: true };
+      }
+      const objectDef = objectTypeId !== void 0 ? typeRegistry.get(objectTypeId) : void 0;
+      if (objectDef !== void 0 && objectDef.coreType === runtime_1.NativeType.Struct) {
+        const fields = objectDef.fields;
+        for (let i = 0; i < fields.size(); i++) {
+          const field = fields.get(i);
+          if (field.name === accessor.fieldName) {
+            return { typeId: field.typeId, fieldId: field.fieldIndex, baseMismatch: false };
+          }
+        }
+      }
+      return { typeId: accessor.fieldTypeId, fieldId: void 0, baseMismatch: false };
+    }
+    function resolveAssignment(targetType, valueType2, valueIsNil, conversions2) {
+      if (valueIsNil)
+        return { storedType: targetType, conversion: void 0, mismatch: false };
+      const storedType = valueType2 || runtime_1.CoreTypeNames.Unknown;
+      const fit = fitValueToTarget(valueType2, targetType, conversions2);
+      if (fit === void 0)
+        return { storedType, conversion: void 0, mismatch: true };
+      if (fit.kind === "asIs")
+        return { storedType, conversion: void 0, mismatch: false };
+      return {
+        storedType: targetType,
+        conversion: { conversion: fit.path.get(0), from: storedType, to: targetType },
+        mismatch: false
+      };
+    }
+    function typeAssignment(targetType, valueType2, valueIsNil, conversions2) {
+      if (targetType === exports$1.kFailedType || valueType2 === exports$1.kFailedType)
+        return "absorbed";
+      const typing = resolveAssignment(targetType, valueType2, valueIsNil, conversions2);
+      return typing.mismatch ? "failed" : typing;
+    }
+    function kindConversionTarget(kind) {
+      if (kind === runtime_1.NativeType.Number)
+        return runtime_1.CoreTypeIds.Number;
+      if (kind === runtime_1.NativeType.Boolean)
+        return runtime_1.CoreTypeIds.Boolean;
+      if (kind === runtime_1.NativeType.String)
+        return runtime_1.CoreTypeIds.String;
+      return void 0;
+    }
+    function pathCost(path) {
+      let total = 0;
+      for (let i = 0; i < path.size(); i++)
+        total += path.get(i).cost;
+      return total;
+    }
+    function kindConversion(operandType, kinds, conversions2) {
+      let best;
+      let bestCost = 0;
+      for (let i = 0; i < kinds.size(); i++) {
+        const target = kindConversionTarget(kinds.get(i));
+        if (target === void 0)
+          continue;
+        const path = registeredConversionPath(operandType, target, conversions2);
+        if (path === void 0)
+          continue;
+        const cost = pathCost(path);
+        if (best === void 0 || cost < bestCost) {
+          best = { conversion: path.get(0), from: operandType, to: target };
+          bestCost = cost;
+        }
+      }
+      return best;
+    }
+    function typeShaperOperand(signature, operandType, operandIsNil, conversions2, types2) {
+      var _a;
+      if (operandType === exports$1.kFailedType)
+        return "absorbed";
+      if (signature.reads === "bit" || operandIsNil)
+        return { converted: void 0 };
+      if (signature.inputKinds !== void 0) {
+        const kind = (_a = types2.get(operandType)) == null ? void 0 : _a.coreType;
+        if (kind !== void 0 && signature.inputKinds.contains(kind))
+          return { converted: void 0 };
+        const converted = kindConversion(operandType, signature.inputKinds, conversions2);
+        return converted !== void 0 ? { converted } : "failed";
+      }
+      const fit = fitValueToTarget(operandType, signature.inputType, conversions2);
+      if (fit === void 0)
+        return "failed";
+      if (fit.kind === "asIs")
+        return { converted: void 0 };
+      return { converted: { conversion: fit.path.get(0), from: operandType, to: signature.inputType } };
+    }
+    function isNilLiteral(expr, typeRegistry) {
+      if (expr.kind !== "literal")
+        return false;
+      const def = typeRegistry.get(expr.tileDef.valueType);
+      return def !== void 0 && !def.nullable && def.coreType === runtime_1.NativeType.Nil;
+    }
+    function valueTypeOf(expr, conversions2, typeRegistry) {
+      const typeId = inferredTypeOf(expr, conversions2, typeRegistry);
+      return isUnknownType(typeId) || typeId === exports$1.kFailedType ? void 0 : typeId;
+    }
+    function checkedTypeOf(expr, conversions2, typeRegistry) {
+      const typeId = inferredTypeOf(expr, conversions2, typeRegistry);
+      if (typeId === exports$1.kFailedType)
+        return void 0;
+      if (!isUnknownType(typeId))
+        return typeId;
+      const ownType = expr.kind === "literal" || expr.kind === "variable" || expr.kind === "output" || expr.kind === "sensor" || expr.kind === "shaper";
+      return ownType ? typeId : void 0;
+    }
+    function inferredTypeOf(expr, conversions2, typeRegistry) {
+      switch (expr.kind) {
+        case "literal":
+          return expr.tileDef.valueType;
+        case "variable":
+          return expr.tileDef.varType;
+        case "output":
+          return expr.tileDef.outputType;
+        case "sensor":
+          return expr.tileDef.action.outputType ?? runtime_1.CoreTypeNames.Unknown;
+        case "shaper": {
+          const operandType = inferredTypeOf(expr.signal, conversions2, typeRegistry);
+          const operandIsNil = isNilLiteral(expr.signal, typeRegistry);
+          const typing = typeShaperOperand(expr.tileDef.signature, operandType, operandIsNil, conversions2, typeRegistry);
+          return typing === "absorbed" || typing === "failed" ? exports$1.kFailedType : expr.tileDef.action.outputType ?? runtime_1.CoreTypeNames.Unknown;
+        }
+        case "binaryOp": {
+          const leftType = inferredTypeOf(expr.left, conversions2, typeRegistry);
+          const rightType = inferredTypeOf(expr.right, conversions2, typeRegistry);
+          const typing = typeBinaryOperator(expr.operator.op, leftType, rightType, conversions2);
+          return typing === "absorbed" || typing === "failed" ? exports$1.kFailedType : typing.overload.resultType;
+        }
+        case "unaryOp": {
+          const operandType = inferredTypeOf(expr.operand, conversions2, typeRegistry);
+          const typing = typeUnaryOperator(expr.operator.op, operandType, conversions2);
+          return typing === "absorbed" || typing === "failed" ? exports$1.kFailedType : typing.overload.resultType;
+        }
+        case "fieldAccess":
+          return resolveFieldAccess(expr.accessor, inferredTypeOf(expr.object, conversions2, typeRegistry), typeRegistry).typeId;
+        case "assignment": {
+          const targetType = inferredTypeOf(expr.target, conversions2, typeRegistry);
+          const valueType2 = inferredTypeOf(expr.value, conversions2, typeRegistry);
+          const valueIsNil = isNilLiteral(expr.value, typeRegistry);
+          const typing = typeAssignment(targetType, valueType2, valueIsNil, conversions2);
+          return typing === "absorbed" || typing === "failed" ? exports$1.kFailedType : typing.storedType;
+        }
+        case "parameter":
+          return expr.value === void 0 ? runtime_1.CoreTypeNames.Unknown : inferredTypeOf(expr.value, conversions2, typeRegistry);
+        case "modifier":
+        case "actuator":
+          return runtime_1.CoreTypeNames.Void;
+        case "empty":
+          return runtime_1.CoreTypeNames.Unknown;
+        case "errorExpr":
+          return exports$1.kFailedType;
+        default: {
+          const _exhaustive = expr;
+          return _exhaustive;
+        }
+      }
+    }
+  })(valueType);
+  return valueType;
+}
 var hasRequiredInferredTypes;
 function requireInferredTypes() {
   if (hasRequiredInferredTypes) return inferredTypes;
@@ -20060,9 +16843,17 @@ function requireInferredTypes() {
   inferredTypes.computeInferredTypes = computeInferredTypes;
   const list_1 = /* @__PURE__ */ requireList();
   const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const sentence_projection_1 = /* @__PURE__ */ requireSentenceProjection();
+  const tile_label_1 = /* @__PURE__ */ requireTileLabel();
   const diagnostics_1 = /* @__PURE__ */ requireDiagnostics();
   const types_1 = /* @__PURE__ */ requireTypes();
+  const value_type_1 = /* @__PURE__ */ requireValueType();
+  function shaperReadsText(signature) {
+    if (signature.reads === "bit")
+      return "bit";
+    if (signature.inputKinds === void 0)
+      return signature.inputType;
+    return signature.inputKinds.toArray().map((kind) => (0, runtime_1.nativeTypeToString)(kind)).join(" or ");
+  }
   class InferredTypeVisitor {
     constructor(catalogs, env, conversions2, typeRegistry, localizer2) {
       __publicField(this, "catalogs");
@@ -20085,6 +16876,55 @@ function requireInferredTypes() {
       }
       return typeInfo;
     }
+    /**
+     * The type an operator reads for an operand or value of TypeInfo `info`:
+     * `kFailedType` when the node has the failed type, else its inferred type,
+     * or its expected type when the inferred one is unknown.
+     */
+    operandType(info) {
+      if (info.failed)
+        return value_type_1.kFailedType;
+      return (0, value_type_1.isUnknownType)(info.inferred) ? info.expected : info.inferred;
+    }
+    /**
+     * Give the operator or assignment node of `typeInfo` the failed type and
+     * report `diag`, the failure of its own check, in one step. The node binds
+     * no overload.
+     */
+    failCheck(typeInfo, diag) {
+      typeInfo.failed = true;
+      typeInfo.overload = void 0;
+      this.diags.push(diag);
+    }
+    /** Give the node of `typeInfo` the failed type absorbed from an operand or value, reporting nothing. */
+    absorbFailure(typeInfo) {
+      typeInfo.failed = true;
+      typeInfo.overload = void 0;
+    }
+    /**
+     * Store the conversion of `converted`, the conversion an operator or a
+     * shaper applies to its operand `operand`, on the operand's node
+     * (`operandTypeInfo`), and report it as a `DataTypeConverted` diagnostic on
+     * that node naming the reader: `reader` in the message (`operator <id>` or
+     * `shaper <id>`), `readerParams` in the params. Does nothing when
+     * `converted` is undefined: the reader takes the operand as it is.
+     */
+    recordOperandConversion(reader, readerParams, operand, operandTypeInfo, converted) {
+      if (converted === void 0)
+        return;
+      operandTypeInfo.conversion = converted.conversion;
+      this.diags.push({
+        code: diagnostics_1.TypeDiagCode.DataTypeConverted,
+        nodeId: operand.nodeId,
+        message: `Applied conversion from ${converted.from} to ${converted.to} for ${reader} (cost: ${converted.conversion.cost})`,
+        params: {
+          ...readerParams,
+          actualTypeIds: list_1.List.from([converted.from]),
+          expectedTypeIds: list_1.List.from([converted.to]),
+          conversionCost: converted.conversion.cost
+        }
+      });
+    }
     findTileDefById(tileId) {
       for (let i = 0; i < this.catalogs.size(); i++) {
         const catalog2 = this.catalogs.get(i);
@@ -20096,42 +16936,25 @@ function requireInferredTypes() {
       return void 0;
     }
     /**
-     * Whether `expr` is the nil literal: a literal whose value type is the
-     * non-nullable nil type.
-     */
-    isNilLiteral(expr) {
-      if (expr.kind !== "literal")
-        return false;
-      const def = this.typeRegistry.get(expr.tileDef.valueType);
-      return def !== void 0 && !def.nullable && def.coreType === runtime_1.NativeType.Nil;
-    }
-    /**
      * Checks the value of the placed argument `slotEntry` -- a bare value, or a
-     * parameter's value -- against the type of the slot it fills. Reports
-     * `TileNotFound` when the slot's tile is not registered and
-     * `TileTypeMismatch` when that tile is not a parameter. A value of the
-     * slot's type is valid as it is; a value a registered conversion reaches
-     * records that conversion on `slotEntry.expr`'s TypeInfo and reports
-     * `DataTypeConverted`; any other value reports `DataTypeMismatch`. In an
-     * anonymous slot of a choice group, the value is checked against the
-     * group's anonymous options instead: an option of its type, else the first
-     * option a conversion reaches, takes it, and `slotEntry` moves to that
-     * option's slot; with neither, it reports `DataTypeMismatch` naming every
-     * option.
-     *
-     * A parameter word with no value, an argument with no TypeInfo, and a slot
-     * that is not declared are skipped. The nil literal is held to the tile
-     * checks and, once past them, is valid in any slot: it reports nothing
-     * further, records no conversion, and stays in the slot the parser gave it.
-     * Every other value, including one of the nil type, is checked by type.
+     * parameter's value -- in the slot the parser gave it, and never moves it.
+     * Reports `TileNotFound` or `TileTypeMismatch` when the slot's tile is not
+     * a registered parameter. The nil literal, a value of the failed type (see
+     * `kFailedType`) and a value the slot takes as it is (`fitValueToTarget`)
+     * pass; a value a registered conversion reaches records it on its TypeInfo
+     * and reports `DataTypeConverted`; any other value, one of the `any` type or
+     * the unknown type included, reports `DataTypeMismatch` (see
+     * `choiceArgTypes`). A lone parameter word, a value
+     * with no TypeInfo and an undeclared slot are skipped. The rule is "Typed
+     * Bare Values" of `docs/devs/call-spec-matching.md`.
      */
-    validateActionCallSlot(slotEntry, argSlots, context2, slotType) {
+    validateActionCallSlot(slotEntry, callDef2, context2, slotType) {
       if (slotEntry.expr.kind === "parameter" && slotEntry.expr.value === void 0)
         return;
       const typeInfo = this.env.get(slotEntry.expr.nodeId);
       if (!typeInfo)
         return;
-      const slotDef = argSlots.get(slotEntry.slotId);
+      const slotDef = callDef2.argSlots.get(slotEntry.slotId);
       if (!(0, runtime_1.isDeclaredArgSlot)(slotDef))
         return;
       const tileId = slotDef.argSpec.tileId;
@@ -20154,93 +16977,58 @@ function requireInferredTypes() {
         });
         return;
       }
+      if (typeInfo.failed)
+        return;
       const parmTileDef = tileDef;
       const slotTileType = parmTileDef.dataType;
       const value2 = slotEntry.expr.kind === "parameter" && slotEntry.expr.value ? slotEntry.expr.value : slotEntry.expr;
-      if (this.isNilLiteral(value2))
+      if ((0, value_type_1.isNilLiteral)(value2, this.typeRegistry))
         return;
-      if (slotDef.choiceGroup !== void 0 && slotDef.argSpec.anonymous) {
-        const options = [];
-        argSlots.forEach((s) => {
-          if (!(0, runtime_1.isDeclaredArgSlot)(s) || s.choiceGroup !== slotDef.choiceGroup || !s.argSpec.anonymous)
-            return;
-          const td = this.findTileDefById(s.argSpec.tileId);
-          if (td && td.kind === "parameter") {
-            options.push({ slot: s, dataType: td.dataType });
-          }
-        });
-        for (const option of options) {
-          if (typeInfo.inferred === option.dataType) {
-            slotEntry.slotId = option.slot.slotId;
-            return;
-          }
-        }
-        for (const option of options) {
-          const convPath = this.conversions.findBestPath(typeInfo.inferred, option.dataType, runtime_1.MAX_COERCION_PATH_LENGTH);
-          if (convPath && convPath.size() > 0) {
-            const conversion = convPath.get(0);
-            slotEntry.slotId = option.slot.slotId;
-            typeInfo.conversion = conversion;
-            this.diags.push({
-              code: diagnostics_1.TypeDiagCode.DataTypeConverted,
-              nodeId: slotEntry.expr.nodeId,
-              message: `Applied conversion from ${typeInfo.inferred} to ${option.dataType} for ${context2} ${slotType} slot (cost: ${conversion.cost})`,
-              params: {
-                actualTypeIds: list_1.List.from([typeInfo.inferred]),
-                expectedTypeIds: list_1.List.from([option.dataType]),
-                conversionCost: conversion.cost
-              }
-            });
-            return;
-          }
-        }
-        const expectedTypes2 = [];
-        argSlots.forEach((s) => {
-          if (!(0, runtime_1.isDeclaredArgSlot)(s) || s.choiceGroup !== slotDef.choiceGroup)
-            return;
-          const td = this.findTileDefById(s.argSpec.tileId);
-          if (td && td.kind === "parameter") {
-            expectedTypes2.push(td.dataType);
-          } else {
-            expectedTypes2.push("invalid choice option");
-          }
-        });
+      const fit = (0, value_type_1.fitValueToTarget)(typeInfo.inferred, slotTileType, this.conversions);
+      if ((fit == null ? void 0 : fit.kind) === "asIs")
+        return;
+      if (fit !== void 0) {
+        const conversion = fit.path.get(0);
+        typeInfo.conversion = conversion;
         this.diags.push({
-          code: diagnostics_1.TypeDiagCode.DataTypeMismatch,
+          code: diagnostics_1.TypeDiagCode.DataTypeConverted,
           nodeId: slotEntry.expr.nodeId,
-          message: `${context2} ${slotType} slot type mismatch: expected ${expectedTypes2.join(" or ")}, got ${typeInfo.inferred}`,
+          message: `Applied conversion from ${typeInfo.inferred} to ${slotTileType} for ${context2} ${slotType} slot (cost: ${conversion.cost})`,
           params: {
-            expectedTypeIds: list_1.List.from(expectedTypes2),
-            actualTypeIds: list_1.List.from([typeInfo.inferred])
+            actualTypeIds: list_1.List.from([typeInfo.inferred]),
+            expectedTypeIds: list_1.List.from([slotTileType]),
+            conversionCost: conversion.cost
           }
         });
-      } else if (typeInfo.inferred !== slotTileType) {
-        const convPath = this.conversions.findBestPath(typeInfo.inferred, slotTileType, runtime_1.MAX_COERCION_PATH_LENGTH);
-        if (convPath && convPath.size() > 0) {
-          const conversion = convPath.get(0);
-          typeInfo.conversion = conversion;
-          this.diags.push({
-            code: diagnostics_1.TypeDiagCode.DataTypeConverted,
-            nodeId: slotEntry.expr.nodeId,
-            message: `Applied conversion from ${typeInfo.inferred} to ${slotTileType} for ${context2} ${slotType} slot (cost: ${conversion.cost})`,
-            params: {
-              actualTypeIds: list_1.List.from([typeInfo.inferred]),
-              expectedTypeIds: list_1.List.from([slotTileType]),
-              conversionCost: conversion.cost
-            }
-          });
-        } else {
-          this.diags.push({
-            code: diagnostics_1.TypeDiagCode.DataTypeMismatch,
-            nodeId: slotEntry.expr.nodeId,
-            message: `${context2} ${slotType} slot type mismatch: expected ${slotTileType}, got ${typeInfo.inferred}`,
-            params: {
-              expectedTypeIds: list_1.List.from([slotTileType]),
-              actualTypeIds: list_1.List.from([typeInfo.inferred])
-            }
-          });
-        }
+        return;
       }
+      const choice = slotDef.argSpec.anonymous ? (0, runtime_1.outermostChoiceHolding)(callDef2.callSpec, slotDef.argSpec) : void 0;
+      const expectedTypes2 = choice ? this.choiceArgTypes(choice) : [slotTileType];
+      this.diags.push({
+        code: diagnostics_1.TypeDiagCode.DataTypeMismatch,
+        nodeId: slotEntry.expr.nodeId,
+        message: `${context2} ${slotType} slot type mismatch: expected ${expectedTypes2.join(" or ")}, got ${typeInfo.inferred}`,
+        params: {
+          expectedTypeIds: list_1.List.from(expectedTypes2),
+          actualTypeIds: list_1.List.from([typeInfo.inferred])
+        }
+      });
+    }
+    /**
+     * The types of the anonymous arguments inside `choice`, at any depth, in
+     * declaration order, each type once: the data type of each argument's
+     * parameter tile, or `invalid choice option` for a tile that is not a
+     * registered parameter.
+     */
+    choiceArgTypes(choice) {
+      const types2 = [];
+      for (const arg of (0, runtime_1.anonymousArgsWithin)(choice)) {
+        const td = this.findTileDefById(arg.tileId);
+        const dataType = td && td.kind === "parameter" ? td.dataType : "invalid choice option";
+        if (!types2.includes(dataType))
+          types2.push(dataType);
+      }
+      return types2;
     }
     visitBinaryOp(expr) {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
@@ -20249,56 +17037,23 @@ function requireInferredTypes() {
       const leftTypeInfo = this.env.get(expr.left.nodeId);
       const rightTypeInfo = this.env.get(expr.right.nodeId);
       if (expr.operator.op && leftTypeInfo && rightTypeInfo) {
-        const leftType = leftTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown ? leftTypeInfo.inferred : leftTypeInfo.expected;
-        const rightType = rightTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown ? rightTypeInfo.inferred : rightTypeInfo.expected;
-        typeInfo.overload = expr.operator.op.get([leftType, rightType]);
-        if (typeInfo.overload) {
-          typeInfo.inferred = typeInfo.overload.resultType;
+        const leftType = this.operandType(leftTypeInfo);
+        const rightType = this.operandType(rightTypeInfo);
+        const typing = (0, value_type_1.typeBinaryOperator)(expr.operator.op, leftType, rightType, this.conversions);
+        if (typing === "absorbed") {
+          this.absorbFailure(typeInfo);
           return;
         }
-        const rightToLeftConv = this.conversions.findBestPath(rightType, leftType, runtime_1.MAX_COERCION_PATH_LENGTH);
-        if (rightToLeftConv == null ? void 0 : rightToLeftConv.size()) {
-          const conversion = rightToLeftConv.get(0);
-          typeInfo.overload = expr.operator.op.get([leftType, leftType]);
-          if (typeInfo.overload) {
-            rightTypeInfo.conversion = conversion;
-            typeInfo.inferred = typeInfo.overload.resultType;
-            this.diags.push({
-              code: diagnostics_1.TypeDiagCode.DataTypeConverted,
-              nodeId: expr.right.nodeId,
-              message: `Applied conversion from ${rightType} to ${leftType} for operator ${expr.operator.op.id} (cost: ${conversion.cost})`,
-              params: {
-                operatorId: expr.operator.op.id,
-                actualTypeIds: list_1.List.from([rightType]),
-                expectedTypeIds: list_1.List.from([leftType]),
-                conversionCost: conversion.cost
-              }
-            });
-            return;
-          }
+        if (typing !== "failed") {
+          typeInfo.overload = typing.overload;
+          typeInfo.inferred = typing.overload.resultType;
+          const operatorId = expr.operator.op.id;
+          const reader = `operator ${operatorId}`;
+          this.recordOperandConversion(reader, { operatorId }, expr.left, leftTypeInfo, typing.leftConverted);
+          this.recordOperandConversion(reader, { operatorId }, expr.right, rightTypeInfo, typing.rightConverted);
+          return;
         }
-        const leftToRightConv = this.conversions.findBestPath(leftType, rightType, runtime_1.MAX_COERCION_PATH_LENGTH);
-        if (leftToRightConv == null ? void 0 : leftToRightConv.size()) {
-          const conversion = leftToRightConv.get(0);
-          typeInfo.overload = expr.operator.op.get([rightType, rightType]);
-          if (typeInfo.overload) {
-            leftTypeInfo.conversion = conversion;
-            typeInfo.inferred = typeInfo.overload.resultType;
-            this.diags.push({
-              code: diagnostics_1.TypeDiagCode.DataTypeConverted,
-              nodeId: expr.left.nodeId,
-              message: `Applied conversion from ${leftType} to ${rightType} for operator ${expr.operator.op.id} (cost: ${conversion.cost})`,
-              params: {
-                operatorId: expr.operator.op.id,
-                actualTypeIds: list_1.List.from([leftType]),
-                expectedTypeIds: list_1.List.from([rightType]),
-                conversionCost: conversion.cost
-              }
-            });
-            return;
-          }
-        }
-        this.diags.push({
+        this.failCheck(typeInfo, {
           code: diagnostics_1.TypeDiagCode.NoOverloadForBinaryOp,
           nodeId: expr.nodeId,
           message: `No overload found for operator ${expr.operator.op.id} with argument types [${leftType}, ${rightType}]`,
@@ -20311,39 +17066,20 @@ function requireInferredTypes() {
       (0, types_1.acceptExprVisitor)(expr.operand, this);
       const operandTypeInfo = this.env.get(expr.operand.nodeId);
       if (expr.operator.op && operandTypeInfo) {
-        const operandType = operandTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown ? operandTypeInfo.inferred : operandTypeInfo.expected;
-        typeInfo.overload = expr.operator.op.get([operandType]);
-        if (typeInfo.overload) {
-          typeInfo.inferred = typeInfo.overload.resultType;
+        const operandType = this.operandType(operandTypeInfo);
+        const typing = (0, value_type_1.typeUnaryOperator)(expr.operator.op, operandType, this.conversions);
+        if (typing === "absorbed") {
+          this.absorbFailure(typeInfo);
           return;
         }
-        const commonTypes = [runtime_1.CoreTypeIds.Number, runtime_1.CoreTypeIds.Boolean, runtime_1.CoreTypeIds.String];
-        for (const targetType of commonTypes) {
-          if (targetType === operandType)
-            continue;
-          const conversionPath = this.conversions.findBestPath(operandType, targetType, runtime_1.MAX_COERCION_PATH_LENGTH);
-          if (conversionPath == null ? void 0 : conversionPath.size()) {
-            const conversion = conversionPath.get(0);
-            typeInfo.overload = expr.operator.op.get([targetType]);
-            if (typeInfo.overload) {
-              operandTypeInfo.conversion = conversion;
-              typeInfo.inferred = typeInfo.overload.resultType;
-              this.diags.push({
-                code: diagnostics_1.TypeDiagCode.DataTypeConverted,
-                nodeId: expr.operand.nodeId,
-                message: `Applied conversion from ${operandType} to ${targetType} for operator ${expr.operator.op.id} (cost: ${conversion.cost})`,
-                params: {
-                  operatorId: expr.operator.op.id,
-                  actualTypeIds: list_1.List.from([operandType]),
-                  expectedTypeIds: list_1.List.from([targetType]),
-                  conversionCost: conversion.cost
-                }
-              });
-              return;
-            }
-          }
+        if (typing !== "failed") {
+          typeInfo.overload = typing.overload;
+          typeInfo.inferred = typing.overload.resultType;
+          const operatorId = expr.operator.op.id;
+          this.recordOperandConversion(`operator ${operatorId}`, { operatorId }, expr.operand, operandTypeInfo, typing.converted);
+          return;
         }
-        this.diags.push({
+        this.failCheck(typeInfo, {
           code: diagnostics_1.TypeDiagCode.NoOverloadForUnaryOp,
           nodeId: expr.nodeId,
           message: `No overload found for operator ${expr.operator.op.id} with argument type [${operandType}]`,
@@ -20365,12 +17101,15 @@ function requireInferredTypes() {
     }
     /**
      * Infers an assignment's type, the type of the value it stores, and gives its
-     * target that type. The nil literal is valid for any target and stores nil
-     * with the target's type. A value of the target's type, or of an unknown type
-     * or assigned to a target of an unknown type, is stored with its own type. A
-     * value whose type a registered conversion turns into the target's type has
-     * that conversion recorded on its TypeInfo, is stored with the target's type,
-     * and reports `DataTypeConverted`; any other value reports `DataTypeMismatch`.
+     * target that type. The nil literal stores nil with any target's type. A
+     * value the target takes as it is (`fitValueToTarget`) is stored with its own
+     * type. A value a registered conversion turns into the target's type records
+     * it on its TypeInfo, is stored with the target's type and reports
+     * `DataTypeConverted`; any other value keeps its type, reports
+     * `DataTypeMismatch` and gives the assignment the failed type. A value of the
+     * failed type, or any value assigned to an error node, is not judged: it is
+     * stored with its inferred type, and the assignment has the failed type
+     * (`kFailedType`).
      */
     visitAssignment(expr) {
       (0, types_1.acceptExprVisitor)(expr.target, this);
@@ -20379,41 +17118,43 @@ function requireInferredTypes() {
       (0, types_1.acceptExprVisitor)(expr.value, this);
       const valueTypeInfo = this.env.get(expr.value.nodeId);
       const assignmentTypeInfo = this.ensureTypeInfo(expr.nodeId);
-      let storedType = (valueTypeInfo == null ? void 0 : valueTypeInfo.inferred) || runtime_1.CoreTypeNames.Unknown;
-      if (this.isNilLiteral(expr.value)) {
-        storedType = targetTypeInfo.inferred;
-      } else if (valueTypeInfo && targetTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown && valueTypeInfo.inferred !== runtime_1.CoreTypeNames.Unknown && targetTypeInfo.inferred !== valueTypeInfo.inferred) {
-        const convPath = this.conversions.findBestPath(valueTypeInfo.inferred, targetTypeInfo.inferred, runtime_1.MAX_COERCION_PATH_LENGTH);
-        if (convPath && convPath.size() > 0) {
-          const conversion = convPath.get(0);
-          valueTypeInfo.conversion = conversion;
-          storedType = targetTypeInfo.inferred;
-          this.diags.push({
-            code: diagnostics_1.TypeDiagCode.DataTypeConverted,
-            nodeId: expr.value.nodeId,
-            message: `Applied conversion from ${valueTypeInfo.inferred} to ${targetTypeInfo.inferred} for assignment (cost: ${conversion.cost})`,
-            params: {
-              actualTypeIds: list_1.List.from([valueTypeInfo.inferred]),
-              expectedTypeIds: list_1.List.from([targetTypeInfo.inferred]),
-              conversionCost: conversion.cost
-            }
-          });
-        } else {
-          this.diags.push({
-            code: diagnostics_1.TypeDiagCode.DataTypeMismatch,
-            nodeId: expr.nodeId,
-            message: `Cannot assign value of type '${valueTypeInfo.inferred}' to variable of type '${targetTypeInfo.inferred}'`,
-            params: {
-              actualTypeIds: list_1.List.from([valueTypeInfo.inferred]),
-              expectedTypeIds: list_1.List.from([targetTypeInfo.inferred])
-            }
-          });
-        }
+      const typing = (0, value_type_1.typeAssignment)(targetTypeInfo.failed ? value_type_1.kFailedType : targetTypeInfo.inferred, (valueTypeInfo == null ? void 0 : valueTypeInfo.failed) ? value_type_1.kFailedType : valueTypeInfo == null ? void 0 : valueTypeInfo.inferred, (0, value_type_1.isNilLiteral)(expr.value, this.typeRegistry), this.conversions);
+      const valueType2 = (valueTypeInfo == null ? void 0 : valueTypeInfo.inferred) ?? runtime_1.CoreTypeNames.Unknown;
+      if (typing === "failed") {
+        this.failCheck(assignmentTypeInfo, {
+          code: diagnostics_1.TypeDiagCode.DataTypeMismatch,
+          nodeId: expr.nodeId,
+          message: `Cannot assign value of type '${valueType2}' to variable of type '${targetTypeInfo.inferred}'`,
+          params: {
+            actualTypeIds: list_1.List.from([valueType2]),
+            expectedTypeIds: list_1.List.from([targetTypeInfo.inferred])
+          }
+        });
+      } else if (typing === "absorbed") {
+        this.absorbFailure(assignmentTypeInfo);
+      } else if (valueTypeInfo && typing.conversion) {
+        const conversion = typing.conversion.conversion;
+        valueTypeInfo.conversion = conversion;
+        this.diags.push({
+          code: diagnostics_1.TypeDiagCode.DataTypeConverted,
+          nodeId: expr.value.nodeId,
+          message: `Applied conversion from ${valueTypeInfo.inferred} to ${targetTypeInfo.inferred} for assignment (cost: ${conversion.cost})`,
+          params: {
+            actualTypeIds: list_1.List.from([valueTypeInfo.inferred]),
+            expectedTypeIds: list_1.List.from([targetTypeInfo.inferred]),
+            conversionCost: conversion.cost
+          }
+        });
       }
+      const storedType = typing === "failed" || typing === "absorbed" ? valueType2 : typing.storedType;
       assignmentTypeInfo.inferred = storedType;
-      targetTypeInfo.inferred = storedType;
+      if (!targetTypeInfo.failed)
+        targetTypeInfo.inferred = storedType;
     }
-    /** Infers a parameter's type as its value's; a lone word, with no value, keeps the unknown type. */
+    /**
+     * Infers a parameter's type as its value's, the failed type included; a lone
+     * word, with no value, keeps the unknown type.
+     */
     visitParameter(expr) {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       if (expr.value === void 0)
@@ -20422,6 +17163,8 @@ function requireInferredTypes() {
       const valueTypeInfo = this.env.get(expr.value.nodeId);
       if (valueTypeInfo) {
         typeInfo.inferred = valueTypeInfo.inferred;
+        if (valueTypeInfo.failed)
+          typeInfo.failed = true;
       }
     }
     visitModifier(expr) {
@@ -20432,7 +17175,6 @@ function requireInferredTypes() {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       typeInfo.inferred = runtime_1.CoreTypeNames.Void;
       const callDef2 = expr.tileDef.action.callDef;
-      const argSlots = callDef2.argSlots;
       expr.anons.forEach((e) => {
         (0, types_1.acceptExprVisitor)(e.expr, this);
       });
@@ -20443,17 +17185,16 @@ function requireInferredTypes() {
         (0, types_1.acceptExprVisitor)(e.expr, this);
       });
       expr.anons.forEach((e) => {
-        this.validateActionCallSlot(e, argSlots, "Actuator", "anonymous");
+        this.validateActionCallSlot(e, callDef2, "Actuator", "anonymous");
       });
       expr.parameters.forEach((e) => {
-        this.validateActionCallSlot(e, argSlots, "Actuator", "parameter");
+        this.validateActionCallSlot(e, callDef2, "Actuator", "parameter");
       });
     }
     visitSensor(expr) {
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       typeInfo.inferred = expr.tileDef.action.outputType ?? runtime_1.CoreTypeNames.Unknown;
       const callDef2 = expr.tileDef.action.callDef;
-      const argSlots = callDef2.argSlots;
       expr.anons.forEach((e) => {
         (0, types_1.acceptExprVisitor)(e.expr, this);
       });
@@ -20464,22 +17205,73 @@ function requireInferredTypes() {
         (0, types_1.acceptExprVisitor)(e.expr, this);
       });
       expr.anons.forEach((e) => {
-        this.validateActionCallSlot(e, argSlots, "Sensor", "anonymous");
+        this.validateActionCallSlot(e, callDef2, "Sensor", "anonymous");
       });
       expr.parameters.forEach((e) => {
-        this.validateActionCallSlot(e, argSlots, "Sensor", "parameter");
+        this.validateActionCallSlot(e, callDef2, "Sensor", "parameter");
+      });
+    }
+    /**
+     * Infers a shaper's type, the type its action returns, judges its operand by
+     * `typeShaperOperand` and checks its argument values as a sensor's are. An
+     * operand a registered conversion reaches records it and reports
+     * `DataTypeConverted`; one the shaper cannot read reports `DataTypeMismatch`
+     * on the shaper, naming its input type where it declares one, and gives it
+     * the failed type; an operand of the failed type gives it the failed type
+     * and reports nothing.
+     */
+    visitShaper(expr) {
+      const typeInfo = this.ensureTypeInfo(expr.nodeId);
+      typeInfo.inferred = expr.tileDef.action.outputType ?? runtime_1.CoreTypeNames.Unknown;
+      (0, types_1.acceptExprVisitor)(expr.signal, this);
+      const operandTypeInfo = this.ensureTypeInfo(expr.signal.nodeId);
+      const operandType = operandTypeInfo.failed ? value_type_1.kFailedType : operandTypeInfo.inferred;
+      const signature = expr.tileDef.signature;
+      const operandIsNil = (0, value_type_1.isNilLiteral)(expr.signal, this.typeRegistry);
+      const typing = (0, value_type_1.typeShaperOperand)(signature, operandType, operandIsNil, this.conversions, this.typeRegistry);
+      if (typing === "absorbed") {
+        this.absorbFailure(typeInfo);
+      } else if (typing === "failed") {
+        const inputType = signature.reads === "value" ? signature.inputType : void 0;
+        this.failCheck(typeInfo, {
+          code: diagnostics_1.TypeDiagCode.DataTypeMismatch,
+          nodeId: expr.nodeId,
+          message: `Shaper ${expr.tileDef.shaperId} reads ${shaperReadsText(signature)}, not ${operandType}`,
+          params: {
+            tileId: expr.tileDef.tileId,
+            ...inputType === void 0 ? {} : { expectedTypeIds: list_1.List.from([inputType]) },
+            actualTypeIds: list_1.List.from([operandType])
+          }
+        });
+      } else {
+        const reader = `shaper ${expr.tileDef.shaperId}`;
+        const readerParams = { tileId: expr.tileDef.tileId };
+        this.recordOperandConversion(reader, readerParams, expr.signal, operandTypeInfo, typing.converted);
+      }
+      const callDef2 = expr.tileDef.action.callDef;
+      for (const slots of [expr.anons, expr.parameters, expr.modifiers]) {
+        slots.forEach((e) => {
+          (0, types_1.acceptExprVisitor)(e.expr, this);
+        });
+      }
+      expr.anons.forEach((e) => {
+        this.validateActionCallSlot(e, callDef2, "Shaper", "anonymous");
+      });
+      expr.parameters.forEach((e) => {
+        this.validateActionCallSlot(e, callDef2, "Shaper", "parameter");
       });
     }
     visitFieldAccess(expr) {
-      var _a, _b, _c;
+      var _a, _b;
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       (0, types_1.acceptExprVisitor)(expr.object, this);
-      const objectTypeId = (_a = this.env.get(expr.object.nodeId)) == null ? void 0 : _a.inferred;
-      const baseIsDeterminate = objectTypeId !== void 0 && objectTypeId !== runtime_1.CoreTypeNames.Unknown && objectTypeId !== runtime_1.CoreTypeIds.Unknown;
-      if (baseIsDeterminate && objectTypeId !== expr.accessor.structTypeId) {
-        const fieldLabel = (0, sentence_projection_1.tileSentenceWord)(expr.accessor, this.localizer);
-        const structTypeName = ((_b = this.typeRegistry.get(expr.accessor.structTypeId)) == null ? void 0 : _b.name) ?? expr.accessor.structTypeId;
-        const baseTypeName = ((_c = this.typeRegistry.get(objectTypeId)) == null ? void 0 : _c.name) ?? objectTypeId;
+      const objectTypeInfo = this.env.get(expr.object.nodeId);
+      const objectTypeId = objectTypeInfo == null ? void 0 : objectTypeInfo.inferred;
+      const typing = (0, value_type_1.resolveFieldAccess)(expr.accessor, objectTypeId, this.typeRegistry);
+      if (typing.baseMismatch && objectTypeId !== void 0 && !(objectTypeInfo == null ? void 0 : objectTypeInfo.failed)) {
+        const fieldLabel = (0, tile_label_1.tileLabel)(expr.accessor, this.localizer);
+        const structTypeName = ((_a = this.typeRegistry.get(expr.accessor.structTypeId)) == null ? void 0 : _a.name) ?? expr.accessor.structTypeId;
+        const baseTypeName = ((_b = this.typeRegistry.get(objectTypeId)) == null ? void 0 : _b.name) ?? objectTypeId;
         this.diags.push({
           code: diagnostics_1.TypeDiagCode.AccessorBaseTypeMismatch,
           nodeId: expr.nodeId,
@@ -20491,30 +17283,25 @@ function requireInferredTypes() {
             actualTypeIds: list_1.List.from([objectTypeId])
           }
         });
-        typeInfo.inferred = expr.accessor.fieldTypeId;
-        return;
       }
-      const objectDef = objectTypeId !== void 0 ? this.typeRegistry.get(objectTypeId) : void 0;
-      if (objectDef !== void 0 && objectDef.coreType === runtime_1.NativeType.Struct) {
-        const fields = objectDef.fields;
-        for (let i = 0; i < fields.size(); i++) {
-          const field = fields.get(i);
-          if (field.name === expr.accessor.fieldName) {
-            typeInfo.fieldId = field.fieldIndex;
-            typeInfo.inferred = field.typeId;
-            return;
-          }
-        }
-      }
-      typeInfo.inferred = expr.accessor.fieldTypeId;
+      if (typing.fieldId !== void 0)
+        typeInfo.fieldId = typing.fieldId;
+      typeInfo.inferred = typing.typeId;
     }
     visitEmpty(expr) {
       this.ensureTypeInfo(expr.nodeId);
     }
+    /**
+     * Gives an error node the failed type (see `kFailedType`) and infers the
+     * expressions it holds, each with its own diagnostics.
+     */
     visitError(expr) {
-      this.ensureTypeInfo(expr.nodeId);
+      this.ensureTypeInfo(expr.nodeId).failed = true;
       if (expr.expr) {
         (0, types_1.acceptExprVisitor)(expr.expr, this);
+      }
+      if (expr.trailing) {
+        (0, types_1.acceptExprVisitor)(expr.trailing, this);
       }
     }
   }
@@ -20525,13 +17312,3721 @@ function requireInferredTypes() {
   }
   return inferredTypes;
 }
+var parser = {};
+var tiles = {};
+var accessors = {};
+var hasRequiredAccessors;
+function requireAccessors() {
+  if (hasRequiredAccessors) return accessors;
+  hasRequiredAccessors = 1;
+  Object.defineProperty(accessors, "__esModule", { value: true });
+  accessors.BrainTileAccessorDef = void 0;
+  accessors.createAccessorTileDef = createAccessorTileDef;
+  accessors.isAccessorTileDef = isAccessorTileDef;
+  accessors.registerAccessorTileDef = registerAccessorTileDef;
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileAccessorDef extends tiledef_1.BrainTileDefBase {
+    constructor(structTypeId, fieldName, fieldTypeId, opts = {}) {
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.EitherSide;
+      super((0, interfaces_1.mkAccessorTileId)(structTypeId, fieldName), opts);
+      __publicField(this, "kind", "accessor");
+      __publicField(this, "fieldName");
+      __publicField(this, "structTypeId");
+      __publicField(this, "fieldTypeId");
+      __publicField(this, "readOnly");
+      /** Whether a write to the field routes through its struct type's field setter. */
+      __publicField(this, "routed");
+      this.structTypeId = structTypeId;
+      this.fieldName = fieldName;
+      this.fieldTypeId = fieldTypeId;
+      this.readOnly = opts.readOnly ?? false;
+      this.routed = opts.routed ?? false;
+    }
+  }
+  accessors.BrainTileAccessorDef = BrainTileAccessorDef;
+  function createAccessorTileDef(structTypeId, fieldName, fieldTypeId, opts) {
+    return new BrainTileAccessorDef(structTypeId, fieldName, fieldTypeId, opts);
+  }
+  function isAccessorTileDef(tileDef) {
+    return tileDef.kind === "accessor";
+  }
+  function registerAccessorTileDef(structTypeId, fieldName, fieldTypeId, opts, services2) {
+    const tileDef = createAccessorTileDef(structTypeId, fieldName, fieldTypeId, opts);
+    services2.edit.tiles.registerTileDef(tileDef);
+  }
+  return accessors;
+}
+var actuators = {};
+var hasRequiredActuators;
+function requireActuators() {
+  if (hasRequiredActuators) return actuators;
+  hasRequiredActuators = 1;
+  var __importDefault = actuators && actuators.__importDefault || function(mod) {
+    return mod && mod.__esModule ? mod : { "default": mod };
+  };
+  Object.defineProperty(actuators, "__esModule", { value: true });
+  actuators.BrainTileActuatorDef = void 0;
+  actuators.registerCoreActuatorTileDefs = registerCoreActuatorTileDefs;
+  const error_1 = /* @__PURE__ */ requireError();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const restart_page_1 = __importDefault(/* @__PURE__ */ requireRestartPage());
+  const switch_page_1 = __importDefault(/* @__PURE__ */ requireSwitchPage());
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileActuatorDef extends tiledef_1.BrainActionTileBase {
+    constructor(actuatorId, action, opts = {}) {
+      if (action.kind !== "actuator") {
+        throw new error_1.Error(`BrainTileActuatorDef: expected actuator action for ${actuatorId}`);
+      }
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.DoSide;
+      super((0, runtime_1.mkActuatorTileId)(actuatorId), action, opts);
+      __publicField(this, "kind", "actuator");
+      __publicField(this, "actuatorId");
+      /** Namespace and stable id of the compiled user action backing this tile. Absent for platform actuators. */
+      __publicField(this, "userIdentity");
+      this.actuatorId = actuatorId;
+      this.userIdentity = opts.userIdentity;
+    }
+  }
+  actuators.BrainTileActuatorDef = BrainTileActuatorDef;
+  function registerCoreActuatorTileDefs(services2) {
+    const tiles2 = services2.edit.tiles;
+    const register = (actuatorId, action, opts = {}) => {
+      const tileDef = new BrainTileActuatorDef(actuatorId, action, opts);
+      tiles2.registerTileDef(tileDef);
+    };
+    register(switch_page_1.default.key, switch_page_1.default.descriptor, {
+      metadata: { label: "go to page" }
+    });
+    register(restart_page_1.default.key, restart_page_1.default.descriptor, {
+      deprecated: true,
+      metadata: { label: "restart page" }
+    });
+  }
+  return actuators;
+}
+var builder = {};
+var controlflow = {};
+var hasRequiredControlflow;
+function requireControlflow() {
+  if (hasRequiredControlflow) return controlflow;
+  hasRequiredControlflow = 1;
+  Object.defineProperty(controlflow, "__esModule", { value: true });
+  controlflow.BrainTileControlFlowDef = void 0;
+  controlflow.registerCoreControlFlowTileDefs = registerCoreControlFlowTileDefs;
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileControlFlowDef extends tiledef_1.BrainTileDefBase {
+    constructor(cfId, opts = {}) {
+      super((0, interfaces_1.mkControlFlowTileId)(cfId), opts);
+      __publicField(this, "kind", "controlFlow");
+      __publicField(this, "cfId");
+      this.cfId = cfId;
+    }
+  }
+  controlflow.BrainTileControlFlowDef = BrainTileControlFlowDef;
+  function registerCoreControlFlowTileDefs(services2) {
+    const tiles2 = services2.edit.tiles;
+    const register = (cfId, opts = {}) => {
+      const tileDef = new BrainTileControlFlowDef(cfId, opts);
+      tiles2.registerTileDef(tileDef);
+    };
+    register(interfaces_1.CoreControlFlowId.OpenParen, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "(" }
+    });
+    register(interfaces_1.CoreControlFlowId.CloseParen, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: ")" }
+    });
+  }
+  return controlflow;
+}
+var operators = {};
+var hasRequiredOperators;
+function requireOperators() {
+  if (hasRequiredOperators) return operators;
+  hasRequiredOperators = 1;
+  Object.defineProperty(operators, "__esModule", { value: true });
+  operators.BrainTileOperatorDef = void 0;
+  operators.registerCoreOperatorTileDefs = registerCoreOperatorTileDefs;
+  const error_1 = /* @__PURE__ */ requireError();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileOperatorDef extends tiledef_1.BrainTileDefBase {
+    constructor(opId, opts = {}, services2) {
+      super((0, interfaces_1.mkOperatorTileId)(opId), opts);
+      __publicField(this, "kind", "operator");
+      __publicField(this, "op");
+      this.op = services2.runtime.operatorTable.get(opId);
+      if (!this.op) {
+        throw new error_1.Error(`BrainTileOperatorDef: unknown opId ${opId}. Did you forget to register it?`);
+      }
+    }
+  }
+  operators.BrainTileOperatorDef = BrainTileOperatorDef;
+  function registerCoreOperatorTileDefs(services2) {
+    const tiles2 = services2.edit.tiles;
+    const registerCoreOperatorTileDef = (opId, opts = {}) => {
+      const tileDef = new BrainTileOperatorDef(opId, opts, services2);
+      tiles2.registerTileDef(tileDef);
+    };
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.And, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "AND" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Or, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "OR" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Not, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "NOT" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Add, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "plus" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Subtract, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "minus" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Multiply, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "multiplied by" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Divide, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "divided by" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Modulo, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "modulo" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Negate, {
+      placement: interfaces_1.TilePlacement.EitherSide,
+      metadata: { label: "negative" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.EqualTo, {
+      placement: interfaces_1.TilePlacement.WhenSide,
+      metadata: { label: "equal to" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.NotEqualTo, {
+      placement: interfaces_1.TilePlacement.WhenSide,
+      metadata: { label: "not equal to" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.LessThan, {
+      placement: interfaces_1.TilePlacement.WhenSide,
+      metadata: { label: "less than" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.LessThanOrEqualTo, {
+      placement: interfaces_1.TilePlacement.WhenSide,
+      metadata: { label: "less than or equal to" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.GreaterThan, {
+      placement: interfaces_1.TilePlacement.WhenSide,
+      metadata: { label: "greater than" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.GreaterThanOrEqualTo, {
+      placement: interfaces_1.TilePlacement.WhenSide,
+      metadata: { label: "greater than or equal to" }
+    });
+    registerCoreOperatorTileDef(runtime_1.CoreOpId.Assign, {
+      placement: interfaces_1.TilePlacement.DoSide,
+      metadata: { label: "gets" }
+    });
+  }
+  return operators;
+}
+var hasRequiredBuilder;
+function requireBuilder() {
+  if (hasRequiredBuilder) return builder;
+  hasRequiredBuilder = 1;
+  Object.defineProperty(builder, "__esModule", { value: true });
+  builder.BrainTileDefBuilder = void 0;
+  const error_1 = /* @__PURE__ */ requireError();
+  const controlflow_1 = /* @__PURE__ */ requireControlflow();
+  const literals_1 = /* @__PURE__ */ requireLiterals();
+  const operators_1 = /* @__PURE__ */ requireOperators();
+  const variables_1 = /* @__PURE__ */ requireVariables();
+  class BrainTileDefBuilder {
+    constructor() {
+      __publicField(this, "services_");
+    }
+    setServices(services2) {
+      this.services_ = services2;
+    }
+    requireServices() {
+      if (!this.services_) {
+        throw new error_1.Error("BrainTileDefBuilder: services not initialized. Call setServices() first.");
+      }
+      return this.services_;
+    }
+    // Operator Tiles
+    createOperatorTileDef(opId, opts = {}) {
+      return new operators_1.BrainTileOperatorDef(opId, opts, this.requireServices());
+    }
+    // Control Flow Tiles
+    createControlFlowTileDef(cfId, opts = {}) {
+      return new controlflow_1.BrainTileControlFlowDef(cfId, opts);
+    }
+    // Variable Tiles
+    createVariableTileDef(catalog2, tileId, varName, varType, uniqueId, opts = {}) {
+      return this.register_(catalog2, new variables_1.BrainTileVariableDef(tileId, varName, varType, uniqueId, opts));
+    }
+    // Literal Tiles
+    createLiteralTileDef(catalog2, valueType2, value2, opts = {}) {
+      return this.register_(catalog2, new literals_1.BrainTileLiteralDef(valueType2, value2, opts, this.requireServices()));
+    }
+    /** The def `catalog` already holds under `tileDef`'s id, registering `tileDef` under it when it holds none. */
+    register_(catalog2, tileDef) {
+      const existing = catalog2.get(tileDef.tileId);
+      if (existing)
+        return existing;
+      catalog2.registerTileDef(tileDef);
+      return tileDef;
+    }
+  }
+  builder.BrainTileDefBuilder = BrainTileDefBuilder;
+  return builder;
+}
+var manufacture = {};
+var hasRequiredManufacture;
+function requireManufacture() {
+  if (hasRequiredManufacture) return manufacture;
+  hasRequiredManufacture = 1;
+  Object.defineProperty(manufacture, "__esModule", { value: true });
+  manufacture.manufactureLiteralTile = manufactureLiteralTile;
+  manufacture.manufactureVariableTile = manufactureVariableTile;
+  const string_1 = /* @__PURE__ */ requireString();
+  function manufactureLiteralTile(factoryTileDef, catalog2, value2, displayFormat2, displayName) {
+    const trimmedName = displayName === void 0 ? "" : string_1.StringUtils.trim(displayName);
+    const name = trimmedName === "" ? void 0 : trimmedName;
+    const newTileDef = factoryTileDef.manufacture(factoryTileDef, { value: value2, displayFormat: displayFormat2, displayName: name });
+    if (!newTileDef)
+      return void 0;
+    const existingDef = catalog2 ? catalog2.get(newTileDef.tileId) : void 0;
+    const tileDef = existingDef ?? newTileDef;
+    if (name !== void 0 && tileDef.displayName !== name)
+      tileDef.setDisplayName(name);
+    if (catalog2 && !existingDef)
+      catalog2.registerTileDef(tileDef);
+    return tileDef;
+  }
+  function manufactureVariableTile(factoryTileDef, catalog2, varName) {
+    const name = string_1.StringUtils.trim(varName);
+    if (!name)
+      return void 0;
+    const newTileDef = factoryTileDef.manufacture(factoryTileDef, { name });
+    if (!newTileDef)
+      return void 0;
+    if (!catalog2)
+      return newTileDef;
+    const existingDef = catalog2.find((td) => {
+      if (td.kind !== "variable")
+        return false;
+      const varTileDef = td;
+      return varTileDef.varName === name && varTileDef.varType === newTileDef.varType;
+    });
+    if (existingDef)
+      return existingDef;
+    catalog2.registerTileDef(newTileDef);
+    return newTileDef;
+  }
+  return manufacture;
+}
+var modifiers$4 = {};
+var hasRequiredModifiers;
+function requireModifiers() {
+  if (hasRequiredModifiers) return modifiers$4;
+  hasRequiredModifiers = 1;
+  Object.defineProperty(modifiers$4, "__esModule", { value: true });
+  modifiers$4.BrainTileModifierDef = void 0;
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileModifierDef extends tiledef_1.BrainTileDefBase {
+    constructor(modifierId, opts = {}) {
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.EitherSide;
+      super((0, interfaces_1.mkModifierTileId)(modifierId), opts);
+      __publicField(this, "kind", "modifier");
+      __publicField(this, "modifierId");
+      /** Components of this tile's private arg id. Absent for shared and platform modifiers. */
+      __publicField(this, "userArg");
+      this.modifierId = modifierId;
+      this.userArg = opts.userArg;
+    }
+  }
+  modifiers$4.BrainTileModifierDef = BrainTileModifierDef;
+  return modifiers$4;
+}
+var outputs$1 = {};
+var hasRequiredOutputs;
+function requireOutputs() {
+  if (hasRequiredOutputs) return outputs$1;
+  hasRequiredOutputs = 1;
+  Object.defineProperty(outputs$1, "__esModule", { value: true });
+  outputs$1.BrainTileOutputDef = void 0;
+  outputs$1.buildDescriptorOutputTiles = buildDescriptorOutputTiles;
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileOutputDef extends tiledef_1.BrainTileDefBase {
+    /**
+     * @param outputType - the resolved {@link TypeId} of the output value
+     * @param outputName - the bare output name declared on the sensor
+     */
+    constructor(outputType, outputName, opts = {}) {
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.EitherSide | interfaces_1.TilePlacement.Inline;
+      const identityName = opts.namespace !== void 0 ? (0, runtime_1.mkScopedOutputName)(opts.namespace, outputName) : outputName;
+      super((0, runtime_1.mkOutputTileId)(outputType, identityName), opts);
+      __publicField(this, "kind", "output");
+      /** Bare output name as declared on the sensor. */
+      __publicField(this, "outputName");
+      /** Value type the output produces, used for editor type compatibility. */
+      __publicField(this, "outputType");
+      /**
+       * Namespace of the project declaring the output. Present exactly for
+       * user-declared outputs, whose identity name is the declared name scoped by
+       * this namespace. Absent for platform outputs.
+       */
+      __publicField(this, "namespace");
+      /** Backing rule-variable key this tile reads, and the identity a providing sensor lists. */
+      __publicField(this, "outputKey");
+      /**
+       * When true, the output's value is a writable l-value: a field write through
+       * this tile is permitted. Defaults to false, making the value read-only.
+       */
+      __publicField(this, "writableResult");
+      this.outputName = outputName;
+      this.outputType = outputType;
+      this.namespace = opts.namespace;
+      this.outputKey = (0, runtime_1.mkOutputVarKey)(outputType, identityName);
+      this.writableResult = opts.writableResult ?? false;
+    }
+  }
+  outputs$1.BrainTileOutputDef = BrainTileOutputDef;
+  function buildDescriptorOutputTiles(outputs2) {
+    const tiles2 = [];
+    for (const output of outputs2) {
+      tiles2.push(new BrainTileOutputDef(output.type, output.name, {
+        metadata: {
+          label: output.label ?? output.name,
+          iconUrl: output.iconUrl,
+          docsMarkdown: output.docsMarkdown,
+          tags: output.tags
+        },
+        writableResult: output.writableResult
+      }));
+    }
+    return tiles2;
+  }
+  return outputs$1;
+}
+var parameters$5 = {};
+var hasRequiredParameters;
+function requireParameters() {
+  if (hasRequiredParameters) return parameters$5;
+  hasRequiredParameters = 1;
+  Object.defineProperty(parameters$5, "__esModule", { value: true });
+  parameters$5.BrainTileParameterDef = void 0;
+  parameters$5.registerCoreParameterTileDefs = registerCoreParameterTileDefs;
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileParameterDef extends tiledef_1.BrainTileDefBase {
+    constructor(parameterId, dataType, opts = {}) {
+      if (opts.placement === void 0)
+        opts.placement = interfaces_1.TilePlacement.EitherSide;
+      super((0, runtime_1.mkParameterTileId)(parameterId), opts);
+      __publicField(this, "kind", "parameter");
+      __publicField(this, "parameterId");
+      __publicField(this, "dataType");
+      /** Components of this tile's private arg id. Absent for anonymous and platform parameters. */
+      __publicField(this, "userArg");
+      /** Type name keying this anonymous parameter tile. Absent for named and platform parameters. */
+      __publicField(this, "anonType");
+      this.parameterId = parameterId;
+      this.dataType = dataType;
+      this.userArg = opts.userArg;
+      this.anonType = opts.anonType;
+    }
+  }
+  parameters$5.BrainTileParameterDef = BrainTileParameterDef;
+  function registerCoreParameterTileDefs(services2) {
+    const tiles2 = services2.edit.tiles;
+    const register = (parameterId, dataType, opts = {}) => {
+      const tileDef = new BrainTileParameterDef(parameterId, dataType, opts);
+      tiles2.registerTileDef(tileDef);
+    };
+    register(runtime_1.CoreParameterId.AnonymousBoolean, runtime_1.CoreTypeIds.Boolean, { hidden: true });
+    register(runtime_1.CoreParameterId.AnonymousNumber, runtime_1.CoreTypeIds.Number, { hidden: true });
+    register(runtime_1.CoreParameterId.AnonymousString, runtime_1.CoreTypeIds.String, { hidden: true });
+    register(runtime_1.CoreParameterId.Above, runtime_1.CoreTypeIds.Number, { metadata: { label: "above" } });
+    register(runtime_1.CoreParameterId.Below, runtime_1.CoreTypeIds.Number, { metadata: { label: "below" } });
+    register(runtime_1.CoreParameterId.From, runtime_1.CoreTypeIds.Number, { metadata: { label: "from" } });
+    register(runtime_1.CoreParameterId.InputTo, runtime_1.CoreTypeIds.Number, { metadata: { label: "to" } });
+    register(runtime_1.CoreParameterId.As, runtime_1.CoreTypeIds.Number, { metadata: { label: "as" } });
+    register(runtime_1.CoreParameterId.OutputTo, runtime_1.CoreTypeIds.Number, { metadata: { label: "to" } });
+    register(runtime_1.CoreParameterId.By, runtime_1.CoreTypeIds.Number, { metadata: { label: "by" } });
+  }
+  return parameters$5;
+}
+var sensors = {};
+var hasRequiredSensors;
+function requireSensors() {
+  if (hasRequiredSensors) return sensors;
+  hasRequiredSensors = 1;
+  var __importDefault = sensors && sensors.__importDefault || function(mod) {
+    return mod && mod.__esModule ? mod : { "default": mod };
+  };
+  Object.defineProperty(sensors, "__esModule", { value: true });
+  sensors.BrainTileSensorDef = void 0;
+  sensors.registerCoreSensorTileDefs = registerCoreSensorTileDefs;
+  const error_1 = /* @__PURE__ */ requireError();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const current_page_1 = __importDefault(/* @__PURE__ */ requireCurrentPage());
+  const on_page_entered_1 = __importDefault(/* @__PURE__ */ requireOnPageEntered());
+  const previous_page_1 = __importDefault(/* @__PURE__ */ requirePreviousPage());
+  const random_1 = __importDefault(/* @__PURE__ */ requireRandom());
+  const timeout_1 = __importDefault(/* @__PURE__ */ requireTimeout());
+  const bitset_1 = /* @__PURE__ */ requireBitset();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  class BrainTileSensorDef extends tiledef_1.BrainActionTileBase {
+    /**
+     * Creates a new sensor tile definition.
+     *
+     * @param sensorId - Unique identifier for this sensor
+     * @param action - Stable action metadata for this sensor
+     * @param opts - Optional class, display and capability configuration
+     */
+    constructor(sensorId, action, opts = {}) {
+      if (action.kind !== "sensor") {
+        throw new error_1.Error(`BrainTileSensorDef: expected sensor action for ${sensorId}`);
+      }
+      if (action.outputType === void 0) {
+        throw new error_1.Error(`BrainTileSensorDef: missing output type for ${sensorId}`);
+      }
+      const placement = opts.headOnly ? interfaces_1.TilePlacement.WhenSide : interfaces_1.TilePlacement.EitherSide | interfaces_1.TilePlacement.Inline;
+      super((0, runtime_1.mkSensorTileId)(sensorId), action, { ...opts, placement });
+      /** The type of brain tile - always "sensor" for sensor tiles */
+      __publicField(this, "kind", "sensor");
+      /** Unique identifier for this sensor, used to reference it in brain configurations */
+      __publicField(this, "sensorId");
+      /** The type identifier of the value this sensor outputs (e.g., "number", "boolean", "entity") */
+      __publicField(this, "outputType");
+      /**
+       * When true, the sensor's returned value is a writable l-value: a field write
+       * on its result is permitted. Defaults to false, making the result read-only.
+       */
+      __publicField(this, "writableResult");
+      /** Namespace and stable id of the compiled user action backing this tile. Absent for platform sensors. */
+      __publicField(this, "userIdentity");
+      this.sensorId = sensorId;
+      this.outputType = action.outputType;
+      this.writableResult = opts.writableResult ?? false;
+      this.userIdentity = opts.userIdentity;
+    }
+  }
+  sensors.BrainTileSensorDef = BrainTileSensorDef;
+  function registerCoreSensorTileDefs(services2) {
+    const tiles2 = services2.edit.tiles;
+    const register = (sensorId, action, opts) => {
+      const tileDef = new BrainTileSensorDef(sensorId, action, opts);
+      tiles2.registerTileDef(tileDef);
+    };
+    register(random_1.default.key, random_1.default.descriptor, {
+      metadata: { label: "random number" }
+    });
+    register(on_page_entered_1.default.key, on_page_entered_1.default.descriptor, {
+      metadata: { label: "this page starts" }
+    });
+    register(timeout_1.default.key, timeout_1.default.descriptor, {
+      metadata: { label: "timer" }
+    });
+    const pageSensorCaps = new bitset_1.BitSet().set(interfaces_1.CoreCapabilityBits.PageSensor);
+    register(current_page_1.default.key, current_page_1.default.descriptor, {
+      capabilities: pageSensorCaps,
+      metadata: { label: "current page" }
+    });
+    register(previous_page_1.default.key, previous_page_1.default.descriptor, {
+      capabilities: pageSensorCaps,
+      metadata: { label: "previous page" }
+    });
+  }
+  return sensors;
+}
+var shapers = {};
+var hasRequiredShapers;
+function requireShapers() {
+  if (hasRequiredShapers) return shapers;
+  hasRequiredShapers = 1;
+  var __importDefault = shapers && shapers.__importDefault || function(mod) {
+    return mod && mod.__esModule ? mod : { "default": mod };
+  };
+  Object.defineProperty(shapers, "__esModule", { value: true });
+  shapers.BrainTileShaperDef = void 0;
+  shapers.shaperPlacement = shaperPlacement;
+  shapers.registerCoreShaperTileDefs = registerCoreShaperTileDefs;
+  const error_1 = /* @__PURE__ */ requireError();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const changed_1 = __importDefault(/* @__PURE__ */ requireChanged());
+  const cooldown_1 = __importDefault(/* @__PURE__ */ requireCooldown());
+  const count_1 = __importDefault(/* @__PURE__ */ requireCount());
+  const invert_1 = __importDefault(/* @__PURE__ */ requireInvert());
+  const latch_1 = __importDefault(/* @__PURE__ */ requireLatch());
+  const linger_1 = __importDefault(/* @__PURE__ */ requireLinger());
+  const mapped_1 = __importDefault(/* @__PURE__ */ requireMapped());
+  const nth_1 = __importDefault(/* @__PURE__ */ requireNth());
+  const once_1 = __importDefault(/* @__PURE__ */ requireOnce());
+  const ramp_1 = __importDefault(/* @__PURE__ */ requireRamp());
+  const smoothed_1 = __importDefault(/* @__PURE__ */ requireSmoothed());
+  const sustained_1 = __importDefault(/* @__PURE__ */ requireSustained());
+  const threshold_1 = __importDefault(/* @__PURE__ */ requireThreshold());
+  const toggle_1 = __importDefault(/* @__PURE__ */ requireToggle());
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiledef_1 = /* @__PURE__ */ requireTiledef();
+  function shaperPlacement(signature) {
+    return signature.produces === "bit" ? interfaces_1.TilePlacement.WhenSide : interfaces_1.TilePlacement.EitherSide;
+  }
+  function validateShaperAction(shaperId, action) {
+    var _a;
+    const where = `BrainTileShaperDef ${shaperId}`;
+    if (action.kind !== "shaper")
+      throw new error_1.Error(`${where}: expected a shaper action`);
+    const signature = action.shaper;
+    if (signature === void 0)
+      throw new error_1.Error(`${where}: missing shaper signature`);
+    if (action.outputType !== (0, runtime_1.shaperOutputType)(signature)) {
+      throw new error_1.Error(`${where}: the action's output type is not the one its signature returns`);
+    }
+    if (((_a = action.callDef.argSlots.at(0)) == null ? void 0 : _a.kind) !== "signal") {
+      throw new error_1.Error(`${where}: the call definition has no signal slot; build it with mkShaperCallDef`);
+    }
+    return signature;
+  }
+  class BrainTileShaperDef extends tiledef_1.BrainActionTileBase {
+    /**
+     * Creates a shaper tile definition.
+     *
+     * @param shaperId - Unique identifier for this shaper
+     * @param action - The shaper's action descriptor (see `mkShaperActionDescriptor`)
+     * @param opts - Optional display, capability and repeat configuration
+     */
+    constructor(shaperId, action, opts = {}) {
+      const signature = validateShaperAction(shaperId, action);
+      super((0, runtime_1.mkShaperTileId)(shaperId), action, { ...opts, placement: shaperPlacement(signature) });
+      __publicField(this, "kind", "shaper");
+      /** Unique identifier for this shaper, the id fragment of its tile id. */
+      __publicField(this, "shaperId");
+      /** What the shaper reads and produces, as its action descriptor declares. */
+      __publicField(this, "signature");
+      /** Whether the tile picker offers the shaper in a run of shapers that already holds it; false by default. */
+      __publicField(this, "canRepeat");
+      this.shaperId = shaperId;
+      this.signature = signature;
+      this.canRepeat = opts.canRepeat ?? false;
+    }
+  }
+  shapers.BrainTileShaperDef = BrainTileShaperDef;
+  function registerCoreShaperTileDefs(services2) {
+    const shapers2 = [
+      [once_1.default, "once"],
+      [threshold_1.default, "threshold"],
+      [count_1.default, "count"],
+      [invert_1.default, "invert"],
+      [latch_1.default, "latch"],
+      [toggle_1.default, "toggle"],
+      [nth_1.default, "nth"],
+      [sustained_1.default, "sustained"],
+      [linger_1.default, "linger"],
+      [cooldown_1.default, "cooldown"],
+      [mapped_1.default, "mapped"],
+      [changed_1.default, "changed"],
+      [smoothed_1.default, "smoothed"],
+      [ramp_1.default, "ramp"]
+    ];
+    for (const [shaper, label] of shapers2) {
+      services2.edit.tiles.registerTileDef(new BrainTileShaperDef(shaper.key, shaper.descriptor, { metadata: { label } }));
+    }
+  }
+  return shapers;
+}
+var hasRequiredTiles;
+function requireTiles() {
+  if (hasRequiredTiles) return tiles;
+  hasRequiredTiles = 1;
+  (function(exports$1) {
+    var __createBinding = tiles && tiles.__createBinding || (Object.create ? (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      var desc = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+        desc = { enumerable: true, get: function() {
+          return m[k];
+        } };
+      }
+      Object.defineProperty(o, k2, desc);
+    }) : (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      o[k2] = m[k];
+    }));
+    var __exportStar = tiles && tiles.__exportStar || function(m, exports$12) {
+      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports$12, p)) __createBinding(exports$12, m, p);
+    };
+    Object.defineProperty(exports$1, "__esModule", { value: true });
+    exports$1.registerCoreTileComponents = registerCoreTileComponents;
+    __exportStar(/* @__PURE__ */ requireTypeSystem(), exports$1);
+    __exportStar(/* @__PURE__ */ requireAccessors(), exports$1);
+    __exportStar(/* @__PURE__ */ requireActuators(), exports$1);
+    __exportStar(/* @__PURE__ */ requireBuilder(), exports$1);
+    __exportStar(/* @__PURE__ */ requireCatalog(), exports$1);
+    __exportStar(/* @__PURE__ */ requireControlflow(), exports$1);
+    __exportStar(/* @__PURE__ */ requireDisplayFormat(), exports$1);
+    __exportStar(/* @__PURE__ */ requireFactories(), exports$1);
+    __exportStar(/* @__PURE__ */ requireLiterals(), exports$1);
+    __exportStar(/* @__PURE__ */ requireManufacture(), exports$1);
+    __exportStar(/* @__PURE__ */ requireMissing(), exports$1);
+    __exportStar(/* @__PURE__ */ requireModifiers(), exports$1);
+    __exportStar(/* @__PURE__ */ requireOperators(), exports$1);
+    __exportStar(/* @__PURE__ */ requireOutputs(), exports$1);
+    __exportStar(/* @__PURE__ */ requirePagetiles(), exports$1);
+    __exportStar(/* @__PURE__ */ requireParameters(), exports$1);
+    __exportStar(/* @__PURE__ */ requireParameters(), exports$1);
+    __exportStar(/* @__PURE__ */ requireSensors(), exports$1);
+    __exportStar(/* @__PURE__ */ requireShapers(), exports$1);
+    __exportStar(/* @__PURE__ */ requireTileLabel(), exports$1);
+    __exportStar(/* @__PURE__ */ requireVariables(), exports$1);
+    const actuators_1 = /* @__PURE__ */ requireActuators();
+    const controlflow_1 = /* @__PURE__ */ requireControlflow();
+    const literals_1 = /* @__PURE__ */ requireLiterals();
+    const operators_1 = /* @__PURE__ */ requireOperators();
+    const parameters_1 = /* @__PURE__ */ requireParameters();
+    const sensors_1 = /* @__PURE__ */ requireSensors();
+    const shapers_1 = /* @__PURE__ */ requireShapers();
+    const variables_1 = /* @__PURE__ */ requireVariables();
+    function registerCoreTileComponents(services2) {
+      (0, operators_1.registerCoreOperatorTileDefs)(services2);
+      (0, controlflow_1.registerCoreControlFlowTileDefs)(services2);
+      (0, variables_1.registerCoreVariableFactoryTileDefs)(services2);
+      (0, literals_1.registerCoreLiteralFactoryTileDefs)(services2);
+      (0, parameters_1.registerCoreParameterTileDefs)(services2);
+      (0, actuators_1.registerCoreActuatorTileDefs)(services2);
+      (0, sensors_1.registerCoreSensorTileDefs)(services2);
+      (0, shapers_1.registerCoreShaperTileDefs)(services2);
+    }
+  })(tiles);
+  return tiles;
+}
+var exprMapper = {};
+var hasRequiredExprMapper;
+function requireExprMapper() {
+  if (hasRequiredExprMapper) return exprMapper;
+  hasRequiredExprMapper = 1;
+  Object.defineProperty(exprMapper, "__esModule", { value: true });
+  exprMapper.mapExprs = mapExprs;
+  const dict_1 = /* @__PURE__ */ requireDict();
+  const types_1 = /* @__PURE__ */ requireTypes();
+  class ExprMapperVisitor {
+    constructor() {
+      __publicField(this, "nodes", new dict_1.Dict());
+    }
+    visitBinaryOp(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      (0, types_1.acceptExprVisitor)(expr.left, this);
+      (0, types_1.acceptExprVisitor)(expr.right, this);
+    }
+    visitUnaryOp(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      (0, types_1.acceptExprVisitor)(expr.operand, this);
+    }
+    visitLiteral(expr) {
+      this.nodes.set(expr.nodeId, expr);
+    }
+    visitVariable(expr) {
+      this.nodes.set(expr.nodeId, expr);
+    }
+    visitOutput(expr) {
+      this.nodes.set(expr.nodeId, expr);
+    }
+    visitAssignment(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      (0, types_1.acceptExprVisitor)(expr.target, this);
+      (0, types_1.acceptExprVisitor)(expr.value, this);
+    }
+    visitParameter(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      if (expr.value !== void 0)
+        (0, types_1.acceptExprVisitor)(expr.value, this);
+    }
+    visitModifier(expr) {
+      this.nodes.set(expr.nodeId, expr);
+    }
+    visitActuator(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      expr.anons.forEach((e) => {
+        (0, types_1.acceptExprVisitor)(e.expr, this);
+      });
+      expr.parameters.forEach((e) => {
+        (0, types_1.acceptExprVisitor)(e.expr, this);
+      });
+      expr.modifiers.forEach((e) => {
+        (0, types_1.acceptExprVisitor)(e.expr, this);
+      });
+    }
+    visitSensor(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      expr.anons.forEach((e) => {
+        (0, types_1.acceptExprVisitor)(e.expr, this);
+      });
+      expr.parameters.forEach((e) => {
+        (0, types_1.acceptExprVisitor)(e.expr, this);
+      });
+      expr.modifiers.forEach((e) => {
+        (0, types_1.acceptExprVisitor)(e.expr, this);
+      });
+    }
+    visitShaper(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      (0, types_1.acceptExprVisitor)(expr.signal, this);
+      for (const slots of [expr.anons, expr.parameters, expr.modifiers]) {
+        slots.forEach((e) => {
+          (0, types_1.acceptExprVisitor)(e.expr, this);
+        });
+      }
+    }
+    visitFieldAccess(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      (0, types_1.acceptExprVisitor)(expr.object, this);
+    }
+    visitEmpty(expr) {
+      this.nodes.set(expr.nodeId, expr);
+    }
+    visitError(expr) {
+      this.nodes.set(expr.nodeId, expr);
+      if (expr.expr) {
+        (0, types_1.acceptExprVisitor)(expr.expr, this);
+      }
+      if (expr.trailing) {
+        (0, types_1.acceptExprVisitor)(expr.trailing, this);
+      }
+    }
+  }
+  function mapExprs(exprs) {
+    const visitor = new ExprMapperVisitor();
+    exprs.forEach((expr) => {
+      (0, types_1.acceptExprVisitor)(expr, visitor);
+    });
+    return visitor.nodes;
+  }
+  return exprMapper;
+}
+var lvalue = {};
+var hasRequiredLvalue;
+function requireLvalue() {
+  if (hasRequiredLvalue) return lvalue;
+  hasRequiredLvalue = 1;
+  Object.defineProperty(lvalue, "__esModule", { value: true });
+  lvalue.isLValue = isLValue;
+  lvalue.isLValueTile = isLValueTile;
+  function isLValue(expr) {
+    switch (expr.kind) {
+      case "variable":
+        return true;
+      case "fieldAccess":
+        return !expr.accessor.readOnly && isAssignableBase(expr.object, expr.accessor.routed);
+      case "sensor":
+        return expr.tileDef.writableResult === true;
+      case "output":
+        return expr.tileDef.writableResult === true;
+      default:
+        return false;
+    }
+  }
+  function isAssignableBase(base, terminalRouted) {
+    if (base.kind === "fieldAccess") {
+      return !base.accessor.readOnly && isAssignableBase(base.object, terminalRouted);
+    }
+    if (base.kind === "literal") {
+      return terminalRouted;
+    }
+    return isLValue(base);
+  }
+  function isLValueTile(tileDef) {
+    switch (tileDef.kind) {
+      case "variable":
+        return true;
+      case "sensor":
+        return tileDef.writableResult === true;
+      case "output":
+        return tileDef.writableResult === true;
+      default:
+        return false;
+    }
+  }
+  return lvalue;
+}
+var providerScope = {};
+var evaluationOrder = {};
+var hasRequiredEvaluationOrder;
+function requireEvaluationOrder() {
+  if (hasRequiredEvaluationOrder) return evaluationOrder;
+  hasRequiredEvaluationOrder = 1;
+  Object.defineProperty(evaluationOrder, "__esModule", { value: true });
+  evaluationOrder.argumentEvaluationOrder = argumentEvaluationOrder;
+  const dict_1 = /* @__PURE__ */ requireDict();
+  const list_1 = /* @__PURE__ */ requireList();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  function placedArgValues(call) {
+    const anons = call.anons;
+    const parameters2 = call.parameters;
+    const values = list_1.List.empty();
+    let a = 0;
+    let p = 0;
+    while (a < anons.size() || p < parameters2.size()) {
+      if (p < parameters2.size() && (a >= anons.size() || parameters2.get(p).at < anons.get(a).at)) {
+        const entry = parameters2.get(p);
+        p++;
+        if (entry.expr.kind !== "parameter" || entry.expr.value !== void 0)
+          values.push(entry);
+      } else {
+        values.push(anons.get(a));
+        a++;
+      }
+    }
+    return values;
+  }
+  function argumentEvaluationOrder(call) {
+    const argSlots = call.tileDef.action.callDef.argSlots;
+    const steps = list_1.List.empty();
+    const repeatedSteps = new dict_1.Dict();
+    const placed = placedArgValues(call);
+    for (let i = 0; i < placed.size(); i++) {
+      const value2 = placed.get(i);
+      const argSlot = argSlots.at(value2.slotId);
+      if (argSlot === void 0 || !(0, runtime_1.isDeclaredArgSlot)(argSlot) || argSlot.repeated !== true) {
+        steps.push({ slotId: value2.slotId, repeated: false, values: list_1.List.from([value2]) });
+        continue;
+      }
+      const gathered = repeatedSteps.get(value2.slotId);
+      if (gathered !== void 0) {
+        gathered.push(value2);
+        continue;
+      }
+      const values = list_1.List.from([value2]);
+      repeatedSteps.set(value2.slotId, values);
+      steps.push({ slotId: value2.slotId, repeated: true, values });
+    }
+    return steps;
+  }
+  return evaluationOrder;
+}
+var hasRequiredProviderScope;
+function requireProviderScope() {
+  if (hasRequiredProviderScope) return providerScope;
+  hasRequiredProviderScope = 1;
+  Object.defineProperty(providerScope, "__esModule", { value: true });
+  providerScope.emptyProviderScope = emptyProviderScope;
+  providerScope.ancestorProviderScope = ancestorProviderScope;
+  providerScope.sideSurroundings = sideSurroundings;
+  providerScope.ruleSideSurroundings = ruleSideSurroundings;
+  providerScope.providersSeenAt = providersSeenAt;
+  providerScope.needsProvider = needsProvider;
+  providerScope.missingCapabilities = missingCapabilities;
+  providerScope.missingOutput = missingOutput;
+  providerScope.providersMet = providersMet;
+  const dict_1 = /* @__PURE__ */ requireDict();
+  const list_1 = /* @__PURE__ */ requireList();
+  const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
+  const bitset_1 = /* @__PURE__ */ requireBitset();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const evaluation_order_1 = /* @__PURE__ */ requireEvaluationOrder();
+  const expr_mapper_1 = /* @__PURE__ */ requireExprMapper();
+  const types_1 = /* @__PURE__ */ requireTypes();
+  function emptyProviderScope() {
+    return { capabilities: new bitset_1.BitSet(), outputKeys: new uniqueset_1.UniqueSet() };
+  }
+  function withProviders(scope, tiles2) {
+    let capabilities = new bitset_1.BitSet(scope.capabilities);
+    const outputKeys = new uniqueset_1.UniqueSet(scope.outputKeys.toArray());
+    for (let i = 0; i < tiles2.size(); i++) {
+      const tile = tiles2.get(i);
+      if (!tile.capabilities().isEmpty())
+        capabilities = capabilities.or(tile.capabilities());
+      const provided = tile.providedOutputs();
+      for (let k = 0; k < provided.size(); k++)
+        outputKeys.add(provided.get(k));
+    }
+    return { capabilities, outputKeys };
+  }
+  function ancestorProviderScope(ruleDef) {
+    let scope = emptyProviderScope();
+    for (let ancestor = ruleDef.ancestor(); ancestor !== void 0; ancestor = ancestor.ancestor()) {
+      scope = withProviders(withProviders(scope, ancestor.when().tiles()), ancestor.do().tiles());
+    }
+    return scope;
+  }
+  function sideSurroundings(side, whenTiles, ancestors) {
+    return withProviders(ancestors, side === interfaces_1.RuleSide.Do ? whenTiles : list_1.List.empty());
+  }
+  function ruleSideSurroundings(ruleDef, side) {
+    if (ruleDef === void 0)
+      return emptyProviderScope();
+    return sideSurroundings(side, ruleDef.when().tiles(), ancestorProviderScope(ruleDef));
+  }
+  function argumentStarts(call) {
+    const starts = list_1.List.empty();
+    for (const args of [call.anons, call.parameters, call.modifiers]) {
+      for (let i = 0; i < args.size(); i++)
+        starts.push(args.get(i).at);
+    }
+    return starts;
+  }
+  function argumentSpanAt(call, starts, index) {
+    let from = -1;
+    let to = call.span.to;
+    for (let i = 0; i < starts.size(); i++) {
+      const start = starts.get(i);
+      if (start <= index && start > from)
+        from = start;
+    }
+    if (from < 0)
+      return void 0;
+    for (let i = 0; i < starts.size(); i++) {
+      const start = starts.get(i);
+      if (start > from && start < to)
+        to = start;
+    }
+    return { from, to };
+  }
+  function hideLaterValues(call, index, hidden) {
+    const starts = argumentStarts(call);
+    const own = argumentSpanAt(call, starts, index);
+    if (own === void 0)
+      return;
+    const steps = (0, evaluation_order_1.argumentEvaluationOrder)(call);
+    let ownRank = -1;
+    const ranks = list_1.List.empty();
+    for (let s = 0; s < steps.size(); s++) {
+      const values = steps.get(s).values;
+      for (let v = 0; v < values.size(); v++) {
+        if (values.get(v).at === own.from)
+          ownRank = ranks.size();
+        ranks.push(values.get(v));
+      }
+    }
+    if (ownRank < 0)
+      return;
+    for (let r = ownRank + 1; r < ranks.size(); r++) {
+      const span = argumentSpanAt(call, starts, ranks.get(r).at);
+      if (span === void 0)
+        continue;
+      for (let i = span.from; i < span.to; i++)
+        hidden.set(i, true);
+    }
+  }
+  function providersSeenAt(tiles2, exprs, index, surroundings) {
+    const ends = new dict_1.Dict();
+    const hidden = new dict_1.Dict();
+    (0, expr_mapper_1.mapExprs)(exprs).forEach((node) => {
+      if (node.kind !== "sensor" && node.kind !== "actuator" && node.kind !== "shaper")
+        return;
+      const call = (0, types_1.callSpanOf)(node);
+      ends.set(call.from, call.to);
+      if (call.from < index && index < call.to)
+        hideLaterValues(node, index, hidden);
+    });
+    const seen = list_1.List.empty();
+    for (let i = 0; i < index && i < tiles2.size(); i++) {
+      if ((ends.get(i) ?? i + 1) <= index && !hidden.get(i))
+        seen.push(tiles2.get(i));
+    }
+    return withProviders(surroundings, seen);
+  }
+  function needsProvider(tileDef) {
+    return !tileDef.requirements().isEmpty() || tileDef.kind === "output";
+  }
+  function missingCapabilities(tileDef, scope) {
+    const missing2 = list_1.List.empty();
+    const requirements = tileDef.requirements();
+    if (requirements.isEmpty())
+      return missing2;
+    const msb = requirements.msb();
+    for (let b = 0; b <= msb; b++) {
+      if (requirements.get(b) === 1 && scope.capabilities.get(b) === 0)
+        missing2.push(b);
+    }
+    return missing2;
+  }
+  function missingOutput(tileDef, scope) {
+    return tileDef.kind === "output" && !scope.outputKeys.has(tileDef.outputKey);
+  }
+  function providersMet(tileDef, scope) {
+    return missingCapabilities(tileDef, scope).isEmpty() && !missingOutput(tileDef, scope);
+  }
+  return providerScope;
+}
+var hasRequiredParser;
+function requireParser() {
+  if (hasRequiredParser) return parser;
+  hasRequiredParser = 1;
+  Object.defineProperty(parser, "__esModule", { value: true });
+  parser.isArithmeticOperator = isArithmeticOperator;
+  parser.anonymousArgTypeAtParse = anonymousArgTypeAtParse;
+  parser.parseBrainTiles = parseBrainTiles;
+  parser.parseBrainTilesOpenEnd = parseBrainTilesOpenEnd;
+  parser.beginsOperand = beginsOperand;
+  parser.validateTilePlacement = validateTilePlacement;
+  parser.isSideHead = isSideHead;
+  parser.headOnlySensorsOffHead = headOnlySensorsOffHead;
+  parser.validateHeadOnlySensors = validateHeadOnlySensors;
+  parser.validatePrecedingSiblingConsumers = validatePrecedingSiblingConsumers;
+  parser.validateTriggerMode = validateTriggerMode;
+  parser.validateOutputProviders = validateOutputProviders;
+  parser.whenResultConsumerEligible = whenResultConsumerEligible;
+  parser.validateWhenResultConsumers = validateWhenResultConsumers;
+  parser.validateCapabilityRequirements = validateCapabilityRequirements;
+  const dict_1 = /* @__PURE__ */ requireDict();
+  const error_1 = /* @__PURE__ */ requireError();
+  const list_1 = /* @__PURE__ */ requireList();
+  const string_1 = /* @__PURE__ */ requireString();
+  const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const tiles_1 = /* @__PURE__ */ requireTiles();
+  const diagnostics_1 = /* @__PURE__ */ requireDiagnostics();
+  const expr_mapper_1 = /* @__PURE__ */ requireExprMapper();
+  const lvalue_1 = /* @__PURE__ */ requireLvalue();
+  const provider_scope_1 = /* @__PURE__ */ requireProviderScope();
+  const types_1 = /* @__PURE__ */ requireTypes();
+  const value_type_1 = /* @__PURE__ */ requireValueType();
+  function markParenGroup(expr, state) {
+    if (expr.parenGroup === void 0)
+      expr.parenGroup = state;
+  }
+  function mkErrorExpr(nodeId, diag, expr, trailing) {
+    const node = {
+      nodeId,
+      kind: "errorExpr",
+      code: diag.code,
+      message: diag.message,
+      span: diag.span
+    };
+    if (diag.params !== void 0)
+      node.params = diag.params;
+    if (expr !== void 0)
+      node.expr = expr;
+    if (trailing !== void 0)
+      node.trailing = trailing;
+    return node;
+  }
+  function followsInTileOrder(a, b) {
+    if (a.span.from !== b.span.from)
+      return a.span.from > b.span.from;
+    if (a.span.to !== b.span.to)
+      return a.span.to > b.span.to;
+    return a.code > b.code;
+  }
+  function insertInTileOrder(diags, diag) {
+    let at = diags.size();
+    while (at > 0 && followsInTileOrder(diags.get(at - 1), diag))
+      at--;
+    diags.insert(at, diag);
+  }
+  function incompleteCallDiag(call) {
+    return {
+      code: diagnostics_1.ParseDiagCode.ActionCallParseFailure,
+      message: "Failed to parse action call - required arguments missing or invalid",
+      span: (0, types_1.callSpanOf)(call),
+      params: { tileId: call.tileDef.tileId, tileKind: call.tileDef.kind }
+    };
+  }
+  function addErrorNodeDiags(expr, diags) {
+    switch (expr.kind) {
+      case "errorExpr": {
+        const diag = { code: expr.code, message: expr.message, span: expr.span };
+        if (expr.params !== void 0)
+          diag.params = expr.params;
+        insertInTileOrder(diags, diag);
+        if (expr.expr !== void 0 && expr.turnedAway !== true)
+          addErrorNodeDiags(expr.expr, diags);
+        if (expr.trailing !== void 0)
+          addErrorNodeDiags(expr.trailing, diags);
+        return;
+      }
+      case "binaryOp":
+        addErrorNodeDiags(expr.left, diags);
+        addErrorNodeDiags(expr.right, diags);
+        return;
+      case "unaryOp":
+        addErrorNodeDiags(expr.operand, diags);
+        return;
+      case "assignment":
+        addErrorNodeDiags(expr.target, diags);
+        addErrorNodeDiags(expr.value, diags);
+        return;
+      case "parameter":
+        if (expr.value !== void 0)
+          addErrorNodeDiags(expr.value, diags);
+        return;
+      case "fieldAccess":
+        addErrorNodeDiags(expr.object, diags);
+        return;
+      case "shaper":
+      case "sensor":
+      case "actuator":
+        if (expr.incomplete)
+          insertInTileOrder(diags, incompleteCallDiag(expr));
+        if (expr.kind === "shaper")
+          addErrorNodeDiags(expr.signal, diags);
+        for (const slots of [expr.anons, expr.parameters, expr.modifiers]) {
+          for (let s = 0; s < slots.size(); s++)
+            addErrorNodeDiags(slots.get(s).expr, diags);
+        }
+        return;
+      case "literal":
+      case "variable":
+      case "output":
+      case "modifier":
+      case "empty":
+        return;
+      default: {
+        return;
+      }
+    }
+  }
+  function describeReadOnlyResultAssignment(target, localizer2) {
+    let cur = target.object;
+    while (cur.kind === "fieldAccess") {
+      if (cur.accessor.readOnly) {
+        const field = (0, tiles_1.tileLabel)(cur.accessor, localizer2);
+        return {
+          message: `Cannot assign to a field of read-only field "${field}"`,
+          params: { fieldName: cur.accessor.fieldName, fieldLabel: field }
+        };
+      }
+      cur = cur.object;
+    }
+    if (cur.kind === "sensor") {
+      const sensorLabel = (0, tiles_1.tileLabel)(cur.tileDef, localizer2);
+      return {
+        message: `Cannot assign to a field of "${sensorLabel}" because its result is read-only`,
+        params: { tileId: cur.tileDef.tileId, tileLabel: sensorLabel }
+      };
+    }
+    if (cur.kind === "output") {
+      const outputLabel = (0, tiles_1.tileLabel)(cur.tileDef, localizer2);
+      return {
+        message: `Cannot assign to a field of "${outputLabel}" because its value is read-only`,
+        params: { tileId: cur.tileDef.tileId, tileLabel: outputLabel }
+      };
+    }
+    if (cur.kind === "literal") {
+      const literalLabel = (0, tiles_1.tileLabel)(cur.tileDef, localizer2);
+      return {
+        message: `Cannot assign to a field of "${literalLabel}" because it is a fixed value`,
+        params: { tileId: cur.tileDef.tileId, tileLabel: literalLabel }
+      };
+    }
+    return { message: `Cannot assign to a field of a read-only value` };
+  }
+  function isArithmeticOperator(opId) {
+    return opId === runtime_1.CoreOpId.Add || opId === runtime_1.CoreOpId.Subtract || opId === runtime_1.CoreOpId.Multiply || opId === runtime_1.CoreOpId.Divide || opId === runtime_1.CoreOpId.Modulo;
+  }
+  const kAnyTier = { kind: "any", converted: [] };
+  class SpecMatchState {
+    constructor() {
+      __publicField(this, "values", new dict_1.Dict());
+      __publicField(this, "firstMatches", new dict_1.Dict());
+      __publicField(this, "ends", new dict_1.Dict());
+      __publicField(this, "names", new dict_1.Dict());
+      __publicField(this, "stranded", new dict_1.Dict());
+      __publicField(this, "journal", list_1.List.empty());
+      __publicField(this, "layouts", new dict_1.Dict());
+      /**
+       * Whether an attempt of the call was kept at the open end (see
+       * `tryParseWithBacktrack`). Not journaled: a kept attempt leaves the parser
+       * at the end of the tiles with no stranded word in the call, so every
+       * attempt of the call around it ends there too, past its start, with none
+       * added, and counts or is kept; no step of the call undoes it.
+       */
+      __publicField(this, "keptAtEnd", false);
+    }
+    /** The value recorded for occurrence `id`, or undefined when it has none. */
+    get(id3) {
+      return this.values.get(id3);
+    }
+    /** Record `value` for occurrence `id`. */
+    set(id3, value2) {
+      this.write(this.values, id3, value2);
+    }
+    /** Whether the bag item occurrence `id` has had its first match. */
+    isFirstMatched(id3) {
+      return this.firstMatches.has(id3);
+    }
+    /** Record that the bag item occurrence `id` has had its first match. */
+    setFirstMatched(id3) {
+      this.write(this.firstMatches, id3, 1);
+    }
+    /** The tile index where the last match of bag item occurrence `id` ended, or undefined. */
+    endOf(id3) {
+      return this.ends.get(id3);
+    }
+    /** Record that the last match of bag item occurrence `id` ended at tile index `pos`. */
+    setEnd(id3, pos) {
+      this.write(this.ends, id3, pos);
+    }
+    /**
+     * Record that the call took, at tile index `at`, a lone word of a parameter
+     * without `optionalValue` that a tile follows: no tile placed later gives it
+     * its value.
+     */
+    addStrandedWord(at) {
+      this.write(this.stranded, at, 1);
+    }
+    /** Whether the call holds a lone word `addStrandedWord` recorded. */
+    holdsStrandedWord() {
+      return !this.stranded.isEmpty();
+    }
+    /** Whether the record holds the name `name` at some occurrence. */
+    hasName(name) {
+      let found = false;
+      this.names.forEach((recorded) => {
+        if (recorded === name)
+          found = true;
+      });
+      return found;
+    }
+    /** Record that the occurrence `id` of a spec named `name` consumed a tile. */
+    addName(id3, name) {
+      if (this.names.get(id3) === name)
+        return;
+      this.writeName(id3, name);
+    }
+    /** Drop the record of `spec`, at occurrence `id`, and of every occurrence inside it, names included. */
+    clearSubtree(spec, id3) {
+      const limit = id3 + this.layout(spec).size;
+      for (let n = id3; n < limit; n++) {
+        if (this.values.has(n))
+          this.write(this.values, n, void 0);
+        if (this.firstMatches.has(n))
+          this.write(this.firstMatches, n, void 0);
+        if (this.ends.has(n))
+          this.write(this.ends, n, void 0);
+        if (this.names.has(n))
+          this.writeName(n, void 0);
+      }
+    }
+    /** Drop the names recorded by `spec`, at occurrence `id`, and by every occurrence inside it. */
+    clearNames(spec, id3) {
+      const limit = id3 + this.layout(spec).size;
+      for (let n = id3; n < limit; n++) {
+        if (this.names.has(n))
+          this.writeName(n, void 0);
+      }
+    }
+    /** A point in the journal to pass to `undo`. */
+    mark() {
+      return this.journal.size();
+    }
+    /** Revert every write made since `mark`. */
+    undo(mark) {
+      while (this.journal.size() > mark) {
+        const entry = this.journal.pop();
+        if (entry.kind === "name") {
+          if (entry.prev === void 0)
+            this.names.delete(entry.id);
+          else
+            this.names.set(entry.id, entry.prev);
+        } else if (entry.prev === void 0)
+          entry.store.delete(entry.id);
+        else
+          entry.store.set(entry.id, entry.prev);
+      }
+    }
+    /**
+     * The occurrence id of child `k` of `spec`, at occurrence `id`: a seq's or
+     * bag's items, a choice's options, an optional's or repeat's item, a
+     * conditional's `then` and then its `else`.
+     */
+    childId(spec, id3, k) {
+      return id3 + this.layout(spec).offsets[k];
+    }
+    /** The layout of `spec`, computed on first use. */
+    layout(spec) {
+      const known = this.layouts.get(spec);
+      if (known !== void 0)
+        return known;
+      const offsets = [];
+      let size = 1;
+      let hasRepeat = spec.type === "repeat";
+      let hasMin = spec.type === "repeat" && (spec.min ?? 0) > 0;
+      for (const child of specChildren(spec)) {
+        const inner = this.layout(child);
+        offsets.push(size);
+        size += inner.size;
+        hasRepeat = hasRepeat || inner.hasRepeat;
+        hasMin = hasMin || inner.hasMin;
+      }
+      let choiceTypes;
+      if (spec.type === "choice") {
+        choiceTypes = { names: [], acceptsAll: false, targets: void 0, tiers: void 0 };
+        for (const arg of (0, runtime_1.anonymousArgsWithin)(spec)) {
+          const name = anonTypeName(arg);
+          if (name === void 0)
+            choiceTypes.acceptsAll = true;
+          else if (!choiceTypes.names.includes(name))
+            choiceTypes.names.push(name);
+        }
+      }
+      const layout = { size, offsets, hasRepeat, hasMin, choiceTypes };
+      this.layouts.set(spec, layout);
+      return layout;
+    }
+    write(store, id3, value2) {
+      this.journal.push({ kind: "value", store, id: id3, prev: store.get(id3) });
+      if (value2 === void 0)
+        store.delete(id3);
+      else
+        store.set(id3, value2);
+    }
+    writeName(id3, name) {
+      this.journal.push({ kind: "name", id: id3, prev: this.names.get(id3) });
+      if (name === void 0)
+        this.names.delete(id3);
+      else
+        this.names.set(id3, name);
+    }
+  }
+  class BrainParser {
+    /**
+     * @param openEnd Whether the end of the range is open: the tiles are the
+     *   start of a side and more may follow (see `tryParseWithBacktrack`).
+     */
+    constructor(src, conversions2, typeRegistry, localizer2, to = -1, from = 0, startNodeId = 0, openEnd = false) {
+      __publicField(this, "src");
+      __publicField(this, "conversions");
+      __publicField(this, "typeRegistry");
+      __publicField(this, "localizer");
+      __publicField(this, "openEnd");
+      __publicField(this, "i", 0);
+      /**
+       * The diagnostics reported so far for problems no node stands for. An error
+       * node and an incomplete call node are each their own diagnostic, so none is
+       * reported here for them (see `result`).
+       */
+      __publicField(this, "diags", list_1.List.from([]));
+      __publicField(this, "nudHandlers");
+      __publicField(this, "to");
+      __publicField(this, "from");
+      __publicField(this, "nodeIdCounter", 0);
+      /**
+       * The argument values parsed so far, by the tile index each starts at (see
+       * `parseArgValue`); created with the first one.
+       */
+      __publicField(this, "argValues");
+      /**
+       * The tile index of the matching closing parenthesis of each opening one
+       * that has one in the parser's range, by the opening one's index (see
+       * `matchingCloseParen`); computed on first use.
+       */
+      __publicField(this, "matchedOpenParens");
+      /**
+       * The index of the innermost opening parenthesis with a match whose group
+       * holds each tile of the parser's range, -1 for a tile no such group holds,
+       * by the tile's offset from `from` (see `closedGroupAt`); computed with
+       * `matchedOpenParens`.
+       */
+      __publicField(this, "closedGroups");
+      /** The words each call spec names (see `specWords`), computed on first use per spec. */
+      __publicField(this, "wordsBySpec", new dict_1.Dict());
+      this.src = src;
+      this.conversions = conversions2;
+      this.typeRegistry = typeRegistry;
+      this.localizer = localizer2;
+      this.openEnd = openEnd;
+      this.nodeIdCounter = startNodeId;
+      if (to < 0) {
+        to = this.src.size();
+      }
+      this.to = to;
+      this.from = from;
+      if (this.from < 0 || this.to > this.src.size() || this.from > this.to) {
+        throw new error_1.Error(`BrainParser: invalid from/to range (${this.from}, ${this.to})`);
+      }
+      this.i = this.from;
+      this.nudHandlers = new dict_1.Dict([
+        ["literal", (tok, startPos, opts) => this.parseNudLiteral(tok, startPos, opts)],
+        ["variable", (tok, startPos, opts) => this.parseNudVariable(tok, startPos, opts)],
+        ["output", (tok, startPos, opts) => this.parseNudOutput(tok, startPos, opts)],
+        ["operator", (tok, startPos, opts) => this.parseNudOperator(tok, startPos, opts)],
+        ["controlFlow", (tok, startPos, opts) => this.parseNudControlFlow(tok, startPos, opts)],
+        ["sensor", (tok, startPos, opts) => this.parseNudSensor(tok, startPos, opts)],
+        ["page", (tok, startPos, opts) => this.parseNudLiteral(tok, startPos, opts)]
+      ]);
+    }
+    nextNodeId() {
+      return this.nodeIdCounter++;
+    }
+    /**
+     * Main entry point for parsing - consumes entire token stream.
+     * Returns both the parsed expressions and any diagnostics encountered.
+     * Empty input is valid and produces an empty expression.
+     */
+    parse() {
+      const exprs = list_1.List.empty();
+      const first = this.peek();
+      if (first === void 0)
+        exprs.push({ nodeId: this.nextNodeId(), kind: "empty" });
+      else
+        this.parseTop(first, exprs);
+      return this.result(exprs);
+    }
+    /**
+     * The parse result of `exprs`: the diagnostics reported for problems no node
+     * stands for, and one diagnostic for each error node and each incomplete call
+     * node in `exprs`, in the order `ParseResult.diags` states.
+     */
+    result(exprs) {
+      const diags = list_1.List.empty();
+      for (let d = 0; d < this.diags.size(); d++)
+        insertInTileOrder(diags, this.diags.get(d));
+      for (let e = 0; e < exprs.size(); e++)
+        addErrorNodeDiags(exprs.get(e), diags);
+      return { exprs, diags: diags.asReadonly(), nextNodeId: this.nodeIdCounter };
+    }
+    /**
+     * Parse the side from its first tile, `first`, into `exprs`: an expression
+     * or an actuator's call with the trailing chain after it (`parseChain`),
+     * then, when a tile remains, the side's surplus to the end of the range,
+     * not parsed: one error node with the diagnostic `followingTileDiag` gives
+     * its first tile, or `strayTileDiag`'s for a shaper right after an
+     * actuator's call, which has no result. It holds nothing, except with the
+     * end open where a bare value an anonymous argument's tier turned away
+     * starts there and runs to the end (`turnedAwayValueAt`): the node holds it
+     * and is `turnedAway`.
+     */
+    parseTop(first, exprs) {
+      const opts = { stop: (nextTok) => !nextTok, minOperatorPrecedence: 0, valueMode: "expression" };
+      const call = statementCallTile(first);
+      const head = call !== void 0 ? this.parseActionCall(call, opts) : this.parseExpression(opts);
+      const side = this.parseChain(head, opts);
+      exprs.push(side);
+      const surplus = this.peek();
+      if (surplus === void 0)
+        return;
+      const span = { from: this.i, to: this.to };
+      const unread = side.kind === "actuator" && surplus.kind === "shaper";
+      const held = this.openEnd ? this.turnedAwayValueAt(this.i) : void 0;
+      const diag = unread ? strayTileDiag(surplus, span) : followingTileDiag(surplus, span);
+      const node = mkErrorExpr(this.nextNodeId(), diag, held);
+      if (held !== void 0)
+        node.turnedAway = true;
+      exprs.push(node);
+      this.i = this.to;
+    }
+    /**
+     * The bare value starting at tile `at` that an anonymous argument's tier
+     * turned away in this parse and that runs to the end of the range, or
+     * undefined when there is none: the newest remembered parse at `at` that
+     * does (see `parseArgValue`). Two such parses under another `stop` or
+     * `valueMode` are the same tree: a value that reaches the end met no
+     * operator its mode leaves and no closing parenthesis its stop ends at.
+     */
+    turnedAwayValueAt(at) {
+      var _a;
+      for (let parsed = (_a = this.argValues) == null ? void 0 : _a.get(at); parsed !== void 0; parsed = parsed.other) {
+        if (parsed.turnedAway && parsed.end === this.to)
+          return parsed.expr;
+      }
+      return void 0;
+    }
+    /**
+     * Take the trailing chain after `head`, the side's first expression, parsed
+     * from the start of the range: while the next tile is a shaper that reads
+     * and produces a bit (see `chainShaperTile`), parse its call with what
+     * stands before it as its signal (see `parseActionCall`). Returns the node
+     * of the chain's last shaper, or `head` when no such shaper follows it. The
+     * rule is in `docs/devs/call-spec-matching.md` ("The Trailing Chain").
+     */
+    parseChain(head, opts) {
+      let signal = head;
+      for (let tok = chainShaperTile(this.peek()); tok !== void 0; tok = chainShaperTile(this.peek())) {
+        signal = this.parseActionCall(tok, opts, signal, this.from);
+      }
+      return signal;
+    }
+    parseActionCall(actionTok, opts, signal, signalFrom) {
+      const startPos = this.i;
+      this.consume();
+      const callDef2 = actionTok.action.callDef;
+      const callSpec2 = callDef2.callSpec;
+      const argSpecToSlotId = new dict_1.Dict();
+      for (let i = 0; i < callDef2.argSlots.size(); i++) {
+        const slot = callDef2.argSlots.get(i);
+        if ((0, runtime_1.isDeclaredArgSlot)(slot))
+          argSpecToSlotId.set(slot.argSpec, slot.slotId);
+      }
+      const ctx = {
+        anons: list_1.List.empty(),
+        parameters: list_1.List.empty(),
+        modifiers: list_1.List.empty(),
+        argSpecToSlotId,
+        argValueMode: actionTok.kind === "actuator" ? "expression" : "arithmetic",
+        state: new SpecMatchState()
+      };
+      const complete = this.parseCallSpec(callSpec2, 0, opts, ctx) && this.boundsHold(callSpec2, 0, ctx.state) && !ctx.state.keptAtEnd;
+      const span = { from: startPos, to: this.i };
+      let call;
+      if (actionTok.kind === "shaper") {
+        call = {
+          nodeId: this.nextNodeId(),
+          kind: "shaper",
+          tileDef: actionTok,
+          // The overloads give a shaper's call its signal and where it starts.
+          signal,
+          anons: ctx.anons,
+          parameters: ctx.parameters,
+          modifiers: ctx.modifiers,
+          span: { from: signalFrom, to: this.i },
+          callSpan: span
+        };
+      } else {
+        call = actionTok.kind === "actuator" ? {
+          nodeId: this.nextNodeId(),
+          kind: "actuator",
+          tileDef: actionTok,
+          anons: ctx.anons,
+          parameters: ctx.parameters,
+          modifiers: ctx.modifiers,
+          span
+        } : {
+          nodeId: this.nextNodeId(),
+          kind: "sensor",
+          tileDef: actionTok,
+          anons: ctx.anons,
+          parameters: ctx.parameters,
+          modifiers: ctx.modifiers,
+          span
+        };
+      }
+      if (!complete)
+        call.incomplete = true;
+      return call;
+    }
+    /**
+     * Parse `spec`, at occurrence `id`, and return true when it matched. The
+     * grammar works like parser combinators: an `arg` matches one argument tile
+     * or bare value, a `seq` its items in order, a `choice` one option, an
+     * `optional` zero or one occurrence, a `repeat` repetitions within bounds, a
+     * `bag` its items in any order, and a `conditional` a branch picked by a
+     * named spec. Arguments accumulate in `ctx`, and the parse records what it
+     * went through in `ctx.state` (see `SpecMatchState`).
+     */
+    parseCallSpec(spec, id3, opts, ctx) {
+      const startPos = this.i;
+      let matched = false;
+      switch (spec.type) {
+        case "arg":
+          matched = spec.required === false ? this.parseOptionalArg(spec, opts, ctx) : this.parseArgSpec(spec, opts, ctx);
+          if (matched && this.i > startPos)
+            ctx.state.set(id3, 1);
+          break;
+        case "seq":
+          matched = this.parseSeqSpec(spec, id3, opts, ctx);
+          break;
+        case "choice":
+          matched = this.parseChoiceSpec(spec, id3, opts, ctx);
+          break;
+        case "optional":
+          matched = this.parseOptionalSpec(spec, id3, opts, ctx);
+          break;
+        case "repeat":
+          matched = this.parseRepeatSpec(spec, id3, opts, ctx);
+          break;
+        case "bag":
+          matched = this.parseBagSpec(spec, id3, opts, ctx);
+          break;
+        case "conditional":
+          matched = this.parseConditionalSpec(spec, id3, opts, ctx);
+          break;
+      }
+      if (matched && spec.name && this.i > startPos)
+        ctx.state.addName(id3, spec.name);
+      return matched;
+    }
+    /**
+     * Continue the earlier match of `spec`, at occurrence `id`, with further
+     * repetitions of one repeat that match went through; a nested bag continues
+     * its items one after another, each under its own adjacency rule. Returns
+     * true when tiles were consumed; a continuation that returns false has
+     * consumed none.
+     * Call it through `tryParseWithBacktrack` with the `continuation` kind.
+     */
+    continueCallSpec(spec, id3, opts, ctx) {
+      const continued = this.continueWithin(spec, id3, opts, ctx);
+      if (continued && spec.name)
+        ctx.state.addName(id3, spec.name);
+      return continued;
+    }
+    /** The body of `continueCallSpec`, before the spec's name is recorded. */
+    continueWithin(spec, id3, opts, ctx) {
+      const state = ctx.state;
+      switch (spec.type) {
+        case "arg":
+          return false;
+        case "seq": {
+          let k = 0;
+          for (const item of spec.items) {
+            if (this.continueCallSpec(item, state.childId(spec, id3, k), opts, ctx))
+              return true;
+            k++;
+          }
+          return false;
+        }
+        case "bag": {
+          let continued = false;
+          while (this.continueBagStep(spec, id3, opts, ctx))
+            continued = true;
+          return continued;
+        }
+        case "choice": {
+          const taken = state.get(id3);
+          if (taken === void 0)
+            return false;
+          const tierOpts = opts.tierChoice ? opts : { ...opts, tierChoice: state.layout(spec) };
+          return this.continueCallSpec(spec.options[taken], state.childId(spec, id3, taken), tierOpts, ctx);
+        }
+        case "optional":
+          return state.get(id3) === 1 && this.continueCallSpec(spec.item, id3 + 1, opts, ctx);
+        case "conditional": {
+          const branch = state.get(id3);
+          if (branch === 1)
+            return this.continueCallSpec(spec.then, id3 + 1, opts, ctx);
+          if (branch === 0 && spec.else)
+            return this.continueCallSpec(spec.else, state.childId(spec, id3, 1), opts, ctx);
+          return false;
+        }
+        case "repeat": {
+          const total = state.get(id3);
+          if (total === void 0)
+            return false;
+          const count2 = this.parseRepetitions(spec, id3 + 1, total, opts, ctx);
+          if (count2 === total)
+            return false;
+          state.set(id3, count2);
+          return true;
+        }
+        default: {
+          const _exhaustive = spec;
+          return _exhaustive;
+        }
+      }
+    }
+    /**
+     * Continue the first item of `spec`, at occurrence `id`, in declaration
+     * order, that has had its first match and continues (see `continueBagItem`).
+     * Returns true when an item consumed tiles.
+     */
+    continueBagStep(spec, id3, opts, ctx) {
+      const state = ctx.state;
+      let k = 0;
+      for (const item of spec.items) {
+        const itemId = state.childId(spec, id3, k);
+        if (state.isFirstMatched(itemId) && this.continueBagItem(item, itemId, opts, ctx))
+          return true;
+        k++;
+      }
+      return false;
+    }
+    /**
+     * Continue `item`, the bag item at occurrence `itemId` that has had its first
+     * match, unless its last match ended at the current tile. Records where the
+     * continuation ended and returns true when it consumed tiles.
+     */
+    continueBagItem(item, itemId, opts, ctx) {
+      const state = ctx.state;
+      if (!state.layout(item).hasRepeat || state.endOf(itemId) === this.i)
+        return false;
+      if (!this.tryParseWithBacktrack(item, itemId, opts, ctx, "continuation"))
+        return false;
+      state.setEnd(itemId, this.i);
+      return true;
+    }
+    /**
+     * Whether every repeat the match recorded in `state` went through inside
+     * `spec`, at occurrence `id`, has a total of at least its `min`. A repeat
+     * inside a repetition is checked when that repetition ends, and an optional
+     * entered with no tile holds as a skipped one.
+     */
+    boundsHold(spec, id3, state) {
+      switch (spec.type) {
+        case "arg":
+          return true;
+        case "seq":
+        case "bag": {
+          let k = 0;
+          for (const item of spec.items) {
+            const itemId = state.childId(spec, id3, k);
+            const reached = spec.type === "seq" || state.isFirstMatched(itemId);
+            if (reached && !this.boundsHold(item, itemId, state))
+              return false;
+            k++;
+          }
+          return true;
+        }
+        case "choice": {
+          const taken = state.get(id3);
+          return taken === void 0 || this.boundsHold(spec.options[taken], state.childId(spec, id3, taken), state);
+        }
+        case "optional":
+          if (state.get(id3) !== 1 || !this.consumedWithin(spec.item, id3 + 1, state))
+            return true;
+          return this.boundsHold(spec.item, id3 + 1, state);
+        case "conditional": {
+          const branch = state.get(id3);
+          if (branch === 1)
+            return this.boundsHold(spec.then, id3 + 1, state);
+          if (branch === 0 && spec.else)
+            return this.boundsHold(spec.else, state.childId(spec, id3, 1), state);
+          return true;
+        }
+        case "repeat": {
+          const total = state.get(id3);
+          return total === void 0 || total >= (spec.min ?? 0);
+        }
+        default: {
+          const _exhaustive = spec;
+          return _exhaustive;
+        }
+      }
+    }
+    /** Whether the match recorded in `state` filled an argument inside `spec`, at occurrence `id`. */
+    consumedWithin(spec, id3, state) {
+      switch (spec.type) {
+        case "arg":
+          return state.get(id3) === 1;
+        case "seq":
+        case "bag": {
+          let k = 0;
+          for (const item of spec.items) {
+            if (this.consumedWithin(item, state.childId(spec, id3, k), state))
+              return true;
+            k++;
+          }
+          return false;
+        }
+        case "choice": {
+          const taken = state.get(id3);
+          return taken !== void 0 && this.consumedWithin(spec.options[taken], state.childId(spec, id3, taken), state);
+        }
+        case "optional":
+          return state.get(id3) === 1 && this.consumedWithin(spec.item, id3 + 1, state);
+        case "conditional": {
+          const branch = state.get(id3);
+          if (branch === 1)
+            return this.consumedWithin(spec.then, id3 + 1, state);
+          if (branch === 0 && spec.else)
+            return this.consumedWithin(spec.else, state.childId(spec, id3, 1), state);
+          return false;
+        }
+        case "repeat":
+          return (state.get(id3) ?? 0) > 0;
+        default: {
+          const _exhaustive = spec;
+          return _exhaustive;
+        }
+      }
+    }
+    /**
+     * Try to parse `spec`, at occurrence `id`, as `kind` directs (see
+     * `AttemptKind`). An attempt that counts commits the arguments it parsed to
+     * `ctx` and returns true. With the end open, an attempt that does not count
+     * but consumed a tile and stands at the end of the tiles found the end at a
+     * required item or holds a repeat below its `min` (a spec that fails at a
+     * tile leaves the parser at or before it); it is kept, committed as one that
+     * counts and `keptAtEnd` set, unless the call holds a lone word of a
+     * parameter without `optionalValue` that a tile follows
+     * (`SpecMatchState.holdsStrandedWord`). Any other attempt restores the
+     * parser position, the diagnostics and what it recorded in `ctx.state`, and
+     * returns false.
+     */
+    tryParseWithBacktrack(spec, id3, opts, ctx, kind = "match") {
+      const savePos = this.i;
+      const saveDiagCount = this.diags.size();
+      const saveState = ctx.state.mark();
+      const tempCtx = {
+        anons: list_1.List.empty(),
+        parameters: list_1.List.empty(),
+        modifiers: list_1.List.empty(),
+        argSpecToSlotId: ctx.argSpecToSlotId,
+        argValueMode: ctx.argValueMode,
+        state: ctx.state
+      };
+      if (kind === "repetition")
+        ctx.state.clearSubtree(spec, id3);
+      const parsed = kind === "continuation" ? this.continueCallSpec(spec, id3, opts, tempCtx) : this.parseCallSpec(spec, id3, opts, tempCtx);
+      const checksBounds = kind === "repetition" || kind === "bounded";
+      const counts = parsed && (this.i > savePos || kind === "matchOrEmpty") && (!checksBounds || this.boundsHold(spec, id3, ctx.state));
+      const kept = !counts && this.openEnd && this.i > savePos && this.i === this.to && !ctx.state.holdsStrandedWord();
+      if (kept)
+        ctx.state.keptAtEnd = true;
+      if (counts || kept) {
+        ctx.anons.push(...tempCtx.anons.toArray());
+        ctx.parameters.push(...tempCtx.parameters.toArray());
+        ctx.modifiers.push(...tempCtx.modifiers.toArray());
+        return true;
+      }
+      this.rollback(savePos, saveDiagCount);
+      ctx.state.undo(saveState);
+      return false;
+    }
+    /** Restore the parser position to `pos` and drop every diagnostic after the first `diagCount`. */
+    rollback(pos, diagCount) {
+      this.i = pos;
+      while (this.diags.size() > diagCount) {
+        this.diags.pop();
+      }
+    }
+    /**
+     * Parse an argument declared `required: false` as that argument inside an
+     * `optional`: when it does not match, the parser position and diagnostics are
+     * restored and it matches with no tile. Always returns true.
+     */
+    parseOptionalArg(spec, opts, ctx) {
+      const savePos = this.i;
+      const saveDiagCount = this.diags.size();
+      if (!this.parseArgSpec(spec, opts, ctx))
+        this.rollback(savePos, saveDiagCount);
+      return true;
+    }
+    /**
+     * Parse a single argument as a required one: a bare value (spec.anonymous)
+     * at a tile that begins an operand (see `beginsOperand`), or the modifier or
+     * parameter tile of `spec.tileId`. A parameter's value is the expression
+     * after it when the next tile begins an operand; otherwise the word is lone
+     * and reports `ExpectedExpressionInSubExpr` unless its parameter declares
+     * `optionalValue`. Values are parsed as argument values (`inArgumentValue`)
+     * in the call's `argValueMode` under `opts.stop`. Every recorded argument
+     * carries `at`, the index of its first tile. Returns false, with the parser
+     * and its diagnostics as they were, when the argument does not match: a bare
+     * value outside its tier is turned away at its first tile.
+     */
+    parseArgSpec(spec, opts, ctx) {
+      const nextTok = this.peek();
+      if (!nextTok || opts.stop(nextTok))
+        return false;
+      if (spec.anonymous) {
+        if (!beginsOperand(nextTok))
+          return false;
+        const anonPos = this.i;
+        const diagCount = this.diags.size();
+        const anonValue = this.parseArgValue(opts.stop, ctx.argValueMode);
+        if (opts.tierChoice !== void 0) {
+          this.typeArgValue(anonValue);
+          const tier = this.choiceTier(opts.tierChoice, anonValue.typeId);
+          if (!tierTakes(tier, anonymousArgTypeAtParse(spec, this.typeRegistry), anonValue.typeId)) {
+            anonValue.turnedAway = true;
+            this.rollback(anonPos, diagCount);
+            return false;
+          }
+        }
+        const slotId = ctx.argSpecToSlotId.get(spec);
+        ctx.anons.push({ slotId, expr: anonValue.expr, at: anonPos });
+        return true;
+      }
+      if (nextTok.kind === "modifier") {
+        const modTok = nextTok;
+        if (modTok.tileId === spec.tileId) {
+          const modPos = this.i;
+          this.consume();
+          const slotId = ctx.argSpecToSlotId.get(spec);
+          ctx.modifiers.push({
+            slotId,
+            at: modPos,
+            expr: {
+              nodeId: this.nextNodeId(),
+              kind: "modifier",
+              tileDef: modTok,
+              span: { from: modPos, to: this.i }
+            }
+          });
+          return true;
+        }
+      } else if (nextTok.kind === "parameter") {
+        const paramTok = nextTok;
+        if (paramTok.tileId === spec.tileId) {
+          const paramPos = this.i;
+          this.consume();
+          const value2 = beginsOperand(this.peek()) ? this.parseArgValue(opts.stop, ctx.argValueMode).expr : void 0;
+          if (value2 === void 0 && spec.optionalValue !== true) {
+            if (this.i < this.to)
+              ctx.state.addStrandedWord(paramPos);
+            this.diags.push({
+              code: diagnostics_1.ParseDiagCode.ExpectedExpressionInSubExpr,
+              message: `Expected a value after the parameter`,
+              span: { from: paramPos, to: this.i },
+              params: { tileId: paramTok.tileId }
+            });
+          }
+          const slotId = ctx.argSpecToSlotId.get(spec);
+          ctx.parameters.push({
+            slotId,
+            at: paramPos,
+            expr: {
+              nodeId: this.nextNodeId(),
+              kind: "parameter",
+              tileDef: paramTok,
+              value: value2,
+              span: { from: paramPos, to: this.i }
+            }
+          });
+          return true;
+        }
+      }
+      return false;
+    }
+    /**
+     * Parse the argument value at the current tile, a bare value or a
+     * parameter's value, as an expression under `stop` in `valueMode`, and
+     * return the side's record of that parse. When the side has already parsed a
+     * value at this tile under the same `stop` and `valueMode`, the remembered
+     * parse is replayed: the same record is returned, the parser moves to where
+     * it ended, and its diagnostics are reported again. The rule is in
+     * `docs/devs/call-spec-matching.md`.
+     */
+    parseArgValue(stop, valueMode) {
+      const replayed = this.replayArgValue(stop, valueMode);
+      if (replayed !== void 0)
+        return replayed;
+      const startPos = this.i;
+      const diagStart = this.diags.size();
+      const opts = {
+        stop,
+        minOperatorPrecedence: 0,
+        valueMode,
+        inArgumentValue: true,
+        leavesArgumentWords: true
+      };
+      const expr = this.parseInfixTail(this.parseNud(opts), startPos, opts);
+      return this.rememberArgValue(startPos, diagStart, opts, expr);
+    }
+    /**
+     * Replay the remembered parse of the argument value at the current tile
+     * under `stop` in `valueMode` (see `parseArgValue`) and return its record, or
+     * return undefined when the side has none.
+     */
+    replayArgValue(stop, valueMode) {
+      var _a;
+      let parsed = (_a = this.argValues) == null ? void 0 : _a.get(this.i);
+      while (parsed !== void 0 && (parsed.stop !== stop || parsed.valueMode !== valueMode))
+        parsed = parsed.other;
+      if (parsed === void 0)
+        return void 0;
+      const diags = parsed.diags;
+      if (diags !== void 0) {
+        for (let d = 0; d < diags.size(); d++)
+          this.diags.push(diags.get(d));
+      }
+      this.i = parsed.end;
+      return parsed;
+    }
+    /**
+     * Remember `expr`, the argument value parsed from `startPos` to the current
+     * tile under `opts`, with the diagnostics reported after the first
+     * `diagStart` (see `parseArgValue`), and return the record.
+     */
+    rememberArgValue(startPos, diagStart, opts, expr) {
+      let diags;
+      if (this.diags.size() > diagStart) {
+        diags = list_1.List.empty();
+        for (let d = diagStart; d < this.diags.size(); d++)
+          diags.push(this.diags.get(d));
+      }
+      if (this.argValues === void 0)
+        this.argValues = new dict_1.Dict();
+      const other = this.argValues.get(startPos);
+      const parsed = {
+        stop: opts.stop,
+        valueMode: opts.valueMode,
+        expr,
+        end: this.i,
+        diags,
+        other,
+        typed: false,
+        typeId: void 0,
+        turnedAway: false
+      };
+      this.argValues.set(startPos, parsed);
+      return parsed;
+    }
+    /**
+     * Record on `parsed` the type of the argument value it holds, by the typing
+     * rule of `valueTypeOf`; it stays undefined for a value with no type.
+     * Computed once per remembered value.
+     */
+    typeArgValue(parsed) {
+      if (parsed.typed)
+        return;
+      parsed.typeId = (0, value_type_1.valueTypeOf)(parsed.expr, this.conversions, this.typeRegistry);
+      parsed.typed = true;
+    }
+    /**
+     * The tier of a value of type `typeId` among the anonymous arguments of the
+     * choice laid out as `layout` (see `ChoiceTier`): `any` for a value with no
+     * type; `exact` when the type at parse of an argument (see
+     * `anonymousArgTypeAtParse`) takes every value (`takesEveryValue`) or is the
+     * value's; else `converted` with the argument types a registered conversion
+     * reaches from the value's type within `MAX_COERCION_PATH_LENGTH` steps, when
+     * there is one; else `any`. Each argument type is resolved once per layout,
+     * each value type's tier computed once per layout.
+     */
+    choiceTier(layout, typeId) {
+      var _a;
+      const types2 = layout.choiceTypes;
+      if (typeId === void 0)
+        return kAnyTier;
+      const known = (_a = types2.tiers) == null ? void 0 : _a.get(typeId);
+      if (known !== void 0)
+        return known;
+      if (types2.targets === void 0) {
+        types2.targets = types2.acceptsAll ? [runtime_1.CoreTypeIds.Any] : [];
+        for (const name of types2.names) {
+          const target = this.typeRegistry.resolveByName(name);
+          if (target !== void 0 && !types2.targets.includes(target))
+            types2.targets.push(target);
+        }
+      }
+      let tier;
+      if (types2.targets.some(value_type_1.takesEveryValue) || types2.targets.includes(typeId)) {
+        tier = { kind: "exact", converted: [] };
+      } else {
+        const converted = [];
+        for (const target of types2.targets) {
+          const path = this.conversions.findBestPath(typeId, target, runtime_1.MAX_COERCION_PATH_LENGTH);
+          if (path !== void 0 && path.size() > 0)
+            converted.push(target);
+        }
+        tier = converted[0] !== void 0 ? { kind: "converted", converted } : kAnyTier;
+      }
+      if (types2.tiers === void 0)
+        types2.tiers = new dict_1.Dict();
+      types2.tiers.set(typeId, tier);
+      return tier;
+    }
+    /** Parse all items in sequence. */
+    parseSeqSpec(spec, id3, opts, ctx) {
+      let k = 0;
+      for (const item of spec.items) {
+        if (!this.parseCallSpec(item, ctx.state.childId(spec, id3, k), opts, ctx))
+          return false;
+        k++;
+      }
+      return true;
+    }
+    /**
+     * Parse exactly one of the options, recording the index of the option taken.
+     * Every attempt over the options is made under the tiers of the outermost
+     * choice (`tierChoice`: an enclosing choice's when one holds `spec`, else
+     * `spec`'s own), where a bare value fills only an anonymous argument of its
+     * tier (see `tierTakes`). An option that consumes a tile with its repeats at
+     * their `min` is taken first, then one that leaves a `min` pending; when no
+     * option consumes a tile, the choice matches empty through the first option
+     * that matches empty.
+     */
+    parseChoiceSpec(spec, id3, opts, ctx) {
+      const tierOpts = opts.tierChoice ? opts : { ...opts, tierChoice: ctx.state.layout(spec) };
+      if (this.tryChoiceOptions(spec, id3, tierOpts, ctx, "bounded"))
+        return true;
+      if (ctx.state.layout(spec).hasMin && this.tryChoiceOptions(spec, id3, tierOpts, ctx, "match"))
+        return true;
+      return this.tryChoiceOptions(spec, id3, tierOpts, ctx, "matchOrEmpty");
+    }
+    /** Take the first option, in order, that parses as `kind` directs, recording its index. */
+    tryChoiceOptions(spec, id3, opts, ctx, kind) {
+      let k = 0;
+      for (const option of spec.options) {
+        if (this.tryParseWithBacktrack(option, ctx.state.childId(spec, id3, k), opts, ctx, kind)) {
+          ctx.state.set(id3, k);
+          return true;
+        }
+        k++;
+      }
+      return false;
+    }
+    /**
+     * Parse zero or one occurrence, recording whether the optional was entered:
+     * it is entered when its item parses, with or without consuming a tile.
+     */
+    parseOptionalSpec(spec, id3, opts, ctx) {
+      const entered = this.tryParseWithBacktrack(spec.item, id3 + 1, opts, ctx, "matchOrEmpty");
+      ctx.state.set(id3, entered ? 1 : 0);
+      return true;
+    }
+    /**
+     * Parse repetitions of the item, up to `max`, recording the repeat's total.
+     * Each repetition consumes at least one tile and parses the item afresh.
+     * The repeat fails below `min`, except in a bag item (`opts.inBagItem`),
+     * where `min` bounds the total at the end of the call (see `boundsHold`).
+     */
+    parseRepeatSpec(spec, id3, opts, ctx) {
+      const count2 = this.parseRepetitions(spec, id3 + 1, 0, opts, ctx);
+      ctx.state.set(id3, count2);
+      return opts.inBagItem === true || count2 >= (spec.min ?? 0);
+    }
+    /**
+     * Parse repetitions of `spec`'s item, at occurrence `itemId`, starting from
+     * `count` repetitions already taken and stopping at `spec.max` or at the
+     * first repetition that does not parse. Returns the count reached. A name
+     * recorded inside the item is seen within its own repetition only: each
+     * repetition starts without one, and none is left when the repeat stops.
+     */
+    parseRepetitions(spec, itemId, count2, opts, ctx) {
+      const max = spec.max ?? 999999;
+      const itemOpts = opts.inBagItem ? { ...opts, inBagItem: false } : opts;
+      let total = count2;
+      while (total < max && this.tryParseWithBacktrack(spec.item, itemId, itemOpts, ctx, "repetition")) {
+        total++;
+      }
+      ctx.state.clearNames(spec.item, itemId);
+      return total;
+    }
+    /**
+     * Parse items in any order (unordered bag). Each step takes the first item,
+     * in declaration order, that makes its first match or continues an earlier
+     * one, and the steps repeat until none consumes a tile. A first match that
+     * leaves a repeat's `min` pending is taken only when no item makes one that
+     * does not. The bag fails when an item without a first match cannot match
+     * empty once the steps end (see `specMatchesEmpty`). The rules are in
+     * `docs/devs/call-spec-matching.md`.
+     */
+    parseBagSpec(spec, id3, opts, ctx) {
+      const state = ctx.state;
+      const itemOpts = opts.inBagItem ? opts : { ...opts, inBagItem: true };
+      const hasMin = state.layout(spec).hasMin;
+      let progressed = true;
+      while (progressed) {
+        progressed = this.advanceBag(spec, id3, itemOpts, ctx, "bounded") || hasMin && this.advanceBag(spec, id3, itemOpts, ctx, "match");
+      }
+      let k = 0;
+      for (const item of spec.items) {
+        if (!state.isFirstMatched(state.childId(spec, id3, k)) && !specMatchesEmpty(item, state))
+          return false;
+        k++;
+      }
+      return true;
+    }
+    /**
+     * Take one step of a bag: the first item, in declaration order, that makes
+     * its first match as `firstKind` directs or, when `firstKind` is `bounded`,
+     * continues. Returns true when an item consumed tiles.
+     */
+    advanceBag(spec, id3, itemOpts, ctx, firstKind) {
+      const state = ctx.state;
+      let k = 0;
+      for (const item of spec.items) {
+        const itemId = state.childId(spec, id3, k);
+        if (!state.isFirstMatched(itemId)) {
+          if (this.tryParseWithBacktrack(item, itemId, itemOpts, ctx, firstKind)) {
+            state.setFirstMatched(itemId);
+            state.setEnd(itemId, this.i);
+            return true;
+          }
+        } else if (firstKind === "bounded" && this.continueBagItem(item, itemId, itemOpts, ctx)) {
+          return true;
+        }
+        k++;
+      }
+      return false;
+    }
+    /**
+     * Parse a conditional spec, recording the branch parsed: `then` when the
+     * record holds the name its condition names (see `SpecMatchState.hasName`),
+     * `else` otherwise. With no `else` and the condition unmet, it matches empty.
+     */
+    parseConditionalSpec(spec, id3, opts, ctx) {
+      if (ctx.state.hasName(spec.condition)) {
+        ctx.state.set(id3, 1);
+        return this.parseCallSpec(spec.then, id3 + 1, opts, ctx);
+      }
+      if (spec.else) {
+        ctx.state.set(id3, 0);
+        return this.parseCallSpec(spec.else, ctx.state.childId(spec, id3, 1), opts, ctx);
+      }
+      return true;
+    }
+    /**
+     * Parse an expression using Pratt parsing (top-down operator precedence):
+     * the operand at the current tile (see `parseNud`), then the accessors and
+     * infix operators after it (see `parseInfixTail`).
+     */
+    parseExpression(opts) {
+      const startPos = this.i;
+      const left = this.parseNud(opts);
+      return this.parseInfixTail(left, startPos, opts);
+    }
+    /**
+     * Extend `left`, an operand parsed from `startPos`, with what follows it:
+     * accessors and, in the `expression` value mode, value-producing shapers,
+     * each wrapping what stands before it, then infix operators of at least
+     * `opts.minOperatorPrecedence` (assignment right-associative), only
+     * arithmetic ones in the `arithmetic` mode. An assignment whose target takes
+     * none and is no error node is an error node holding target and value, of
+     * code `AssignmentInArgumentValue` in an argument value, else of the
+     * target's problem (`assignmentTargetDiag`); any other assignment there
+     * reports that code on its operator tile and parses on. The rules:
+     * docs/devs/call-spec-matching.md (N9, W2, Value Shapers).
+     */
+    parseInfixTail(left, startPos, opts) {
+      while (true) {
+        const nextTok = this.peek();
+        if (!nextTok || opts.stop(nextTok)) {
+          break;
+        }
+        if (nextTok.kind === "accessor") {
+          this.consume();
+          const accessorTok = nextTok;
+          left = {
+            nodeId: this.nextNodeId(),
+            kind: "fieldAccess",
+            object: left,
+            accessor: accessorTok,
+            span: { from: startPos, to: this.i }
+          };
+          continue;
+        }
+        const shaperTok = opts.valueMode === "expression" ? valueShaperTile(nextTok) : void 0;
+        if (shaperTok !== void 0) {
+          left = this.parseActionCall(shaperTok, opts, left, startPos);
+          continue;
+        }
+        if (nextTok.kind !== "operator") {
+          break;
+        }
+        const opTok = nextTok;
+        const op = opTok.op;
+        if (op.parse.fixity === "prefix") {
+          break;
+        }
+        if (opts.valueMode === "arithmetic" && !isArithmeticOperator(op.id)) {
+          break;
+        }
+        const opPrecedence = op.parse.precedence;
+        if (opPrecedence < opts.minOperatorPrecedence) {
+          break;
+        }
+        const opPos = this.i;
+        this.consume();
+        const right = this.parseExpression({
+          stop: opts.stop,
+          minOperatorPrecedence: op.id === runtime_1.CoreOpId.Assign ? opPrecedence : opPrecedence + 1,
+          valueMode: opts.valueMode,
+          inArgumentValue: opts.inArgumentValue,
+          leavesArgumentWords: opts.leavesArgumentWords
+        });
+        if (op.id === runtime_1.CoreOpId.Assign) {
+          const code = diagnostics_1.ParseDiagCode.AssignmentInArgumentValue;
+          const message = `An assignment cannot be the value of an argument`;
+          const target = left.kind === "errorExpr" || takesAssignment(left) ? left : void 0;
+          if (target === void 0) {
+            const diag = opts.inArgumentValue === true ? { code, message, span: { from: startPos, to: this.i } } : this.assignmentTargetDiag(left, startPos);
+            return mkErrorExpr(this.nextNodeId(), diag, left, right);
+          }
+          if (opts.inArgumentValue === true)
+            this.diags.push({ code, message, span: { from: opPos, to: opPos + 1 } });
+          left = {
+            nodeId: this.nextNodeId(),
+            kind: "assignment",
+            operator: opTok,
+            target,
+            value: right,
+            span: { from: startPos, to: this.i }
+          };
+        } else {
+          left = {
+            nodeId: this.nextNodeId(),
+            kind: "binaryOp",
+            operator: opTok,
+            left,
+            right,
+            span: { from: startPos, to: this.i }
+          };
+        }
+      }
+      return left;
+    }
+    /**
+     * The diagnostic of an assignment, from `startPos` to the current tile, whose
+     * target `target` takes no assignment: `InvalidAssignmentTarget` for a target
+     * that is neither a variable nor a field access, `ReadOnlyFieldAssignment` for
+     * a read-only field, and `ReadOnlyResultFieldAssignment` for a writable field
+     * on a read-only base (a field with storage on a base with none).
+     */
+    assignmentTargetDiag(target, startPos) {
+      const span = { from: startPos, to: this.i };
+      if (target.kind !== "fieldAccess") {
+        return {
+          code: diagnostics_1.ParseDiagCode.InvalidAssignmentTarget,
+          message: `Invalid assignment target - expected variable or field access`,
+          span
+        };
+      }
+      if (target.accessor.readOnly) {
+        const fieldLabel = (0, tiles_1.tileLabel)(target.accessor, this.localizer);
+        return {
+          code: diagnostics_1.ParseDiagCode.ReadOnlyFieldAssignment,
+          message: `Cannot assign to read-only field "${fieldLabel}"`,
+          span,
+          params: { fieldName: target.accessor.fieldName, fieldLabel }
+        };
+      }
+      const described = describeReadOnlyResultAssignment(target, this.localizer);
+      return {
+        code: diagnostics_1.ParseDiagCode.ReadOnlyResultFieldAssignment,
+        message: described.message,
+        span,
+        params: described.params
+      };
+    }
+    /**
+     * Parse NUD (null denotation) - a token in prefix position - by the handler
+     * of its kind. At the end of the side, at a tile `opts.stop` ends the
+     * expression at, or, where `opts.leavesArgumentWords` holds, at an argument
+     * word a call tile before it names (see `leavesWord`), no operand stands:
+     * nothing is consumed and the operand is a zero-width error node reporting
+     * `ExpectedExpressionInSubExpr`, so the tile is left to what it ends. Any
+     * other tile that has no handler, or that its handler refuses (a non-prefix
+     * operator, a control flow tile other than an opening parenthesis), is a
+     * stray tile (see `parseStrayTile`).
+     */
+    parseNud(opts) {
+      const startPos = this.i;
+      const tok = this.peek();
+      if (!tok || opts.stop(tok) || opts.leavesArgumentWords === true && this.leavesWord(tok, startPos)) {
+        return mkErrorExpr(this.nextNodeId(), {
+          code: diagnostics_1.ParseDiagCode.ExpectedExpressionInSubExpr,
+          message: !tok ? `Expected expression, found end of input` : isArgumentWord(tok) ? `Expected expression before the argument word` : `Expected expression, found closing parenthesis`,
+          span: { from: startPos, to: startPos }
+        });
+      }
+      this.consume();
+      const handler = this.nudHandlers.get(tok.kind);
+      if (handler) {
+        return handler(tok, startPos, opts);
+      }
+      return this.parseStrayTile(tok, startPos, opts);
+    }
+    /**
+     * The error node of `tok`, a stray tile at `startPos` in operand position
+     * that the parser has consumed (see `strayTileDiag`). When the tile after it
+     * begins an operand, the node holds that operand (`expr`), parsed under
+     * `opts`, so the expression goes on over the node as if the stray tile were
+     * absent; otherwise it holds nothing and stands as the operand.
+     */
+    parseStrayTile(tok, startPos, opts) {
+      const nodeId = this.nextNodeId();
+      const diag = strayTileDiag(tok, { from: startPos, to: startPos + 1 });
+      const operand = beginsOperand(this.peek()) ? this.parseNud(opts) : void 0;
+      return mkErrorExpr(nodeId, diag, operand);
+    }
+    parseNudLiteral(tok, startPos, opts) {
+      return {
+        nodeId: this.nextNodeId(),
+        kind: "literal",
+        tileDef: tok,
+        span: { from: startPos, to: this.i }
+      };
+    }
+    parseNudVariable(tok, startPos, opts) {
+      return {
+        nodeId: this.nextNodeId(),
+        kind: "variable",
+        tileDef: tok,
+        span: { from: startPos, to: this.i }
+      };
+    }
+    parseNudOutput(tok, startPos, opts) {
+      return {
+        nodeId: this.nextNodeId(),
+        kind: "output",
+        tileDef: tok,
+        span: { from: startPos, to: this.i }
+      };
+    }
+    /**
+     * Handle a sensor tile in operand position, wherever it stands: backs up to
+     * the sensor tile and parses it with `parseActionCall`, so the sensor takes
+     * every argument its call spec accepts and yields a `sensor` node with its
+     * anonymous values, parameters, modifiers, and span. Accessors and operators
+     * after the call apply to its result. Where a head-only sensor may stand is
+     * a check of its own (see `validateHeadOnlySensors`).
+     */
+    parseNudSensor(tok, startPos, opts) {
+      this.i = startPos;
+      return this.parseActionCall(tok, opts);
+    }
+    /**
+     * Handle an operator in operand position: a prefix operator and its operand,
+     * or a stray tile for any other operator (see `parseStrayTile`).
+     */
+    parseNudOperator(tok, startPos, opts) {
+      const opTok = tok;
+      const op = opTok.op;
+      if (op.parse.fixity !== "prefix")
+        return this.parseStrayTile(tok, startPos, opts);
+      const right = this.parseExpression({
+        stop: opts.stop,
+        minOperatorPrecedence: op.parse.precedence,
+        valueMode: opts.valueMode,
+        inArgumentValue: opts.inArgumentValue,
+        leavesArgumentWords: opts.leavesArgumentWords
+      });
+      return {
+        nodeId: this.nextNodeId(),
+        kind: "unaryOp",
+        operator: opTok,
+        operand: right,
+        span: { from: startPos, to: this.i }
+      };
+    }
+    /**
+     * Handle a control flow tile in prefix position. An opening parenthesis
+     * starts a group, an ordinary expression. In a group with a matching closing
+     * parenthesis (see `matchingCloseParen`), the tiles between the expression
+     * and it are its surplus, not parsed: one error node over them, of the first
+     * surplus tile's code (`followingTileDiag`), holding the expression; the
+     * group consumes the parenthesis. A group with none ends at the first tile
+     * its expression does not take, reports `ExpectedClosingParen`, and marks its
+     * expression `unclosedAtTile` when that tile is before the end of the tiles.
+     * A group with no expression holds the zero-width error node of the missing
+     * one. Any other control flow tile is a stray tile (see `parseStrayTile`).
+     */
+    parseNudControlFlow(tok, startPos, opts) {
+      const cfTok = tok;
+      if (cfTok.cfId === interfaces_1.CoreControlFlowId.OpenParen) {
+        const match = this.matchingCloseParen(startPos);
+        const groupOpts = {
+          // Stop at closing paren or outer stop condition
+          stop: (nextTok) => {
+            if (nextTok && nextTok.kind === "controlFlow" && nextTok.cfId === interfaces_1.CoreControlFlowId.CloseParen) {
+              return true;
+            }
+            return opts.stop(nextTok);
+          },
+          minOperatorPrecedence: 0,
+          // Reset precedence inside parens
+          valueMode: "expression",
+          inArgumentValue: opts.inArgumentValue,
+          // A group with no match lets a word end it and reach the calls outside.
+          leavesArgumentWords: match === void 0 ? opts.leavesArgumentWords : void 0
+        };
+        let expr = this.parseExpression(groupOpts);
+        if (match !== void 0 && this.i < match) {
+          const span = { from: this.i, to: match };
+          expr = mkErrorExpr(this.nextNodeId(), followingTileDiag(this.src.get(this.i), span), expr);
+          this.i = match;
+        }
+        const closeParen = this.peek();
+        if ((closeParen == null ? void 0 : closeParen.kind) === "controlFlow" && closeParen.cfId === interfaces_1.CoreControlFlowId.CloseParen) {
+          this.consume();
+          markParenGroup(expr, "closed");
+          return expr;
+        } else {
+          this.diags.push({
+            code: diagnostics_1.ParseDiagCode.ExpectedClosingParen,
+            message: `Expected closing parenthesis`,
+            span: { from: startPos, to: this.i }
+          });
+          markParenGroup(expr, "unclosed");
+          if (closeParen !== void 0)
+            expr.unclosedAtTile = true;
+          return expr;
+        }
+      }
+      return this.parseStrayTile(tok, startPos, opts);
+    }
+    /**
+     * The tile ids of the parameter words and modifiers `spec` names, anywhere
+     * in its tree; computed once per spec.
+     */
+    specWords(spec) {
+      const known = this.wordsBySpec.get(spec);
+      if (known !== void 0)
+        return known;
+      const names = new uniqueset_1.UniqueSet();
+      const visit = (node) => {
+        if (node.type === "arg") {
+          if (node.anonymous !== true)
+            names.add(node.tileId);
+          return;
+        }
+        for (const child of specChildren(node))
+          visit(child);
+      };
+      visit(spec);
+      this.wordsBySpec.set(spec, names);
+      return names;
+    }
+    /** Look at current token without consuming it */
+    peek() {
+      if (this.i >= this.to) {
+        return void 0;
+      }
+      return this.src.get(this.i);
+    }
+    /** Consume current token and advance position */
+    consume() {
+      const tok = this.peek();
+      if (tok) {
+        this.i++;
+      }
+      return tok;
+    }
+    /**
+     * The tile index of the closing parenthesis that matches the opening one at
+     * tile index `at`, or undefined when it has none: the parenthesis tiles of
+     * the parser's range paired as brackets pair, an opening one left unpaired
+     * at the end having none. Reads the tiles alone; the pairing is computed
+     * once, on first use.
+     */
+    matchingCloseParen(at) {
+      return this.pairParens().get(at);
+    }
+    /**
+     * The index of the innermost opening parenthesis with a matching closing
+     * one whose group holds the tile at `at` (the parentheses themselves belong
+     * to the group around them), or -1 when no such group holds it. A group with
+     * no matching closing parenthesis holds no tile here.
+     */
+    closedGroupAt(at) {
+      this.pairParens();
+      return this.closedGroups.get(at - this.from);
+    }
+    /** The pairing of the parser range's parentheses (see `matchingCloseParen`), computed once. */
+    pairParens() {
+      if (this.matchedOpenParens !== void 0)
+        return this.matchedOpenParens;
+      const matched = new dict_1.Dict();
+      const open = list_1.List.empty();
+      for (let k = this.from; k < this.to; k++) {
+        const tok = this.src.get(k);
+        if (tok.kind !== "controlFlow")
+          continue;
+        const cfId = tok.cfId;
+        if (cfId === interfaces_1.CoreControlFlowId.OpenParen)
+          open.push(k);
+        else if (cfId === interfaces_1.CoreControlFlowId.CloseParen) {
+          const opener = open.pop();
+          if (opener !== void 0)
+            matched.set(opener, k);
+        }
+      }
+      const groups = list_1.List.empty();
+      const enclosing = list_1.List.empty();
+      const innermost = () => enclosing.size() > 0 ? enclosing.get(enclosing.size() - 1) : -1;
+      for (let k = this.from; k < this.to; k++) {
+        if (enclosing.size() > 0 && matched.get(innermost()) === k)
+          enclosing.pop();
+        groups.push(innermost());
+        if (matched.get(k) !== void 0)
+          enclosing.push(k);
+      }
+      this.matchedOpenParens = matched;
+      this.closedGroups = groups;
+      return matched;
+    }
+    /**
+     * Whether `tok`, at tile index `at`, is an argument word that a call tile
+     * before it in the same group names: a sensor, actuator or shaper tile at a
+     * lower index, held by the same groups that close (see `closedGroupAt`), whose
+     * call spec has a parameter word or modifier of that tile id.
+     */
+    leavesWord(tok, at) {
+      if (!isArgumentWord(tok))
+        return false;
+      const group = this.closedGroupAt(at);
+      for (let k = at - 1; k >= this.from; k--) {
+        const call = this.src.get(k);
+        if (call.kind !== "sensor" && call.kind !== "actuator" && call.kind !== "shaper")
+          continue;
+        if (this.closedGroupAt(k) !== group)
+          continue;
+        const spec = call.action.callDef.callSpec;
+        if (this.specWords(spec).has(tok.tileId))
+          return true;
+      }
+      return false;
+    }
+  }
+  function strayTileDiag(tok, span) {
+    if (tok.kind === "shaper") {
+      return {
+        code: diagnostics_1.ParseDiagCode.ShaperWithoutSignal,
+        message: `Shaper '${tok.tileId}' has no signal before it to read`,
+        span,
+        params: { tileId: tok.tileId, tileKind: tok.kind }
+      };
+    }
+    if (tok.kind === "operator") {
+      const opTok = tok;
+      return {
+        code: diagnostics_1.ParseDiagCode.UnexpectedOperatorInExpression,
+        message: `Unexpected operator '${opTok.op.id}' in expression`,
+        span,
+        params: { tileId: opTok.tileId, operatorId: opTok.op.id }
+      };
+    }
+    if (tok.kind === "controlFlow") {
+      const cfTok = tok;
+      return {
+        code: diagnostics_1.ParseDiagCode.UnexpectedControlFlowInExpression,
+        message: `Unexpected control flow token '${cfTok.cfId}' in expression`,
+        span,
+        params: { tileId: cfTok.tileId, controlFlowId: cfTok.cfId }
+      };
+    }
+    return {
+      code: diagnostics_1.ParseDiagCode.UnexpectedTokenKindInExpression,
+      message: `Unexpected token of kind '${tok.kind}' in expression`,
+      span,
+      params: { tileId: tok.tileId, tileKind: tok.kind }
+    };
+  }
+  function followingTileDiag(tok, span) {
+    if (tok.kind === "shaper") {
+      const params = { tileId: tok.tileId, tileKind: tok.kind };
+      if (valueShaperTile(tok) !== void 0) {
+        return {
+          code: diagnostics_1.ParseDiagCode.ValueShaperAfterChain,
+          message: `Shaper '${tok.tileId}' produces a value, so it stands before the chain of shapers at the end of a side`,
+          span,
+          params
+        };
+      }
+      return {
+        code: diagnostics_1.ParseDiagCode.ShaperOutsideChain,
+        message: `Shaper '${tok.tileId}' stands only in the chain at the end of a side, outside every group`,
+        span,
+        params
+      };
+    }
+    const call = statementCallTile(tok);
+    if (call !== void 0) {
+      return {
+        code: diagnostics_1.ParseDiagCode.UnexpectedActionCallAfterExpression,
+        message: `Unexpected action call '${call.tileId}' after expression`,
+        span,
+        params: { tileId: call.tileId }
+      };
+    }
+    if (!beginsOperand(tok))
+      return strayTileDiag(tok, span);
+    return {
+      code: diagnostics_1.ParseDiagCode.UnexpectedExpressionAfterExpression,
+      message: `Unexpected expression after previous expression`,
+      span
+    };
+  }
+  function chainShaperTile(tok) {
+    if ((tok == null ? void 0 : tok.kind) !== "shaper")
+      return void 0;
+    const signature = tok.signature;
+    return signature.reads === "bit" && signature.produces === "bit" ? tok : void 0;
+  }
+  function valueShaperTile(tok) {
+    if (tok.kind !== "shaper")
+      return void 0;
+    const shaper = tok;
+    return shaper.signature.produces === "value" ? shaper : void 0;
+  }
+  function isArgumentWord(tok) {
+    return tok.kind === "parameter" || tok.kind === "modifier";
+  }
+  function takesAssignment(target) {
+    return target.kind === "variable" || target.kind === "fieldAccess" && (0, lvalue_1.isLValue)(target);
+  }
+  function statementCallTile(tok) {
+    if (tok.kind === "actuator")
+      return tok;
+    return void 0;
+  }
+  function specChildren(spec) {
+    switch (spec.type) {
+      case "arg":
+        return [];
+      case "seq":
+      case "bag":
+        return spec.items;
+      case "choice":
+        return spec.options;
+      case "optional":
+      case "repeat":
+        return [spec.item];
+      case "conditional":
+        return spec.else ? [spec.then, spec.else] : [spec.then];
+      default: {
+        const _exhaustive = spec;
+        return _exhaustive;
+      }
+    }
+  }
+  function anonTypeName(spec) {
+    const parsed = (0, interfaces_1.parseTileId)(spec.tileId);
+    if (!parsed)
+      return void 0;
+    const kAnonPrefix = "anon.";
+    if (!string_1.StringUtils.startsWith(parsed.id, kAnonPrefix))
+      return void 0;
+    const name = string_1.StringUtils.substring(parsed.id, string_1.StringUtils.length(kAnonPrefix));
+    return name === runtime_1.CoreTypeNames.Any ? void 0 : name;
+  }
+  function tierTakes(tier, argType, valueType2) {
+    if (tier.kind === "any")
+      return true;
+    if (argType === void 0)
+      return false;
+    if (tier.kind === "exact")
+      return (0, value_type_1.takesEveryValue)(argType) || argType === valueType2;
+    return tier.converted.includes(argType);
+  }
+  function anonymousArgTypeAtParse(spec, typeRegistry) {
+    const name = anonTypeName(spec);
+    return name === void 0 ? runtime_1.CoreTypeIds.Any : typeRegistry.resolveByName(name);
+  }
+  function specMatchesEmpty(spec, state) {
+    switch (spec.type) {
+      case "arg":
+        return spec.required === false;
+      case "optional":
+        return true;
+      case "conditional":
+        if (state.hasName(spec.condition))
+          return specMatchesEmpty(spec.then, state);
+        return spec.else === void 0 || specMatchesEmpty(spec.else, state);
+      case "repeat":
+        return (spec.min ?? 0) === 0;
+      case "seq":
+      case "bag":
+        for (const item of spec.items) {
+          if (!specMatchesEmpty(item, state))
+            return false;
+        }
+        return true;
+      case "choice":
+        for (const option of spec.options) {
+          if (specMatchesEmpty(option, state))
+            return true;
+        }
+        return false;
+      default: {
+        const _exhaustive = spec;
+        return _exhaustive;
+      }
+    }
+  }
+  function parseBrainTiles(src, conversions2, typeRegistry, localizer2, to = -1, from = 0, startNodeId = 0) {
+    const parser2 = new BrainParser(src, conversions2, typeRegistry, localizer2, to, from, startNodeId);
+    return parser2.parse();
+  }
+  function parseBrainTilesOpenEnd(src, conversions2, typeRegistry, localizer2) {
+    return new BrainParser(src, conversions2, typeRegistry, localizer2, -1, 0, 0, true).parse();
+  }
+  function beginsOperand(tok) {
+    if (tok === void 0)
+      return false;
+    switch (tok.kind) {
+      case "literal":
+      case "page":
+      case "variable":
+      case "output":
+        return true;
+      case "sensor":
+        return true;
+      case "controlFlow":
+        return tok.cfId === interfaces_1.CoreControlFlowId.OpenParen;
+      case "operator":
+        return tok.op.parse.fixity === "prefix";
+      default:
+        return false;
+    }
+  }
+  function validateTilePlacement(tiles2, side, localizer2) {
+    const diags = list_1.List.empty();
+    for (let i = 0; i < tiles2.size(); i++) {
+      const tile = tiles2.get(i);
+      const placement = tile.placement;
+      if (placement !== void 0 && (placement & side) === 0) {
+        const label = (0, tiles_1.tileLabel)(tile, localizer2);
+        const sideName = side === interfaces_1.RuleSide.When ? "WHEN" : "DO";
+        diags.push({
+          code: diagnostics_1.ParseDiagCode.TilePlacementSideMismatch,
+          message: `Tile "${label}" cannot be used on the ${sideName} side`,
+          span: { from: i, to: i + 1 },
+          params: { tileId: tile.tileId, tileLabel: label, side }
+        });
+      }
+    }
+    return diags;
+  }
+  function isSideHead(tiles2, index) {
+    for (let i = 0; i < index; i++) {
+      const tile = tiles2.get(i);
+      if (tile.kind === "operator" && tile.op.parse.fixity === "prefix")
+        continue;
+      if (tile.kind === "controlFlow" && tile.cfId === interfaces_1.CoreControlFlowId.OpenParen)
+        continue;
+      return false;
+    }
+    return true;
+  }
+  function headOnlySensorsOffHead(tiles2, exprs) {
+    const offHead = list_1.List.empty();
+    (0, expr_mapper_1.mapExprs)(exprs).forEach((node) => {
+      if (node.kind !== "sensor" || !(0, interfaces_1.isHeadOnlyTileDef)(node.tileDef))
+        return;
+      if (!isSideHead(tiles2, node.span.from))
+        offHead.push(node);
+    });
+    return offHead;
+  }
+  function validateHeadOnlySensors(tiles2, exprs, localizer2) {
+    const diags = list_1.List.empty();
+    const offHead = headOnlySensorsOffHead(tiles2, exprs);
+    for (let i = 0; i < offHead.size(); i++) {
+      const sensor = offHead.get(i);
+      const label = (0, tiles_1.tileLabel)(sensor.tileDef, localizer2);
+      insertInTileOrder(diags, {
+        code: diagnostics_1.ParseDiagCode.HeadOnlySensorOutOfPosition,
+        message: `Tile "${label}" can only start a WHEN side`,
+        span: { from: sensor.span.from, to: sensor.span.from + 1 },
+        params: { tileId: sensor.tileDef.tileId, tileLabel: label }
+      });
+    }
+    return diags;
+  }
+  function validatePrecedingSiblingConsumers(tiles2, hasPrecedingSibling, localizer2) {
+    const diags = list_1.List.empty();
+    if (hasPrecedingSibling)
+      return diags;
+    for (let i = 0; i < tiles2.size(); i++) {
+      const tile = tiles2.get(i);
+      if ((0, interfaces_1.precedingSiblingConsumerEligible)(tile, hasPrecedingSibling))
+        continue;
+      const label = (0, tiles_1.tileLabel)(tile, localizer2);
+      diags.push({
+        code: diagnostics_1.ParseDiagCode.NoPrecedingSiblingRule,
+        message: `Tile "${label}" needs a rule above it at the same level`,
+        span: { from: i, to: i + 1 },
+        params: { tileId: tile.tileId, tileLabel: label }
+      });
+    }
+    return diags;
+  }
+  function validateTriggerMode(trigger, hasPrecedingSibling) {
+    const diags = list_1.List.empty();
+    if (hasPrecedingSibling || trigger === interfaces_1.RuleTriggerMode.When) {
+      return diags;
+    }
+    const otherwiseMode = trigger === interfaces_1.RuleTriggerMode.Otherwise;
+    diags.push({
+      code: otherwiseMode ? diagnostics_1.ParseDiagCode.OtherwiseTriggerNoPrecedingSiblingRule : diagnostics_1.ParseDiagCode.ThenTriggerNoPrecedingSiblingRule,
+      message: otherwiseMode ? "An 'otherwise' rule needs a rule above it at the same level to complement" : "A 'then' rule needs a rule above it at the same level to follow",
+      span: { from: 0, to: 0 }
+    });
+    return diags;
+  }
+  function validateOutputProviders(tiles2, exprs, surroundings, localizer2) {
+    const diags = list_1.List.empty();
+    for (let i = 0; i < tiles2.size(); i++) {
+      const tile = tiles2.get(i);
+      if (tile.kind !== "output")
+        continue;
+      if (!(0, provider_scope_1.missingOutput)(tile, (0, provider_scope_1.providersSeenAt)(tiles2, exprs, i, surroundings)))
+        continue;
+      const label = (0, tiles_1.tileLabel)(tile, localizer2);
+      diags.push({
+        code: diagnostics_1.ParseDiagCode.OutputTileMissingProvider,
+        message: `Tile "${label}" needs the action that gives its value before it in this rule, or in a rule around it`,
+        span: { from: i, to: i + 1 },
+        params: { tileId: tile.tileId, tileLabel: label, outputKey: tile.outputKey }
+      });
+    }
+    return diags;
+  }
+  function whenResultConsumerEligible(tileDef, availableType, conversions2) {
+    const required = tileDef.consumesWhenResult();
+    if (required === void 0)
+      return true;
+    return availableType !== void 0 && (0, value_type_1.fitValueToTarget)(availableType, required, conversions2) !== void 0;
+  }
+  function validateWhenResultConsumers(tiles2, availableWhenResultType, conversions2, typeRegistry, localizer2) {
+    var _a;
+    const diags = list_1.List.empty();
+    for (let i = 0; i < tiles2.size(); i++) {
+      const tile = tiles2.get(i);
+      if (whenResultConsumerEligible(tile, availableWhenResultType, conversions2))
+        continue;
+      const required = tile.consumesWhenResult();
+      const label = (0, tiles_1.tileLabel)(tile, localizer2);
+      const typeName = ((_a = typeRegistry.get(required)) == null ? void 0 : _a.name) ?? required;
+      diags.push({
+        code: diagnostics_1.ParseDiagCode.TileWhenResultUnavailable,
+        message: `Tile "${label}" requires the WHEN to produce a ${typeName} result, but no compatible WHEN result is available here`,
+        span: { from: i, to: i + 1 },
+        params: {
+          tileId: tile.tileId,
+          tileLabel: label,
+          expectedTypeIds: list_1.List.from([required]),
+          actualTypeIds: availableWhenResultType === void 0 ? void 0 : list_1.List.from([availableWhenResultType])
+        }
+      });
+    }
+    return diags;
+  }
+  function capabilityProviders(neededBits, catalogs, localizer2) {
+    const labels = list_1.List.empty();
+    const tileIds2 = list_1.List.empty();
+    const seen = new uniqueset_1.UniqueSet();
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const all = catalogs.get(ci).getAll();
+      for (let i = 0; i < all.size(); i++) {
+        const tile = all.get(i);
+        if (tile.kind !== "sensor" || tile.hidden === true || tile.deprecated === true)
+          continue;
+        const provided = tile.capabilities();
+        if (provided.isEmpty())
+          continue;
+        let coversAll = true;
+        for (let b = 0; b < neededBits.size(); b++) {
+          if (provided.get(neededBits.get(b)) === 0) {
+            coversAll = false;
+            break;
+          }
+        }
+        if (!coversAll)
+          continue;
+        const label = (0, tiles_1.tileLabel)(tile, localizer2);
+        if (seen.has(label))
+          continue;
+        seen.add(label);
+        labels.push(label);
+        tileIds2.push(tile.tileId);
+      }
+    }
+    return { labels, tileIds: tileIds2 };
+  }
+  function validateCapabilityRequirements(tiles2, exprs, surroundings, catalogs, localizer2) {
+    const diags = list_1.List.empty();
+    for (let i = 0; i < tiles2.size(); i++) {
+      const tile = tiles2.get(i);
+      if (tile.requirements().isEmpty())
+        continue;
+      const uncovered = (0, provider_scope_1.missingCapabilities)(tile, (0, provider_scope_1.providersSeenAt)(tiles2, exprs, i, surroundings));
+      if (uncovered.size() === 0)
+        continue;
+      const label = (0, tiles_1.tileLabel)(tile, localizer2);
+      const providers = capabilityProviders(uncovered, catalogs, localizer2);
+      let providerText = "";
+      for (let j = 0; j < providers.labels.size(); j++) {
+        if (j > 0)
+          providerText += " or ";
+        providerText += `"${providers.labels.get(j)}"`;
+      }
+      const message = providers.labels.size() > 0 ? `Tile "${label}" needs a sensor like ${providerText} before it in this rule, or in a rule around it` : `Tile "${label}" needs a providing sensor before it in this rule, or in a rule around it`;
+      diags.push({
+        code: diagnostics_1.ParseDiagCode.TileRequirementsNotProvided,
+        message,
+        span: { from: i, to: i + 1 },
+        params: {
+          tileId: tile.tileId,
+          tileLabel: label,
+          providerTileIds: providers.tileIds.size() > 0 ? providers.tileIds.asReadonly() : void 0
+        }
+      });
+    }
+    return diags;
+  }
+  return parser;
+}
 var ruleCompiler = {};
+var whenResult = {};
+var localizer = {};
+var folding = {};
+var hasRequiredFolding;
+function requireFolding() {
+  if (hasRequiredFolding) return folding;
+  hasRequiredFolding = 1;
+  Object.defineProperty(folding, "__esModule", { value: true });
+  folding.foldForSearch = foldForSearch;
+  const string_1 = /* @__PURE__ */ requireString();
+  const kFoldPairs = [
+    ["À", "a"],
+    ["Á", "a"],
+    ["Â", "a"],
+    ["Ã", "a"],
+    ["Ä", "a"],
+    ["Å", "a"],
+    ["Ā", "a"],
+    ["Ă", "a"],
+    ["Ą", "a"],
+    ["à", "a"],
+    ["á", "a"],
+    ["â", "a"],
+    ["ã", "a"],
+    ["ä", "a"],
+    ["å", "a"],
+    ["ā", "a"],
+    ["ă", "a"],
+    ["ą", "a"],
+    ["Æ", "ae"],
+    ["æ", "ae"],
+    ["Ç", "c"],
+    ["Ć", "c"],
+    ["Č", "c"],
+    ["ç", "c"],
+    ["ć", "c"],
+    ["č", "c"],
+    ["Ď", "d"],
+    ["Đ", "d"],
+    ["Ð", "d"],
+    ["ď", "d"],
+    ["đ", "d"],
+    ["ð", "d"],
+    ["È", "e"],
+    ["É", "e"],
+    ["Ê", "e"],
+    ["Ë", "e"],
+    ["Ē", "e"],
+    ["Ė", "e"],
+    ["Ę", "e"],
+    ["Ě", "e"],
+    ["è", "e"],
+    ["é", "e"],
+    ["ê", "e"],
+    ["ë", "e"],
+    ["ē", "e"],
+    ["ė", "e"],
+    ["ę", "e"],
+    ["ě", "e"],
+    ["Ğ", "g"],
+    ["ğ", "g"],
+    ["Ì", "i"],
+    ["Í", "i"],
+    ["Î", "i"],
+    ["Ï", "i"],
+    ["Ī", "i"],
+    ["Į", "i"],
+    ["İ", "i"],
+    ["ì", "i"],
+    ["í", "i"],
+    ["î", "i"],
+    ["ï", "i"],
+    ["ī", "i"],
+    ["į", "i"],
+    ["ı", "i"],
+    ["Ĺ", "l"],
+    ["Ľ", "l"],
+    ["Ł", "l"],
+    ["ĺ", "l"],
+    ["ľ", "l"],
+    ["ł", "l"],
+    ["Ñ", "n"],
+    ["Ń", "n"],
+    ["Ň", "n"],
+    ["ñ", "n"],
+    ["ń", "n"],
+    ["ň", "n"],
+    ["Ò", "o"],
+    ["Ó", "o"],
+    ["Ô", "o"],
+    ["Õ", "o"],
+    ["Ö", "o"],
+    ["Ø", "o"],
+    ["Ō", "o"],
+    ["Ő", "o"],
+    ["ò", "o"],
+    ["ó", "o"],
+    ["ô", "o"],
+    ["õ", "o"],
+    ["ö", "o"],
+    ["ø", "o"],
+    ["ō", "o"],
+    ["ő", "o"],
+    ["Œ", "oe"],
+    ["œ", "oe"],
+    ["Ŕ", "r"],
+    ["Ř", "r"],
+    ["ŕ", "r"],
+    ["ř", "r"],
+    ["Ś", "s"],
+    ["Ş", "s"],
+    ["Š", "s"],
+    ["ś", "s"],
+    ["ş", "s"],
+    ["š", "s"],
+    ["ß", "ss"],
+    ["Ţ", "t"],
+    ["Ť", "t"],
+    ["ţ", "t"],
+    ["ť", "t"],
+    ["Þ", "th"],
+    ["þ", "th"],
+    ["Ù", "u"],
+    ["Ú", "u"],
+    ["Û", "u"],
+    ["Ü", "u"],
+    ["Ū", "u"],
+    ["Ů", "u"],
+    ["Ű", "u"],
+    ["Ų", "u"],
+    ["ù", "u"],
+    ["ú", "u"],
+    ["û", "u"],
+    ["ü", "u"],
+    ["ū", "u"],
+    ["ů", "u"],
+    ["ű", "u"],
+    ["ų", "u"],
+    ["Ý", "y"],
+    ["ý", "y"],
+    ["ÿ", "y"],
+    ["Ź", "z"],
+    ["Ż", "z"],
+    ["Ž", "z"],
+    ["ź", "z"],
+    ["ż", "z"],
+    ["ž", "z"]
+  ];
+  function hasNonAscii(s) {
+    const n = string_1.StringUtils.length(s);
+    for (let i = 0; i < n; i++) {
+      if (string_1.StringUtils.charCodeAt(s, i) > 127) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function foldForSearch(s) {
+    if (!hasNonAscii(s)) {
+      return string_1.StringUtils.toLowerCase(s);
+    }
+    let folded = s;
+    for (const pair of kFoldPairs) {
+      if (string_1.StringUtils.indexOf(folded, pair[0]) >= 0) {
+        folded = string_1.StringUtils.split(folded, pair[0]).join(pair[1]);
+      }
+    }
+    return string_1.StringUtils.toLowerCase(folded);
+  }
+  return folding;
+}
+var plural = {};
+var hasRequiredPlural;
+function requirePlural() {
+  if (hasRequiredPlural) return plural;
+  hasRequiredPlural = 1;
+  Object.defineProperty(plural, "__esModule", { value: true });
+  plural.defaultPluralRule = void 0;
+  plural.selectPluralCategory = selectPluralCategory;
+  const math_1 = /* @__PURE__ */ requireMath();
+  const string_1 = /* @__PURE__ */ requireString();
+  plural.defaultPluralRule = [
+    {
+      category: "one",
+      any: [
+        [
+          { operand: "i", ranges: [{ lo: 1, hi: 1 }] },
+          { operand: "v", ranges: [{ lo: 0, hi: 0 }] }
+        ]
+      ]
+    }
+  ];
+  function fractionDigits(n) {
+    const text = string_1.StringUtils.toString(n);
+    const dot = string_1.StringUtils.indexOf(text, ".");
+    if (dot < 0) {
+      return 0;
+    }
+    return string_1.StringUtils.length(text) - dot - 1;
+  }
+  function operandValue(operand, n) {
+    if (operand === "i") {
+      return math_1.MathOps.floor(n);
+    }
+    if (operand === "v") {
+      return fractionDigits(n);
+    }
+    return n;
+  }
+  function inRanges(x, ranges) {
+    for (const range of ranges) {
+      if (x >= range.lo && x <= range.hi) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function testPasses(test, n) {
+    let x = operandValue(test.operand, n);
+    if (test.mod !== void 0 && test.mod !== 0) {
+      x = x % test.mod;
+    }
+    const hit = inRanges(x, test.ranges);
+    return test.not === true ? !hit : hit;
+  }
+  function selectPluralCategory(rule2, value2) {
+    const n = math_1.MathOps.abs(value2);
+    for (const clause of rule2) {
+      for (const group of clause.any) {
+        let allPassed = true;
+        for (const test of group) {
+          if (!testPasses(test, n)) {
+            allPassed = false;
+            break;
+          }
+        }
+        if (allPassed) {
+          return clause.category;
+        }
+      }
+    }
+    return "other";
+  }
+  return plural;
+}
+var template = {};
+var hasRequiredTemplate;
+function requireTemplate() {
+  if (hasRequiredTemplate) return template;
+  hasRequiredTemplate = 1;
+  (function(exports$1) {
+    Object.defineProperty(exports$1, "__esModule", { value: true });
+    exports$1.TemplateDiagCode = void 0;
+    exports$1.parseTemplate = parseTemplate;
+    exports$1.renderTemplate = renderTemplate;
+    exports$1.formatTemplate = formatTemplate;
+    const string_1 = /* @__PURE__ */ requireString();
+    const types_1 = /* @__PURE__ */ requireTypes$1();
+    const plural_1 = /* @__PURE__ */ requirePlural();
+    exports$1.TemplateDiagCode = {
+      /** A `{` placeholder is never closed. */
+      UnclosedPlaceholder: "TEMPLATE_UNCLOSED_PLACEHOLDER",
+      /** A placeholder names no parameter, as in `{}` or `{, plural, ...}`. */
+      EmptyPlaceholderName: "TEMPLATE_EMPTY_PLACEHOLDER_NAME",
+      /** A placeholder names a format other than `plural` or `select`. */
+      UnknownFormat: "TEMPLATE_UNKNOWN_FORMAT",
+      /** A `plural` or `select` placeholder has no `other` branch. */
+      MissingOtherBranch: "TEMPLATE_MISSING_OTHER_BRANCH"
+    };
+    const kBranchKeyStops = " 	\n\r{}";
+    const kHeaderStops = ",}{";
+    const kEscapable = "{}#\\";
+    function isSpace(ch) {
+      return ch === " " || ch === "	" || ch === "\n" || ch === "\r";
+    }
+    class TemplateParser {
+      constructor(text) {
+        __publicField(this, "text");
+        __publicField(this, "length");
+        __publicField(this, "issues", []);
+        __publicField(this, "index", 0);
+        this.text = text;
+        this.length = string_1.StringUtils.length(text);
+      }
+      parse() {
+        const nodes = this.parseNodes(false);
+        return { nodes, issues: this.issues };
+      }
+      at(offset) {
+        return string_1.StringUtils.charAt(this.text, offset);
+      }
+      skipSpaces() {
+        while (this.index < this.length && isSpace(this.at(this.index))) {
+          this.index += 1;
+        }
+      }
+      /** Read characters until one of `stops` or end of input; returns the trimmed run. */
+      readWord(stops) {
+        const start = this.index;
+        while (this.index < this.length && string_1.StringUtils.indexOf(stops, this.at(this.index)) < 0) {
+          this.index += 1;
+        }
+        return string_1.StringUtils.trim(string_1.StringUtils.substring(this.text, start, this.index));
+      }
+      /** Offset just past the `}` matching the `{` at `open`, or end of input when unclosed. */
+      matchingClose(open) {
+        let depth = 0;
+        let i = open;
+        while (i < this.length) {
+          const ch = this.at(i);
+          if (ch === "\\") {
+            i += 2;
+            continue;
+          }
+          if (ch === "{") {
+            depth += 1;
+          } else if (ch === "}") {
+            depth -= 1;
+            if (depth === 0) {
+              return i + 1;
+            }
+          }
+          i += 1;
+        }
+        return this.length;
+      }
+      /** Record `code`, skip past the placeholder, and hand back its raw span as literal text. */
+      recover(open, code) {
+        this.issues.push({ code, index: open });
+        const close = this.matchingClose(open);
+        this.index = close;
+        return { kind: "text", text: string_1.StringUtils.substring(this.text, open, close) };
+      }
+      parseBranches(open, name, kind) {
+        const branches = [];
+        let sawOther = false;
+        for (; ; ) {
+          this.skipSpaces();
+          if (this.index >= this.length) {
+            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+          }
+          if (this.at(this.index) === "}") {
+            this.index += 1;
+            break;
+          }
+          const key = this.readWord(kBranchKeyStops);
+          if (key === "") {
+            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+          }
+          this.skipSpaces();
+          if (this.index >= this.length || this.at(this.index) !== "{") {
+            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+          }
+          this.index += 1;
+          const nodes = this.parseNodes(true);
+          if (this.index >= this.length || this.at(this.index) !== "}") {
+            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+          }
+          this.index += 1;
+          if (key === "other") {
+            sawOther = true;
+          }
+          branches.push({ key, nodes });
+        }
+        if (!sawOther) {
+          return this.recover(open, exports$1.TemplateDiagCode.MissingOtherBranch);
+        }
+        return kind === "plural" ? { kind: "plural", name, branches } : { kind: "select", name, branches };
+      }
+      /** Parse one `{...}` placeholder; the cursor sits on the opening brace. */
+      parsePlaceholder() {
+        const open = this.index;
+        this.index += 1;
+        this.skipSpaces();
+        const name = this.readWord(kHeaderStops);
+        if (name === "") {
+          return this.recover(open, exports$1.TemplateDiagCode.EmptyPlaceholderName);
+        }
+        if (this.index >= this.length) {
+          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+        }
+        if (this.at(this.index) === "}") {
+          this.index += 1;
+          return { kind: "param", name };
+        }
+        if (this.at(this.index) !== ",") {
+          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+        }
+        this.index += 1;
+        this.skipSpaces();
+        const format = this.readWord(kHeaderStops);
+        if (format !== "plural" && format !== "select") {
+          return this.recover(open, exports$1.TemplateDiagCode.UnknownFormat);
+        }
+        if (this.index >= this.length || this.at(this.index) !== ",") {
+          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+        }
+        this.index += 1;
+        return this.parseBranches(open, name, format);
+      }
+      /**
+       * Parse a run of nodes. Inside a branch body `#` becomes a count node and a
+       * lone `}` ends the run; at the top level both are literal text.
+       */
+      parseNodes(inBranch) {
+        const nodes = [];
+        let text = "";
+        while (this.index < this.length) {
+          const ch = this.at(this.index);
+          if (ch === "\\" && string_1.StringUtils.indexOf(kEscapable, this.at(this.index + 1)) >= 0) {
+            text += this.at(this.index + 1);
+            this.index += 2;
+          } else if (ch === "{") {
+            if (text !== "") {
+              nodes.push({ kind: "text", text });
+              text = "";
+            }
+            nodes.push(this.parsePlaceholder());
+          } else if (ch === "}" && inBranch) {
+            break;
+          } else if (ch === "#" && inBranch) {
+            if (text !== "") {
+              nodes.push({ kind: "text", text });
+              text = "";
+            }
+            nodes.push({ kind: "count" });
+            this.index += 1;
+          } else {
+            text += ch;
+            this.index += 1;
+          }
+        }
+        if (text !== "") {
+          nodes.push({ kind: "text", text });
+        }
+        return nodes;
+      }
+    }
+    function parseTemplate(template2) {
+      return new TemplateParser(template2).parse();
+    }
+    function valueText(value2, fallback) {
+      if (value2 === void 0) {
+        return fallback;
+      }
+      return string_1.StringUtils.toString(value2);
+    }
+    function findBranch(branches, key) {
+      let other;
+      for (const branch of branches) {
+        if (branch.key === key) {
+          return branch;
+        }
+        if (branch.key === "other") {
+          other = branch;
+        }
+      }
+      return other;
+    }
+    function renderNodes(nodes, params, rule2, count2) {
+      let out = "";
+      for (const node of nodes) {
+        if (node.kind === "text") {
+          out += node.text;
+        } else if (node.kind === "count") {
+          out += count2;
+        } else if (node.kind === "param") {
+          out += valueText(params === void 0 ? void 0 : params[node.name], `{${node.name}}`);
+        } else if (node.kind === "plural") {
+          const raw = params === void 0 ? void 0 : params[node.name];
+          const key = types_1.TypeUtils.isNumber(raw) ? (0, plural_1.selectPluralCategory)(rule2, raw) : "other";
+          const branch = findBranch(node.branches, key);
+          out += branch === void 0 ? "" : renderNodes(branch.nodes, params, rule2, valueText(raw, `{${node.name}}`));
+        } else {
+          const raw = params === void 0 ? void 0 : params[node.name];
+          const branch = findBranch(node.branches, valueText(raw, "other"));
+          out += branch === void 0 ? "" : renderNodes(branch.nodes, params, rule2, count2);
+        }
+      }
+      return out;
+    }
+    function renderTemplate(template2, params, rule2) {
+      const parsed = parseTemplate(template2);
+      return renderNodes(parsed.nodes, params, rule2, "");
+    }
+    function escapeLiteral(text) {
+      let out = string_1.StringUtils.split(text, "\\").join("\\\\");
+      out = string_1.StringUtils.split(out, "{").join("\\{");
+      out = string_1.StringUtils.split(out, "}").join("\\}");
+      return string_1.StringUtils.split(out, "#").join("\\#");
+    }
+    function formatTemplate(nodes) {
+      let out = "";
+      for (const node of nodes) {
+        if (node.kind === "text") {
+          out += escapeLiteral(node.text);
+        } else if (node.kind === "count") {
+          out += "#";
+        } else if (node.kind === "param") {
+          out += `{${node.name}}`;
+        } else {
+          let body = "";
+          for (const branch of node.branches) {
+            body += ` ${branch.key} {${formatTemplate(branch.nodes)}}`;
+          }
+          out += `{${node.name}, ${node.kind},${body}}`;
+        }
+      }
+      return out;
+    }
+  })(template);
+  return template;
+}
+var hasRequiredLocalizer;
+function requireLocalizer() {
+  if (hasRequiredLocalizer) return localizer;
+  hasRequiredLocalizer = 1;
+  Object.defineProperty(localizer, "__esModule", { value: true });
+  localizer.createLocalizer = createLocalizer;
+  localizer.createDefaultLocalizer = createDefaultLocalizer;
+  const list_1 = /* @__PURE__ */ requireList();
+  const catalog_1 = /* @__PURE__ */ requireCatalog$1();
+  const folding_1 = /* @__PURE__ */ requireFolding();
+  const plural_1 = /* @__PURE__ */ requirePlural();
+  const template_1 = /* @__PURE__ */ requireTemplate();
+  const kGlueTemplate = "{a}, {b}";
+  const kTwoAndTemplate = "{a} and {b}";
+  const kEndAndTemplate = "{a}, and {b}";
+  const kTwoOrTemplate = "{a} or {b}";
+  const kEndOrTemplate = "{a}, or {b}";
+  class CatalogLocalizer {
+    constructor(catalog2) {
+      __publicField(this, "catalog");
+      this.catalog = catalog2;
+    }
+    locale() {
+      return this.catalog.locale;
+    }
+    /** The template for `source`, falling back to the English source itself. */
+    template(source, context2) {
+      if (context2 !== void 0) {
+        const scoped = this.catalog.contexts[context2];
+        if (scoped !== void 0) {
+          const hit2 = scoped[source];
+          if (hit2 !== void 0) {
+            return hit2;
+          }
+        }
+        return source;
+      }
+      const hit = this.catalog.entries[source];
+      return hit === void 0 ? source : hit;
+    }
+    tr(source, params, context2) {
+      return (0, template_1.renderTemplate)(this.template(source, context2), params, this.catalog.pluralRule);
+    }
+    glue(left, right, template2) {
+      return this.tr(template2, { a: left, b: right }, catalog_1.kListContext);
+    }
+    list(items, kind) {
+      const values = list_1.List.from(items);
+      const count2 = values.size();
+      if (count2 === 0) {
+        return "";
+      }
+      if (count2 === 1) {
+        return values.get(0);
+      }
+      if (count2 === 2) {
+        return this.glue(values.get(0), values.get(1), kind === "and" ? kTwoAndTemplate : kTwoOrTemplate);
+      }
+      let head = values.get(0);
+      for (let i = 1; i < count2 - 1; i++) {
+        head = this.glue(head, values.get(i), kGlueTemplate);
+      }
+      return this.glue(head, values.get(count2 - 1), kind === "and" ? kEndAndTemplate : kEndOrTemplate);
+    }
+    compare(a, b) {
+      const foldedA = (0, folding_1.foldForSearch)(a);
+      const foldedB = (0, folding_1.foldForSearch)(b);
+      if (foldedA !== foldedB) {
+        return foldedA < foldedB ? -1 : 1;
+      }
+      if (a === b) {
+        return 0;
+      }
+      return a < b ? -1 : 1;
+    }
+    foldForSearch(s) {
+      return (0, folding_1.foldForSearch)(s);
+    }
+  }
+  function createLocalizer(catalog2) {
+    return new CatalogLocalizer(catalog2);
+  }
+  function createDefaultLocalizer() {
+    return new CatalogLocalizer({
+      locale: catalog_1.kDefaultLocale,
+      pluralRule: plural_1.defaultPluralRule,
+      entries: {},
+      contexts: {}
+    });
+  }
+  return localizer;
+}
+var hasRequiredWhenResult;
+function requireWhenResult() {
+  if (hasRequiredWhenResult) return whenResult;
+  hasRequiredWhenResult = 1;
+  Object.defineProperty(whenResult, "__esModule", { value: true });
+  whenResult.chainSignalOf = chainSignalOf;
+  whenResult.whenExprResultType = whenExprResultType;
+  whenResult.ruleWhenResultType = ruleWhenResultType;
+  whenResult.getRuleWhenResultType = getRuleWhenResultType;
+  whenResult.availableWhenResultType = availableWhenResultType;
+  const localizer_1 = /* @__PURE__ */ requireLocalizer();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const parser_1 = /* @__PURE__ */ requireParser();
+  const types_1 = /* @__PURE__ */ requireTypes();
+  const value_type_1 = /* @__PURE__ */ requireValueType();
+  const kWhenResultParseLocalizer = (0, localizer_1.createDefaultLocalizer)();
+  function chainSignalOf(expr) {
+    let signal = expr;
+    while ((0, types_1.isChainShaper)(signal))
+      signal = signal.signal;
+    return signal;
+  }
+  function chainInverts(expr) {
+    for (let link = expr; (0, types_1.isChainShaper)(link); link = link.signal) {
+      const signature = link.tileDef.signature;
+      if (signature.produces === "bit" && signature.inverts === true)
+        return true;
+    }
+    return false;
+  }
+  function whenExprResultType(expr, conversions2, typeRegistry) {
+    if (chainInverts(expr))
+      return void 0;
+    const typeId = (0, value_type_1.valueTypeOf)(chainSignalOf(expr), conversions2, typeRegistry);
+    return typeId === void 0 || (0, value_type_1.isVoidType)(typeId) ? void 0 : typeId;
+  }
+  function ruleWhenResultType(whenExpr, trigger, enclosingWhenResult, conversions2, typeRegistry) {
+    if (whenExpr !== void 0)
+      return whenExprResultType(whenExpr, conversions2, typeRegistry);
+    return trigger !== interfaces_1.RuleTriggerMode.When ? runtime_1.CoreTypeIds.Boolean : enclosingWhenResult();
+  }
+  function getRuleWhenResultType(ruleDef, conversions2, typeRegistry) {
+    const whenTiles = ruleDef.when().tiles();
+    const whenExpr = whenTiles.size() > 0 ? (0, parser_1.parseBrainTiles)(whenTiles, conversions2, typeRegistry, kWhenResultParseLocalizer).exprs.get(0) : void 0;
+    return ruleWhenResultType(whenExpr, ruleDef.trigger(), () => {
+      const enclosing = ruleDef.ancestor();
+      return enclosing !== void 0 ? getRuleWhenResultType(enclosing, conversions2, typeRegistry) : void 0;
+    }, conversions2, typeRegistry);
+  }
+  function availableWhenResultType(ruleDef, ruleSide, conversions2, typeRegistry) {
+    if (ruleDef === void 0)
+      return void 0;
+    if (ruleSide === interfaces_1.RuleSide.When) {
+      const ancestor = ruleDef.ancestor();
+      return ancestor ? getRuleWhenResultType(ancestor, conversions2, typeRegistry) : void 0;
+    }
+    return getRuleWhenResultType(ruleDef, conversions2, typeRegistry);
+  }
+  return whenResult;
+}
 var hasRequiredRuleCompiler;
 function requireRuleCompiler() {
   if (hasRequiredRuleCompiler) return ruleCompiler;
   hasRequiredRuleCompiler = 1;
   Object.defineProperty(ruleCompiler, "__esModule", { value: true });
   ruleCompiler.ExprCompiler = void 0;
+  ruleCompiler.bitIsPresence = bitIsPresence;
   const dict_1 = /* @__PURE__ */ requireDict();
   const list_1 = /* @__PURE__ */ requireList();
   const logger_1 = /* @__PURE__ */ requireLogger();
@@ -20542,7 +21037,21 @@ function requireRuleCompiler() {
   const value_1 = /* @__PURE__ */ requireValue();
   const interfaces_1 = /* @__PURE__ */ requireInterfaces();
   const diagnostics_1 = /* @__PURE__ */ requireDiagnostics();
+  const evaluation_order_1 = /* @__PURE__ */ requireEvaluationOrder();
   const types_2 = /* @__PURE__ */ requireTypes();
+  const when_result_1 = /* @__PURE__ */ requireWhenResult();
+  function bitIsPresence(expr, types2) {
+    if (expr.kind === "shaper") {
+      const signature = expr.tileDef.signature;
+      return signature.reads === "value" && !isBooleanType(signature.outputType, types2) && bitIsPresence(expr.signal, types2);
+    }
+    return expr.kind === "sensor" && expr.tileDef.capabilities().get(interfaces_1.CoreCapabilityBits.PresenceGated) === 1;
+  }
+  function isBooleanType(typeId, types2) {
+    const def = types2.get(typeId);
+    const baseId = (def == null ? void 0 : def.nullable) ? def.baseTypeId : typeId;
+    return baseId === runtime_1.CoreTypeIds.Boolean;
+  }
   const kPresentFalsyTypes = list_1.List.from([
     runtime_1.NativeType.Boolean,
     runtime_1.NativeType.Number,
@@ -20551,24 +21060,6 @@ function requireRuleCompiler() {
     runtime_1.NativeType.Map,
     runtime_1.NativeType.Buffer
   ]);
-  function placedArgValues(anons, parameters2) {
-    const values = list_1.List.empty();
-    let a = 0;
-    let p = 0;
-    while (a < anons.size() || p < parameters2.size()) {
-      if (p < parameters2.size() && (a >= anons.size() || parameters2.get(p).at < anons.get(a).at)) {
-        const entry = parameters2.get(p);
-        p++;
-        if (entry.expr.kind !== "parameter" || entry.expr.value !== void 0) {
-          values.push(entry);
-        }
-      } else {
-        values.push(anons.get(a));
-        a++;
-      }
-    }
-    return values;
-  }
   function placedValueNode(expr) {
     return expr.kind === "parameter" && expr.value !== void 0 ? expr.value : expr;
   }
@@ -20612,12 +21103,8 @@ function requireRuleCompiler() {
         return;
       }
       const opId = expr.operator.op.id;
-      if (opId === runtime_1.CoreOpId.And) {
-        this.emitShortCircuitAnd(expr);
-        return;
-      }
-      if (opId === runtime_1.CoreOpId.Or) {
-        this.emitShortCircuitOr(expr);
+      if (typeInfo.overload !== void 0 && (opId === runtime_1.CoreOpId.And || opId === runtime_1.CoreOpId.Or)) {
+        this.emitShortCircuit(expr, opId === runtime_1.CoreOpId.And);
         return;
       }
       this.pushNil();
@@ -20715,22 +21202,29 @@ function requireRuleCompiler() {
       const idx = this.context.constantPool.addOther(value_1.NIL_VALUE);
       this.emitter.pushConst(idx);
     }
-    emitShortCircuitAnd(expr) {
+    /**
+     * Lowers an `and` (`isAnd`) or an `or` that has an overload as a branch over
+     * its operands, each converted by {@link emitGuardedConversion} as inference
+     * annotated it: the converted left operand decides when it is falsy (`and`)
+     * or truthy (`or`), and the right operand is then not evaluated; otherwise
+     * the converted right operand is the result. Calls no host function for the
+     * operator itself.
+     *
+     * Stack effect: `[] -> [converted deciding operand]`.
+     */
+    emitShortCircuit(expr, isAnd) {
       (0, types_2.acceptExprVisitor)(expr.left, this);
+      this.emitGuardedConversion(expr.left);
       this.emitter.dup();
       const endLabel = this.emitter.label();
-      this.emitter.jmpIfFalse(endLabel);
+      if (isAnd) {
+        this.emitter.jmpIfFalse(endLabel);
+      } else {
+        this.emitter.jmpIfTrue(endLabel);
+      }
       this.emitter.pop();
       (0, types_2.acceptExprVisitor)(expr.right, this);
-      this.emitter.mark(endLabel);
-    }
-    emitShortCircuitOr(expr) {
-      (0, types_2.acceptExprVisitor)(expr.left, this);
-      this.emitter.dup();
-      const endLabel = this.emitter.label();
-      this.emitter.jmpIfTrue(endLabel);
-      this.emitter.pop();
-      (0, types_2.acceptExprVisitor)(expr.right, this);
+      this.emitGuardedConversion(expr.right);
       this.emitter.mark(endLabel);
     }
     emitBinaryOp(typeInfo) {
@@ -20948,17 +21442,11 @@ function requireRuleCompiler() {
     // ==========================================
     visitAssignment(expr) {
       var _a;
-      if (expr.target.kind === "fieldAccess") {
+      if (expr.target.kind === "errorExpr") {
+        (0, types_2.acceptExprVisitor)(expr.target, this);
+      } else if (expr.target.kind === "fieldAccess") {
         const fieldId = (_a = this.context.typeEnv.get(expr.target.nodeId)) == null ? void 0 : _a.fieldId;
-        if (fieldId !== void 0) {
-          this.emitGuardedFieldStore(expr.target, expr.value, fieldId);
-        } else {
-          (0, types_2.acceptExprVisitor)(expr.target.object, this);
-          this.pushStringConstant(expr.target.accessor.fieldName);
-          (0, types_2.acceptExprVisitor)(expr.value, this);
-          this.emitGuardedConversion(expr.value);
-          this.emitter.setField();
-        }
+        this.emitGuardedFieldStore(expr.target, expr.value, fieldId, this.valueIsDiscarded(expr));
       } else {
         const varNameIdx = this.getOrCreateVariableIndex(expr.target.tileDef.varName, expr.target.tileDef.varType, expr.target.nodeId);
         (0, types_2.acceptExprVisitor)(expr.value, this);
@@ -20968,58 +21456,41 @@ function requireRuleCompiler() {
       }
     }
     /**
-     * Lowers an assignment of `value` to the field `fieldId` of `target`'s object,
-     * whose static type is a concrete struct, as a write-back cascade over the
-     * chain of id-keyed field reads the object is.
-     *
-     * The chain's root is the first object down `target` that is not itself an
-     * id-keyed field read; a target with no such link above its own field is a
-     * chain of length one. Lowering runs in three phases:
-     *
-     * 1. Down: the root evaluates, then each link reads its field from the
-     *    intermediate below it, every intermediate staying on the stack. A falsy
-     *    intermediate (nil, void, unknown, or a struct whose type's existence
-     *    hook reports it gone) reads no further link: NIL stands for every
-     *    intermediate still unread.
-     * 2. Store: the value evaluates unconditionally and converts into the
-     *    field's type by {@link emitGuardedConversion} if inference annotated a
-     *    conversion. When the last intermediate -- the terminal object -- is
-     *    truthy, every intermediate is, and the value is deep-copied (preserving
-     *    the brain's struct value-semantics) and stored into it by numeric id.
-     * 3. Write-back: each intermediate is stored back into the field of its
-     *    parent it was read from, innermost first, by `STRUCT_SET_FIELD` with no
-     *    copy. Every write-back runs whatever its link is: a routed link's field
-     *    setter takes the updated intermediate to the host state behind the
-     *    parent, and a plain link re-stores the reference it read, which changes
-     *    nothing.
-     *
-     * A falsy terminal object skips the store and every write-back, and the
-     * value and the intermediates are discarded. Either way the root is left as
-     * the assignment's result.
-     *
-     * Each intermediate is treated as a copy whose one route back to its parent
-     * is its write-back, as a field getter returning a fresh snapshot makes it.
-     * A link whose getter returns a live reference into host state would make
-     * its own write-back and every write-back outside it a redundant identity
-     * store; lowering such a link differently takes a per-link signal this
-     * emission does not read.
-     *
-     * Stack effect: `[] -> [root]`. Down the chain the stack holds
-     * `[root, i1, ..., iN]`, one entry per intermediate.
+     * Whether the value `expr` evaluates to is discarded: `expr` is the root
+     * expression of a DO side, with or without groups around it, and nothing
+     * reads the value a DO side leaves. Every other value is read: an operand,
+     * an assigned value, an argument value, the value of a WHEN side.
      */
-    emitGuardedFieldStore(target, value2, fieldId) {
+    valueIsDiscarded(expr) {
+      return this.context.ruleSide === interfaces_1.RuleSide.Do && expr.nodeId === this.context.sideRootNodeId;
+    }
+    /**
+     * Lowers an assignment of `value` to the field of `target`'s object, by its
+     * numeric `fieldId` through a write-back cascade over the chain of id-keyed
+     * field reads the object is, or by name through `SET_FIELD` when the field
+     * has no id. The value evaluates unconditionally; a falsy terminal object
+     * stores nothing. Where the value is read (`discarded` false) the assignment
+     * evaluates to the stored value, or to NIL when nothing is stored; where it
+     * is discarded the chain's root is left in its place.
+     *
+     * Stack effect: `[] -> [stored value or NIL]`, or `[] -> [root]` when discarded.
+     */
+    emitGuardedFieldStore(target, value2, fieldId, discarded) {
       var _a;
       const skipLabel = this.emitter.label();
       const endLabel = this.emitter.label();
       const links = list_1.List.empty();
       let root = target.object;
-      while (root.kind === "fieldAccess") {
+      while (fieldId !== void 0 && root.kind === "fieldAccess") {
         const linkFieldId = (_a = this.context.typeEnv.get(root.nodeId)) == null ? void 0 : _a.fieldId;
         if (linkFieldId === void 0) {
           break;
         }
         links.push(linkFieldId);
         root = root.object;
+      }
+      if (!discarded) {
+        this.pushNil();
       }
       (0, types_2.acceptExprVisitor)(root, this);
       if (links.size() > 0) {
@@ -21046,14 +21517,28 @@ function requireRuleCompiler() {
       this.emitGuardedConversion(value2);
       this.emitter.stackSetRel(1);
       this.emitter.jmpIfFalse(skipLabel);
-      this.emitter.structDeepCopy();
-      this.emitter.structSetField(fieldId);
+      if (!discarded) {
+        this.emitter.dup();
+        this.emitter.stackSetRel(links.size() + 2);
+      }
+      if (fieldId !== void 0) {
+        this.emitter.structDeepCopy();
+        this.emitter.structSetField(fieldId);
+      } else {
+        this.pushStringConstant(target.accessor.fieldName);
+        this.emitter.swap();
+        this.emitter.setField();
+      }
       for (let i = 0; i < links.size(); i++) {
         this.emitter.structSetField(links.get(i));
       }
+      if (!discarded) {
+        this.emitter.pop();
+      }
       this.emitter.jmp(endLabel);
       this.emitter.mark(skipLabel);
-      for (let i = 0; i <= links.size(); i++) {
+      const drops = discarded ? links.size() + 1 : links.size() + 2;
+      for (let i = 0; i < drops; i++) {
         this.emitter.pop();
       }
       this.emitter.mark(endLabel);
@@ -21107,10 +21592,86 @@ function requireRuleCompiler() {
       const argSlots = action.callDef.argSlots;
       const argc = argSlots.size();
       const gate = {};
-      this.emitActionArguments(argSlots, expr.anons, expr.parameters, expr.modifiers, gate);
+      this.emitActionArguments(argSlots, (0, evaluation_order_1.argumentEvaluationOrder)(expr), expr.parameters, expr.modifiers, gate, 0);
       const callSiteId = this.nextCallSiteId();
       this.emitActionDispatch(action, argc, callSiteId, expr.nodeId);
-      this.emitNothingGateTail(gate, argc);
+      this.emitNothingGateTail(gate, argc, value_1.NIL_VALUE);
+    }
+    // ==========================================
+    // Shapers
+    // ==========================================
+    /**
+     * Lowers a shaper's call through the one action dispatch, slot 0 holding
+     * what it reads of its operand and the other slots filled as an action
+     * call's are. A value reader reads the operand's value, converted as
+     * inference annotated it, and an operand that is nothing skips the call as
+     * an argument that is nothing does; a bit reader reads its bit
+     * ({@link emitSignalBit}), a chain link's above the chain signal's value. A
+     * skipped call leaves NIL, `false` for a bit producer. A shaper of the failed
+     * type lowers its operand, a chain link its chain's signal, and leaves NIL.
+     * Stack effect: `[] -> [result]`; a chain link `[] -> [value or nil, bit]`,
+     * or `[] -> [nil]` when it has the failed type.
+     */
+    visitShaper(expr) {
+      var _a;
+      const signal = expr.signal;
+      if ((_a = this.context.typeEnv.get(expr.nodeId)) == null ? void 0 : _a.failed) {
+        (0, types_2.acceptExprVisitor)((0, types_2.isChainShaper)(expr) ? (0, when_result_1.chainSignalOf)(expr) : signal, this);
+        this.emitter.pop();
+        this.pushNilPlaceholder();
+        return;
+      }
+      const signature = expr.tileDef.signature;
+      const gate = {};
+      if (signature.reads === "value") {
+        (0, types_2.acceptExprVisitor)(signal, this);
+        const literalType = this.fixedLiteralType(signal);
+        if (literalType === void 0 || literalType === runtime_1.NativeType.Nil) {
+          gate.signalLabel = this.emitter.label();
+          this.emitNothingTest(signal, gate.signalLabel);
+        }
+        this.emitConversionIfNeeded(signal.nodeId);
+      } else if ((0, types_2.isChainShaper)(signal)) {
+        (0, types_2.acceptExprVisitor)(signal, this);
+      } else {
+        this.emitSignalBit(signal, (0, types_2.isChainShaper)(expr));
+      }
+      const action = expr.tileDef.action;
+      const argSlots = action.callDef.argSlots;
+      const argc = argSlots.size();
+      this.emitActionArguments(argSlots, (0, evaluation_order_1.argumentEvaluationOrder)(expr), expr.parameters, expr.modifiers, gate, 1);
+      this.emitActionDispatch(action, argc, this.nextCallSiteId(), expr.nodeId);
+      this.emitNothingGateTail(gate, argc, signature.produces === "bit" ? value_1.FALSE_VALUE : value_1.NIL_VALUE);
+    }
+    /**
+     * Lowers `signal`, the operand a bit-reading shaper reads, and pushes its
+     * bit: presence where {@link bitIsPresence} holds, truthiness elsewhere.
+     * With `keepValue`, for a trailing chain, the bit stands above the value,
+     * NIL taking its place when the bit is false; otherwise the bit alone does.
+     *
+     * Stack effect: `[] -> [value or nil, true or false]`, or `[] -> [true or false]`.
+     */
+    emitSignalBit(signal, keepValue) {
+      const offLabel = this.emitter.label();
+      const onLabel = this.emitter.label();
+      (0, types_2.acceptExprVisitor)(signal, this);
+      if (keepValue)
+        this.emitter.dup();
+      if (bitIsPresence(signal, this.context.typeRegistry)) {
+        this.emitter.typeCheck(runtime_1.NativeType.Nil);
+        this.emitter.jmpIfTrue(offLabel);
+      } else {
+        this.emitter.jmpIfFalse(offLabel);
+      }
+      this.pushValueConstant(value_1.TRUE_VALUE);
+      this.emitter.jmp(onLabel);
+      this.emitter.mark(offLabel);
+      if (keepValue) {
+        this.emitter.pop();
+        this.pushNil();
+      }
+      this.pushValueConstant(value_1.FALSE_VALUE);
+      this.emitter.mark(onLabel);
     }
     /**
      * The label of `gate` an argument jumps to when it evaluated to nothing,
@@ -21131,22 +21692,20 @@ function requireRuleCompiler() {
      * Emits the nothing test of `value`, just evaluated onto the stack: jumps to
      * `nothingLabel`, the value still on the stack, when it is nothing, and
      * falls through with it otherwise. A value of static type number, boolean,
-     * or string is nothing exactly when nil, tested with its type's `!= nil`
-     * operator. A value of any other static type is nothing when it is falsy
-     * and `TYPE_CHECK` finds it none of the boolean, number, string, list, map,
-     * and buffer types its static type admits; for a type admitting none of
-     * them, or no known type, truthiness alone decides.
+     * or string is nothing exactly when `TYPE_CHECK` finds it nil. A value of
+     * any other static type is nothing when it is falsy and `TYPE_CHECK` finds
+     * it none of the boolean, number, string, list, map, and buffer types its
+     * static type admits; for a type admitting none of them, or no known type,
+     * truthiness alone decides.
      *
      * Stack effect: `[value] -> [value]`.
      */
     emitNothingTest(value2, nothingLabel) {
       var _a;
       this.emitter.dup();
-      const notNilFnId = this.notNilFnId(value2.nodeId);
-      if (notNilFnId !== void 0) {
-        this.pushNil();
-        this.emitter.hostCall(notNilFnId, 2, this.nextCallSiteId());
-        this.emitter.jmpIfFalse(nothingLabel);
+      if (this.isNothingOnlyWhenNil(value2.nodeId)) {
+        this.emitter.typeCheck(runtime_1.NativeType.Nil);
+        this.emitter.jmpIfTrue(nothingLabel);
         return;
       }
       const falsyTypes = this.presentFalsyTypes((_a = this.context.typeEnv.get(value2.nodeId)) == null ? void 0 : _a.inferred);
@@ -21209,37 +21768,29 @@ function requireRuleCompiler() {
       return def.coreType === nativeType;
     }
     /**
-     * The id of the `!= nil` host function for the static type of the value
-     * lowered from node `nodeId`, when that type is number, boolean, or string;
-     * otherwise undefined.
+     * Whether the value lowered from node `nodeId` is nothing exactly when nil:
+     * its static type is number, boolean, or string.
      */
-    notNilFnId(nodeId) {
+    isNothingOnlyWhenNil(nodeId) {
       var _a, _b;
       const typeId = (_a = this.context.typeEnv.get(nodeId)) == null ? void 0 : _a.inferred;
       const coreType = typeId === void 0 ? void 0 : (_b = this.context.typeRegistry.get(typeId)) == null ? void 0 : _b.coreType;
-      switch (coreType) {
-        case runtime_1.NativeType.Number:
-          return runtime_1.CoreFuncId.OpNotEqualToNumberNil;
-        case runtime_1.NativeType.Boolean:
-          return runtime_1.CoreFuncId.OpNotEqualToBooleanNil;
-        case runtime_1.NativeType.String:
-          return runtime_1.CoreFuncId.OpNotEqualToStringNil;
-        default:
-          return void 0;
-      }
+      return coreType === runtime_1.NativeType.Number || coreType === runtime_1.NativeType.Boolean || coreType === runtime_1.NativeType.String;
     }
     /**
-     * Emits the tail an action call's tested values jump to, after its
-     * dispatch: the dispatched call jumps past the tail, and the tail drops the
-     * arg buffer and the value that evaluated to nothing, then pushes NIL as the
-     * call's result. A repeated slot's element enters one instruction earlier,
-     * dropping its list too. Emits nothing when no value is tested.
+     * Emits the tail an action call's tested values jump to, after its dispatch,
+     * which jumps past it: the tail drops the arg buffer and the value that was
+     * nothing, then pushes `skipped` as the call's result. A repeated slot's
+     * element enters one drop earlier, with its list; a shaper's operand, tested
+     * before the buffer stands, at the last drop. Emits nothing when no value is
+     * tested.
      *
-     * @param gate - The labels the call's arguments jumped to.
+     * @param gate - The labels the call's operand and arguments jumped to.
      * @param argc - Width of the call's arg buffer.
+     * @param skipped - The result of a call not dispatched: NIL, or `false` for a bit-producing shaper.
      */
-    emitNothingGateTail(gate, argc) {
-      if (gate.argLabel === void 0 && gate.elementLabel === void 0) {
+    emitNothingGateTail(gate, argc, skipped) {
+      if (gate.argLabel === void 0 && gate.elementLabel === void 0 && gate.signalLabel === void 0) {
         return;
       }
       const endLabel = this.emitter.label();
@@ -21251,10 +21802,14 @@ function requireRuleCompiler() {
       if (gate.argLabel !== void 0) {
         this.emitter.mark(gate.argLabel);
       }
-      for (let i = 0; i <= argc; i++) {
+      for (let i = 0; i < argc; i++) {
         this.emitter.pop();
       }
-      this.pushNil();
+      if (gate.signalLabel !== void 0) {
+        this.emitter.mark(gate.signalLabel);
+      }
+      this.emitter.pop();
+      this.pushValueConstant(skipped);
       this.emitter.mark(endLabel);
     }
     /**
@@ -21321,26 +21876,27 @@ function requireRuleCompiler() {
     }
     /**
      * Emit action arguments as a fixed-width positional arg buffer. The bare
-     * values and the parameter values are emitted in one pass, in placement
-     * order (see {@link placedArgValues}); each value other than a fixed
-     * literal gates the call. A parameter with a value fills its value slot
+     * values and the parameter values are emitted in one pass, by the steps of
+     * `evaluations` (see `argumentEvaluationOrder`); each value other than a
+     * fixed literal gates the call. A parameter with a value fills its value slot
      * with it, and a lone word leaves that slot nil; either sets the
      * parameter's presence slot, when it has one, to `true`. The presence
      * slots, then the modifier counts, are emitted after the values. Every slot
-     * nothing fills holds nil.
+     * nothing fills holds nil. The first `filled` slots are on the stack
+     * already: a shaper's signal slot.
      *
-     * Stack effect: [] -> [slot0, slot1, ..., slotN]
+     * Stack effect: [slot0 .. slot(filled-1)] -> [slot0, slot1, ..., slotN]
      */
-    emitActionArguments(argSlots, anons, parameters2, modifiers2, gate) {
+    emitActionArguments(argSlots, evaluations, parameters2, modifiers2, gate, filled) {
       const argc = argSlots.size();
-      for (let i = 0; i < argc; i++) {
+      for (let i = filled; i < argc; i++) {
         this.pushNil();
       }
       const emitSlotEntry = (slotId, emitValue) => {
         emitValue();
         this.emitter.stackSetRel(argc - 1 - slotId);
       };
-      this.emitSlotExprs(placedArgValues(anons, parameters2), argSlots, emitSlotEntry, gate);
+      this.emitSlotExprs(evaluations, argSlots, emitSlotEntry, gate);
       for (let i = 0; i < parameters2.size(); i++) {
         const presenceSlotId = (0, runtime_1.findPresenceSlotId)(argSlots, parameters2.get(i).slotId);
         if (presenceSlotId !== void 0) {
@@ -21354,53 +21910,38 @@ function requireRuleCompiler() {
         const sid = modifiers2.get(i).slotId;
         modCounts.set(sid, (modCounts.get(sid) ?? 0) + 1);
       }
-      modCounts.forEach((count, slotId) => {
+      modCounts.forEach((count2, slotId) => {
         emitSlotEntry(slotId, () => {
-          this.pushNumberConstant(count);
+          this.pushNumberConstant(count2);
         });
       });
       return argc;
     }
     /**
-     * Emit a call's placed argument values, in the order given, into their
-     * positional slots. A non-repeated slot takes the single value of its
-     * entry, emitted at that entry. A repeated slot (one from a `repeat`
-     * call-spec) gathers every entry that shares its slotId, in the order
-     * given, into one `List<T>` value built with `LIST_NEW` + a `LIST_PUSH` per
-     * element; the list is emitted once, at the first entry of that slot, and
-     * the slot's remaining entries are folded into it. Per-element type
-     * conversions are applied to each element before its `LIST_PUSH`, exactly as
-     * a non-repeated slot converts its single value.
-     *
-     * Every placed value other than a fixed literal (see
-     * {@link fixedLiteralType}) -- a bare value or a parameter's value, each
-     * element of a repeated slot included -- is tested before its conversion,
-     * jumping to `gate`'s tail when it evaluated to nothing.
+     * Emit a call's placed argument values into their positional slots, step by
+     * step in the order given (see `argumentEvaluationOrder`). A step of a
+     * non-repeated slot emits its single value; a step of a repeated slot emits
+     * one `List<T>` built with `LIST_NEW` and a `LIST_PUSH` per value, in
+     * order, each element converted as a single value is. Every placed value
+     * other than a fixed literal (see {@link fixedLiteralType}), each element
+     * of a repeated slot included, is tested before its conversion, jumping to
+     * `gate`'s tail when it evaluated to nothing.
      */
-    emitSlotExprs(values, argSlots, emitSlotEntry, gate) {
-      const gathered = new dict_1.Dict();
-      for (let i = 0; i < values.size(); i++) {
-        const slot = values.get(i);
-        const argSlot = argSlots.at(slot.slotId);
-        if (argSlot !== void 0 && (0, runtime_1.isDeclaredArgSlot)(argSlot) && argSlot.repeated) {
-          if (gathered.get(slot.slotId)) {
-            continue;
-          }
-          gathered.set(slot.slotId, true);
-          emitSlotEntry(slot.slotId, () => {
-            this.emitter.listNew(this.repeatedSlotListTypeIdx(argSlot, values));
-            for (let j = 0; j < values.size(); j++) {
-              const entry = values.get(j);
-              if (entry.slotId !== slot.slotId) {
-                continue;
-              }
-              this.emitPlacedValue(entry.expr, gate, true);
+    emitSlotExprs(evaluations, argSlots, emitSlotEntry, gate) {
+      for (let i = 0; i < evaluations.size(); i++) {
+        const step = evaluations.get(i);
+        const argSlot = argSlots.at(step.slotId);
+        if (step.repeated && argSlot !== void 0 && (0, runtime_1.isDeclaredArgSlot)(argSlot)) {
+          emitSlotEntry(step.slotId, () => {
+            this.emitter.listNew(this.repeatedSlotListTypeIdx(argSlot, step.values));
+            for (let j = 0; j < step.values.size(); j++) {
+              this.emitPlacedValue(step.values.get(j).expr, gate, true);
               this.emitter.listPush();
             }
           });
         } else {
-          emitSlotEntry(slot.slotId, () => {
-            this.emitPlacedValue(slot.expr, gate, false);
+          emitSlotEntry(step.slotId, () => {
+            this.emitPlacedValue(step.values.get(0).expr, gate, false);
           });
         }
       }
@@ -21428,20 +21969,14 @@ function requireRuleCompiler() {
     /**
      * Resolve the constant-pool type-table index for a repeated slot's gathered
      * `List<T>`. The element type `T` is the slot parameter tile's `dataType`;
-     * when the tile cannot be resolved it falls back to the first gathered
-     * entry's inferred type, then to `Any`.
+     * when the tile cannot be resolved it falls back to the inferred type of the
+     * first of `values`, the slot's gathered values, then to `Any`.
      */
     repeatedSlotListTypeIdx(argSlot, values) {
       var _a;
       let elementTypeId = this.resolveParameterDataType(argSlot.argSpec.tileId);
-      if (elementTypeId === void 0) {
-        for (let i = 0; i < values.size(); i++) {
-          const entry = values.get(i);
-          if (entry.slotId === argSlot.slotId) {
-            elementTypeId = (_a = this.context.typeEnv.get(entry.expr.nodeId)) == null ? void 0 : _a.inferred;
-            break;
-          }
-        }
+      if (elementTypeId === void 0 && values.size() > 0) {
+        elementTypeId = (_a = this.context.typeEnv.get(values.get(0).expr.nodeId)) == null ? void 0 : _a.inferred;
       }
       const listTypeId = this.context.typeRegistry.instantiate("List", list_1.List.from([elementTypeId ?? runtime_1.CoreTypeIds.Any]));
       return this.context.constantPool.addType(listTypeId);
@@ -21521,8 +22056,7 @@ function requireRuleCompiler() {
     // ==========================================
     /** Lowers an unparseable expression: reports it as a dropped expression and leaves NIL on the operand stack. */
     visitError(expr) {
-      var _a;
-      this.reportDroppedExpr(expr.nodeId, (_a = expr.span) == null ? void 0 : _a.from, expr.message);
+      this.reportDroppedExpr(expr.nodeId, expr.span.from, expr.message);
       this.pushNilPlaceholder();
     }
     /**
@@ -21575,7 +22109,6 @@ function requireBrainCompiler() {
   const bytecode_1 = /* @__PURE__ */ requireBytecode();
   const value_1 = /* @__PURE__ */ requireValue();
   const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tile_suggestions_1 = /* @__PURE__ */ requireTileSuggestions();
   const rule_path_1 = /* @__PURE__ */ requireRulePath();
   const constant_pool_1 = /* @__PURE__ */ requireConstantPool();
   const diagnostics_1 = /* @__PURE__ */ requireDiagnostics();
@@ -21583,8 +22116,10 @@ function requireBrainCompiler() {
   const expected_types_1 = /* @__PURE__ */ requireExpectedTypes();
   const inferred_types_1 = /* @__PURE__ */ requireInferredTypes();
   const parser_1 = /* @__PURE__ */ requireParser();
+  const provider_scope_1 = /* @__PURE__ */ requireProviderScope();
   const rule_compiler_1 = /* @__PURE__ */ requireRuleCompiler();
   const types_1 = /* @__PURE__ */ requireTypes();
+  const when_result_1 = /* @__PURE__ */ requireWhenResult();
   function replaceAllSlashes(str) {
     let result = "";
     const len = string_1.StringUtils.length(str);
@@ -21593,9 +22128,6 @@ function requireBrainCompiler() {
       result += charCode === 47 ? "_" : string_1.StringUtils.fromCharCode(charCode);
     }
     return result;
-  }
-  function isBarePresenceGatedSensor(expr) {
-    return expr.kind === "sensor" && expr.tileDef.capabilities().get(interfaces_1.CoreCapabilityBits.PresenceGated) === 1;
   }
   function withRulePath(params, rulePath2) {
     return params ? { ...params, rulePath: rulePath2 } : { rulePath: rulePath2 };
@@ -21619,8 +22151,6 @@ function requireBrainCompiler() {
       __publicField(this, "typeRegistry");
       /** Locale the build's diagnostics name tiles in */
       __publicField(this, "localizer");
-      /** Operator overload table of the brain under compilation, used to type WHEN expressions. */
-      __publicField(this, "operatorOverloads");
       /** Global variable name pool for LOAD_VAR_SLOT/STORE_VAR_SLOT instructions */
       __publicField(this, "variableNames");
       /** Maps variable names to their index in variableNames */
@@ -21692,7 +22222,6 @@ function requireBrainCompiler() {
       this.nextCallSiteIdCounter = { value: 0 };
       this.pinnedTypeIndices = new uniqueset_1.UniqueSet();
       this.compileDiags = list_1.List.empty();
-      this.operatorOverloads = brainDef.servicesOperatorOverloads();
       const pageList = brainDef.pages();
       for (let pageIdx = 0; pageIdx < pageList.size(); pageIdx++) {
         const pageDef = pageList.get(pageIdx);
@@ -21828,7 +22357,8 @@ function requireBrainCompiler() {
         }
       }
       const fn = this.functions.get(funcId);
-      fn.code = this.compileRuleBody(ruleDef, childFuncIds, rulePath2, siblingIndex).code;
+      const body = this.compileRuleBody(ruleDef, childFuncIds, rulePath2, siblingIndex);
+      fn.code = body.code;
       for (let childIdx = 0; childIdx < children.size(); childIdx++) {
         const childDef = children.get(childIdx);
         this.compileRule(childDef, (0, rule_path_1.childRulePath)(rulePath2, childIdx), childIdx);
@@ -21870,23 +22400,25 @@ function requireBrainCompiler() {
     compileRuleBody(ruleDef, childFuncIds, rulePath2, siblingIndex) {
       const whenTiles = ruleDef.when().tiles();
       const doTiles = ruleDef.do().tiles();
+      const whenParseResult = (0, parser_1.parseBrainTiles)(whenTiles, this.conversions, this.typeRegistry, this.localizer, -1, 0);
+      const doParseResult = (0, parser_1.parseBrainTiles)(doTiles, this.conversions, this.typeRegistry, this.localizer, -1, 0, whenParseResult.nextNodeId);
       this.pushParseDiags((0, parser_1.validateTilePlacement)(whenTiles, interfaces_1.RuleSide.When, this.localizer), rulePath2);
       this.pushParseDiags((0, parser_1.validateTilePlacement)(doTiles, interfaces_1.RuleSide.Do, this.localizer), rulePath2);
+      this.pushParseDiags((0, parser_1.validateHeadOnlySensors)(whenTiles, whenParseResult.exprs, this.localizer), rulePath2);
       this.pushParseDiags((0, parser_1.validatePrecedingSiblingConsumers)(whenTiles, siblingIndex > 0, this.localizer), rulePath2);
       this.pushParseDiags((0, parser_1.validatePrecedingSiblingConsumers)(doTiles, siblingIndex > 0, this.localizer), rulePath2);
       this.pushParseDiags((0, parser_1.validateTriggerMode)(ruleDef.trigger(), siblingIndex > 0), rulePath2);
-      const providedOutputKeys = (0, tile_suggestions_1.collectRuleHierarchyOutputKeys)(ruleDef);
-      this.pushParseDiags((0, parser_1.validateOutputProviders)(whenTiles, providedOutputKeys, this.localizer), rulePath2);
-      this.pushParseDiags((0, parser_1.validateOutputProviders)(doTiles, providedOutputKeys, this.localizer), rulePath2);
-      const availableCapabilities = (0, tile_suggestions_1.collectRuleHierarchyCapabilities)(ruleDef);
-      this.pushParseDiags((0, parser_1.validateCapabilityRequirements)(whenTiles, availableCapabilities, this.catalogs, this.localizer), rulePath2);
-      this.pushParseDiags((0, parser_1.validateCapabilityRequirements)(doTiles, availableCapabilities, this.catalogs, this.localizer), rulePath2);
-      const whenSideWhenResult = (0, tile_suggestions_1.availableWhenResultType)(ruleDef, interfaces_1.RuleSide.When, this.operatorOverloads, this.conversions);
-      const doSideWhenResult = (0, tile_suggestions_1.availableWhenResultType)(ruleDef, interfaces_1.RuleSide.Do, this.operatorOverloads, this.conversions);
+      const ancestors = (0, provider_scope_1.ancestorProviderScope)(ruleDef);
+      const whenSurroundings = (0, provider_scope_1.sideSurroundings)(interfaces_1.RuleSide.When, whenTiles, ancestors);
+      const doSurroundings = (0, provider_scope_1.sideSurroundings)(interfaces_1.RuleSide.Do, whenTiles, ancestors);
+      this.pushParseDiags((0, parser_1.validateOutputProviders)(whenTiles, whenParseResult.exprs, whenSurroundings, this.localizer), rulePath2);
+      this.pushParseDiags((0, parser_1.validateOutputProviders)(doTiles, doParseResult.exprs, doSurroundings, this.localizer), rulePath2);
+      this.pushParseDiags((0, parser_1.validateCapabilityRequirements)(whenTiles, whenParseResult.exprs, whenSurroundings, this.catalogs, this.localizer), rulePath2);
+      this.pushParseDiags((0, parser_1.validateCapabilityRequirements)(doTiles, doParseResult.exprs, doSurroundings, this.catalogs, this.localizer), rulePath2);
+      const whenSideWhenResult = (0, when_result_1.availableWhenResultType)(ruleDef, interfaces_1.RuleSide.When, this.conversions, this.typeRegistry);
+      const doSideWhenResult = (0, when_result_1.availableWhenResultType)(ruleDef, interfaces_1.RuleSide.Do, this.conversions, this.typeRegistry);
       this.pushParseDiags((0, parser_1.validateWhenResultConsumers)(whenTiles, whenSideWhenResult, this.conversions, this.typeRegistry, this.localizer), rulePath2);
       this.pushParseDiags((0, parser_1.validateWhenResultConsumers)(doTiles, doSideWhenResult, this.conversions, this.typeRegistry, this.localizer), rulePath2);
-      const whenParseResult = (0, parser_1.parseBrainTiles)(whenTiles, this.localizer, -1, 0);
-      const doParseResult = (0, parser_1.parseBrainTiles)(doTiles, this.localizer, -1, 0, whenParseResult.nextNodeId);
       this.pushParseDiags(whenParseResult.diags, rulePath2);
       this.pushParseDiags(doParseResult.diags, rulePath2);
       const typeEnv = new dict_1.Dict();
@@ -21905,7 +22437,7 @@ function requireBrainCompiler() {
       const emitter2 = new emitter_1.BytecodeEmitter();
       const endLabel = emitter2.label();
       const whenIsEmpty = whenParseResult.exprs.get(0).kind === "empty";
-      const presenceGated = !whenIsEmpty && isBarePresenceGatedSensor(whenParseResult.exprs.get(0));
+      const presenceGated = !whenIsEmpty && (0, rule_compiler_1.bitIsPresence)(whenParseResult.exprs.get(0), this.typeRegistry);
       const trigger = ruleDef.trigger();
       if (trigger === interfaces_1.RuleTriggerMode.When) {
         if (!whenIsEmpty) {
@@ -21932,7 +22464,12 @@ function requireBrainCompiler() {
         }
         this.emitTriggerGate(emitter2, trigger, presenceGated, endLabel);
       }
+      const whenChained = (0, types_1.isChainShaper)(whenParseResult.exprs.get(0));
       emitter2.doStart();
+      if (whenChained) {
+        emitter2.hostCall(runtime_1.CoreFuncId.ContextSetWhenResult, 1, this.nextCallSiteIdCounter.value++);
+        emitter2.pop();
+      }
       this.emitExprs(doParseResult.exprs, emitter2, typeEnv, false, rulePath2, interfaces_1.RuleSide.Do, doTiles);
       emitter2.doEnd();
       for (let i = 0; i < childFuncIds.size(); i++) {
@@ -22006,7 +22543,6 @@ function requireBrainCompiler() {
      * @param sideTiles - Tiles of the side being emitted, indexed by expression span position
      */
     emitExprs(exprs, emitter2, typeEnv, isWhenContext, rulePath2, ruleSide, sideTiles) {
-      var _a;
       const context2 = {
         variableIndices: this.variableIndices,
         variableNames: this.variableNames,
@@ -22024,6 +22560,7 @@ function requireBrainCompiler() {
         nextCallSiteId: this.nextCallSiteIdCounter,
         rulePath: rulePath2,
         ruleSide,
+        sideRootNodeId: exprs.get(0).nodeId,
         sideTiles,
         diags: list_1.List.empty()
       };
@@ -22031,7 +22568,7 @@ function requireBrainCompiler() {
       for (let i = 1; i < exprs.size(); i++) {
         const extra = exprs.get(i);
         const reason = extra.kind === "errorExpr" ? extra.message : "Expression after the side's first expression";
-        const tileIndex = extra.kind === "errorExpr" ? (_a = extra.span) == null ? void 0 : _a.from : void 0;
+        const tileIndex = extra.kind === "errorExpr" ? extra.span.from : void 0;
         compiler2.reportDroppedExpr(extra.nodeId, tileIndex, reason);
       }
       const expr = exprs.get(0);
@@ -22783,7 +23320,7 @@ function requireTreeShaker() {
     const seen = dict_1.Dict.empty();
     const remap = dict_1.Dict.empty();
     const newConstants = list_1.List.empty();
-    let changed = false;
+    let changed2 = false;
     for (let i = 0; i < constants.size(); i++) {
       const v = constants.get(i);
       const key = constantKey(v);
@@ -22791,7 +23328,7 @@ function requireTreeShaker() {
         const existing = seen.get(key);
         if (existing !== void 0) {
           remap.set(i, existing);
-          changed = true;
+          changed2 = true;
           continue;
         }
         seen.set(key, newConstants.size());
@@ -22799,67 +23336,67 @@ function requireTreeShaker() {
       remap.set(i, newConstants.size());
       newConstants.push(v);
     }
-    return { newConstants, remap, changed };
+    return { newConstants, remap, changed: changed2 };
   }
   function dedupNumbers(constants) {
     const seen = dict_1.Dict.empty();
     const remap = dict_1.Dict.empty();
     const newConstants = list_1.List.empty();
-    let changed = false;
+    let changed2 = false;
     for (let i = 0; i < constants.size(); i++) {
       const v = constants.get(i);
       const existing = seen.get(v);
       if (existing !== void 0) {
         remap.set(i, existing);
-        changed = true;
+        changed2 = true;
         continue;
       }
       seen.set(v, newConstants.size());
       remap.set(i, newConstants.size());
       newConstants.push(v);
     }
-    return { newConstants, remap, changed };
+    return { newConstants, remap, changed: changed2 };
   }
   function dedupStrings(constants) {
     const seen = dict_1.Dict.empty();
     const remap = dict_1.Dict.empty();
     const newConstants = list_1.List.empty();
-    let changed = false;
+    let changed2 = false;
     for (let i = 0; i < constants.size(); i++) {
       const v = constants.get(i);
       const existing = seen.get(v);
       if (existing !== void 0) {
         remap.set(i, existing);
-        changed = true;
+        changed2 = true;
         continue;
       }
       seen.set(v, newConstants.size());
       remap.set(i, newConstants.size());
       newConstants.push(v);
     }
-    return { newConstants, remap, changed };
+    return { newConstants, remap, changed: changed2 };
   }
   function dedupTypes(types2) {
     const seen = dict_1.Dict.empty();
     const remap = dict_1.Dict.empty();
     const newTypes = list_1.List.empty();
-    let changed = false;
+    let changed2 = false;
     for (let i = 0; i < types2.size(); i++) {
       const entry = types2.get(i);
       const existing = seen.get(entry.typeId);
       if (existing !== void 0) {
         remap.set(i, existing);
-        changed = true;
+        changed2 = true;
         continue;
       }
       const rewritten = (0, program_1.remapProgramTypeEntry)(entry, (child) => remap.get(child) ?? child);
       if (rewritten !== entry)
-        changed = true;
+        changed2 = true;
       seen.set(entry.typeId, newTypes.size());
       remap.set(i, newTypes.size());
       newTypes.push(rewritten);
     }
-    return { newTypes, remap, changed };
+    return { newTypes, remap, changed: changed2 };
   }
   function deduplicateConstants(functions2, pools, types2) {
     const r = dedupValues(pools.values);
@@ -22885,18 +23422,18 @@ function requireTreeShaker() {
     for (let i = 0; i < functions2.size(); i++) {
       const fn = functions2.get(i);
       const newCode = list_1.List.empty();
-      let changed = false;
+      let changed2 = false;
       for (let j = 0; j < fn.code.size(); j++) {
         const ins = fn.code.get(j);
         const remapped = remapInstructionForDedup(ins, remaps);
         if (remapped !== ins)
-          changed = true;
+          changed2 = true;
         newCode.push(remapped);
       }
       const newInjectCtxTypeIdx = fn.injectCtxTypeIdx !== void 0 ? t.remap.get(fn.injectCtxTypeIdx) ?? fn.injectCtxTypeIdx : void 0;
       if (newInjectCtxTypeIdx !== fn.injectCtxTypeIdx)
-        changed = true;
-      newFunctions.push(changed ? {
+        changed2 = true;
+      newFunctions.push(changed2 ? {
         ...fn,
         code: newCode,
         ...newInjectCtxTypeIdx === void 0 ? {} : { injectCtxTypeIdx: newInjectCtxTypeIdx }
@@ -23236,104 +23773,13 @@ function requireLinkBrain() {
   }
   return linkBrain;
 }
-var exprMapper = {};
-var hasRequiredExprMapper;
-function requireExprMapper() {
-  if (hasRequiredExprMapper) return exprMapper;
-  hasRequiredExprMapper = 1;
-  Object.defineProperty(exprMapper, "__esModule", { value: true });
-  exprMapper.mapExprs = mapExprs;
-  const dict_1 = /* @__PURE__ */ requireDict();
-  const types_1 = /* @__PURE__ */ requireTypes();
-  class ExprMapperVisitor {
-    constructor() {
-      __publicField(this, "nodes", new dict_1.Dict());
-    }
-    visitBinaryOp(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      (0, types_1.acceptExprVisitor)(expr.left, this);
-      (0, types_1.acceptExprVisitor)(expr.right, this);
-    }
-    visitUnaryOp(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      (0, types_1.acceptExprVisitor)(expr.operand, this);
-    }
-    visitLiteral(expr) {
-      this.nodes.set(expr.nodeId, expr);
-    }
-    visitVariable(expr) {
-      this.nodes.set(expr.nodeId, expr);
-    }
-    visitOutput(expr) {
-      this.nodes.set(expr.nodeId, expr);
-    }
-    visitAssignment(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      (0, types_1.acceptExprVisitor)(expr.target, this);
-      (0, types_1.acceptExprVisitor)(expr.value, this);
-    }
-    visitParameter(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      if (expr.value !== void 0)
-        (0, types_1.acceptExprVisitor)(expr.value, this);
-    }
-    visitModifier(expr) {
-      this.nodes.set(expr.nodeId, expr);
-    }
-    visitActuator(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      expr.anons.forEach((e) => {
-        (0, types_1.acceptExprVisitor)(e.expr, this);
-      });
-      expr.parameters.forEach((e) => {
-        (0, types_1.acceptExprVisitor)(e.expr, this);
-      });
-      expr.modifiers.forEach((e) => {
-        (0, types_1.acceptExprVisitor)(e.expr, this);
-      });
-    }
-    visitSensor(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      expr.anons.forEach((e) => {
-        (0, types_1.acceptExprVisitor)(e.expr, this);
-      });
-      expr.parameters.forEach((e) => {
-        (0, types_1.acceptExprVisitor)(e.expr, this);
-      });
-      expr.modifiers.forEach((e) => {
-        (0, types_1.acceptExprVisitor)(e.expr, this);
-      });
-    }
-    visitFieldAccess(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      (0, types_1.acceptExprVisitor)(expr.object, this);
-    }
-    visitEmpty(expr) {
-      this.nodes.set(expr.nodeId, expr);
-    }
-    visitError(expr) {
-      this.nodes.set(expr.nodeId, expr);
-      if (expr.expr) {
-        (0, types_1.acceptExprVisitor)(expr.expr, this);
-      }
-    }
-  }
-  function mapExprs(exprs) {
-    const visitor = new ExprMapperVisitor();
-    exprs.forEach((expr) => {
-      (0, types_1.acceptExprVisitor)(expr, visitor);
-    });
-    return visitor.nodes;
-  }
-  return exprMapper;
-}
 var hasRequiredCompiler;
 function requireCompiler() {
   if (hasRequiredCompiler) return compiler;
   hasRequiredCompiler = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTiles = exports$1.collectProvidedOutputKeys = exports$1.collectProvidedCapabilities = exports$1.beginsOperand = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
+    exports$1.whenExprResultType = exports$1.ruleWhenResultType = exports$1.getRuleWhenResultType = exports$1.availableWhenResultType = exports$1.valueTypeOf = exports$1.takesEveryValue = exports$1.resolvesOverLeftOperand = exports$1.isUnknownType = exports$1.fitValueToTarget = exports$1.checkedTypeOf = exports$1.callSpanOf = exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.sideSurroundings = exports$1.ruleSideSurroundings = exports$1.providersSeenAt = exports$1.providersMet = exports$1.emptyProviderScope = exports$1.ancestorProviderScope = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTilesOpenEnd = exports$1.parseBrainTiles = exports$1.beginsOperand = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.mapExprs = exports$1.argumentEvaluationOrder = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
     exports$1.parseRule = parseRule;
     var brain_compiler_1 = /* @__PURE__ */ requireBrainCompiler();
     Object.defineProperty(exports$1, "BrainCompiler", { enumerable: true, get: function() {
@@ -23375,6 +23821,14 @@ function requireCompiler() {
     Object.defineProperty(exports$1, "BytecodeEmitter", { enumerable: true, get: function() {
       return emitter_1.BytecodeEmitter;
     } });
+    var evaluation_order_1 = /* @__PURE__ */ requireEvaluationOrder();
+    Object.defineProperty(exports$1, "argumentEvaluationOrder", { enumerable: true, get: function() {
+      return evaluation_order_1.argumentEvaluationOrder;
+    } });
+    var expr_mapper_1 = /* @__PURE__ */ requireExprMapper();
+    Object.defineProperty(exports$1, "mapExprs", { enumerable: true, get: function() {
+      return expr_mapper_1.mapExprs;
+    } });
     var link_brain_1 = /* @__PURE__ */ requireLinkBrain();
     Object.defineProperty(exports$1, "runBrainLinkPipeline", { enumerable: true, get: function() {
       return link_brain_1.runBrainLinkPipeline;
@@ -23387,14 +23841,11 @@ function requireCompiler() {
     Object.defineProperty(exports$1, "beginsOperand", { enumerable: true, get: function() {
       return parser_1.beginsOperand;
     } });
-    Object.defineProperty(exports$1, "collectProvidedCapabilities", { enumerable: true, get: function() {
-      return parser_1.collectProvidedCapabilities;
-    } });
-    Object.defineProperty(exports$1, "collectProvidedOutputKeys", { enumerable: true, get: function() {
-      return parser_1.collectProvidedOutputKeys;
-    } });
     Object.defineProperty(exports$1, "parseBrainTiles", { enumerable: true, get: function() {
       return parser_1.parseBrainTiles;
+    } });
+    Object.defineProperty(exports$1, "parseBrainTilesOpenEnd", { enumerable: true, get: function() {
+      return parser_1.parseBrainTilesOpenEnd;
     } });
     Object.defineProperty(exports$1, "validateCapabilityRequirements", { enumerable: true, get: function() {
       return parser_1.validateCapabilityRequirements;
@@ -23414,6 +23865,25 @@ function requireCompiler() {
     Object.defineProperty(exports$1, "whenResultConsumerEligible", { enumerable: true, get: function() {
       return parser_1.whenResultConsumerEligible;
     } });
+    var provider_scope_1 = /* @__PURE__ */ requireProviderScope();
+    Object.defineProperty(exports$1, "ancestorProviderScope", { enumerable: true, get: function() {
+      return provider_scope_1.ancestorProviderScope;
+    } });
+    Object.defineProperty(exports$1, "emptyProviderScope", { enumerable: true, get: function() {
+      return provider_scope_1.emptyProviderScope;
+    } });
+    Object.defineProperty(exports$1, "providersMet", { enumerable: true, get: function() {
+      return provider_scope_1.providersMet;
+    } });
+    Object.defineProperty(exports$1, "providersSeenAt", { enumerable: true, get: function() {
+      return provider_scope_1.providersSeenAt;
+    } });
+    Object.defineProperty(exports$1, "ruleSideSurroundings", { enumerable: true, get: function() {
+      return provider_scope_1.ruleSideSurroundings;
+    } });
+    Object.defineProperty(exports$1, "sideSurroundings", { enumerable: true, get: function() {
+      return provider_scope_1.sideSurroundings;
+    } });
     var tree_shaker_1 = /* @__PURE__ */ requireTreeShaker();
     Object.defineProperty(exports$1, "treeshakeProgram", { enumerable: true, get: function() {
       return tree_shaker_1.treeshakeProgram;
@@ -23422,38 +23892,71 @@ function requireCompiler() {
     Object.defineProperty(exports$1, "acceptExprVisitor", { enumerable: true, get: function() {
       return types_1.acceptExprVisitor;
     } });
+    Object.defineProperty(exports$1, "callSpanOf", { enumerable: true, get: function() {
+      return types_1.callSpanOf;
+    } });
+    var value_type_1 = /* @__PURE__ */ requireValueType();
+    Object.defineProperty(exports$1, "checkedTypeOf", { enumerable: true, get: function() {
+      return value_type_1.checkedTypeOf;
+    } });
+    Object.defineProperty(exports$1, "fitValueToTarget", { enumerable: true, get: function() {
+      return value_type_1.fitValueToTarget;
+    } });
+    Object.defineProperty(exports$1, "isUnknownType", { enumerable: true, get: function() {
+      return value_type_1.isUnknownType;
+    } });
+    Object.defineProperty(exports$1, "resolvesOverLeftOperand", { enumerable: true, get: function() {
+      return value_type_1.resolvesOverLeftOperand;
+    } });
+    Object.defineProperty(exports$1, "takesEveryValue", { enumerable: true, get: function() {
+      return value_type_1.takesEveryValue;
+    } });
+    Object.defineProperty(exports$1, "valueTypeOf", { enumerable: true, get: function() {
+      return value_type_1.valueTypeOf;
+    } });
+    var when_result_1 = /* @__PURE__ */ requireWhenResult();
+    Object.defineProperty(exports$1, "availableWhenResultType", { enumerable: true, get: function() {
+      return when_result_1.availableWhenResultType;
+    } });
+    Object.defineProperty(exports$1, "getRuleWhenResultType", { enumerable: true, get: function() {
+      return when_result_1.getRuleWhenResultType;
+    } });
+    Object.defineProperty(exports$1, "ruleWhenResultType", { enumerable: true, get: function() {
+      return when_result_1.ruleWhenResultType;
+    } });
+    Object.defineProperty(exports$1, "whenExprResultType", { enumerable: true, get: function() {
+      return when_result_1.whenExprResultType;
+    } });
     const dict_1 = /* @__PURE__ */ requireDict();
     const list_1 = /* @__PURE__ */ requireList();
     const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
     const bitset_1 = /* @__PURE__ */ requireBitset();
     const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-    const tile_suggestions_1 = /* @__PURE__ */ requireTileSuggestions();
     const expected_types_1 = /* @__PURE__ */ requireExpectedTypes();
-    const expr_mapper_1 = /* @__PURE__ */ requireExprMapper();
+    const expr_mapper_2 = /* @__PURE__ */ requireExprMapper();
     const inferred_types_1 = /* @__PURE__ */ requireInferredTypes();
     const parser_2 = /* @__PURE__ */ requireParser();
+    const provider_scope_2 = /* @__PURE__ */ requireProviderScope();
+    const when_result_2 = /* @__PURE__ */ requireWhenResult();
     function appendParseDiags(result, extra) {
       if (extra.size() === 0) {
         return result;
       }
       return { ...result, diags: list_1.List.from(result.diags.toArray()).concat(list_1.List.from(extra.toArray())) };
     }
-    function parseRule(whenSrc, doSrc, catalogs, conversions2, typeRegistry, localizer2, inheritedOutputKeys, inheritedCapabilities, inheritedWhenResultType, operatorOverloads, hasPrecedingSiblingRule = true, trigger = interfaces_1.RuleTriggerMode.When) {
-      const providedOutputKeys = new uniqueset_1.UniqueSet();
-      inheritedOutputKeys == null ? void 0 : inheritedOutputKeys.forEach((key) => {
-        providedOutputKeys.add(key);
-      });
-      (0, parser_2.collectProvidedOutputKeys)(whenSrc, providedOutputKeys);
-      (0, parser_2.collectProvidedOutputKeys)(doSrc, providedOutputKeys);
-      let availableCapabilities = inheritedCapabilities ? new bitset_1.BitSet(inheritedCapabilities) : new bitset_1.BitSet();
-      availableCapabilities = (0, parser_2.collectProvidedCapabilities)(whenSrc, availableCapabilities);
-      availableCapabilities = (0, parser_2.collectProvidedCapabilities)(doSrc, availableCapabilities);
-      const whenParsed = (0, parser_2.parseBrainTiles)(whenSrc, localizer2);
-      const doParsed = (0, parser_2.parseBrainTiles)(doSrc, localizer2, -1, 0, whenParsed.nextNodeId);
+    function parseRule(whenSrc, doSrc, catalogs, conversions2, typeRegistry, localizer2, inheritedOutputKeys, inheritedCapabilities, inheritedWhenResultType, hasPrecedingSiblingRule = true, trigger = interfaces_1.RuleTriggerMode.When) {
+      const whenParsed = (0, parser_2.parseBrainTiles)(whenSrc, conversions2, typeRegistry, localizer2);
+      const doParsed = (0, parser_2.parseBrainTiles)(doSrc, conversions2, typeRegistry, localizer2, -1, 0, whenParsed.nextNodeId);
+      const ancestors = {
+        capabilities: inheritedCapabilities ?? new bitset_1.BitSet(),
+        outputKeys: inheritedOutputKeys ?? new uniqueset_1.UniqueSet()
+      };
+      const whenSurroundings = (0, provider_scope_2.sideSurroundings)(interfaces_1.RuleSide.When, whenSrc, ancestors);
+      const doSurroundings = (0, provider_scope_2.sideSurroundings)(interfaces_1.RuleSide.Do, whenSrc, ancestors);
       const whenSideWhenResult = inheritedWhenResultType;
-      const doSideWhenResult = whenSrc.size() > 0 ? (0, tile_suggestions_1.whenExprResultType)(whenParsed.exprs.get(0), operatorOverloads, conversions2) : inheritedWhenResultType;
-      const whenParseResult = appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(whenParsed, (0, parser_2.validateTilePlacement)(whenSrc, interfaces_1.RuleSide.When, localizer2)), (0, parser_2.validateOutputProviders)(whenSrc, providedOutputKeys, localizer2)), (0, parser_2.validateCapabilityRequirements)(whenSrc, availableCapabilities, catalogs, localizer2)), (0, parser_2.validateWhenResultConsumers)(whenSrc, whenSideWhenResult, conversions2, typeRegistry, localizer2)), (0, parser_2.validatePrecedingSiblingConsumers)(whenSrc, hasPrecedingSiblingRule, localizer2)), (0, parser_2.validateTriggerMode)(trigger, hasPrecedingSiblingRule));
-      const doParseResult = appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(doParsed, (0, parser_2.validateTilePlacement)(doSrc, interfaces_1.RuleSide.Do, localizer2)), (0, parser_2.validateOutputProviders)(doSrc, providedOutputKeys, localizer2)), (0, parser_2.validateCapabilityRequirements)(doSrc, availableCapabilities, catalogs, localizer2)), (0, parser_2.validateWhenResultConsumers)(doSrc, doSideWhenResult, conversions2, typeRegistry, localizer2)), (0, parser_2.validatePrecedingSiblingConsumers)(doSrc, hasPrecedingSiblingRule, localizer2));
+      const doSideWhenResult = (0, when_result_2.ruleWhenResultType)(whenSrc.size() > 0 ? whenParsed.exprs.get(0) : void 0, trigger, () => inheritedWhenResultType, conversions2, typeRegistry);
+      const whenParseResult = appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(whenParsed, (0, parser_2.validateTilePlacement)(whenSrc, interfaces_1.RuleSide.When, localizer2)), (0, parser_2.validateHeadOnlySensors)(whenSrc, whenParsed.exprs, localizer2)), (0, parser_2.validateOutputProviders)(whenSrc, whenParsed.exprs, whenSurroundings, localizer2)), (0, parser_2.validateCapabilityRequirements)(whenSrc, whenParsed.exprs, whenSurroundings, catalogs, localizer2)), (0, parser_2.validateWhenResultConsumers)(whenSrc, whenSideWhenResult, conversions2, typeRegistry, localizer2)), (0, parser_2.validatePrecedingSiblingConsumers)(whenSrc, hasPrecedingSiblingRule, localizer2)), (0, parser_2.validateTriggerMode)(trigger, hasPrecedingSiblingRule));
+      const doParseResult = appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(appendParseDiags(doParsed, (0, parser_2.validateTilePlacement)(doSrc, interfaces_1.RuleSide.Do, localizer2)), (0, parser_2.validateOutputProviders)(doSrc, doParsed.exprs, doSurroundings, localizer2)), (0, parser_2.validateCapabilityRequirements)(doSrc, doParsed.exprs, doSurroundings, catalogs, localizer2)), (0, parser_2.validateWhenResultConsumers)(doSrc, doSideWhenResult, conversions2, typeRegistry, localizer2)), (0, parser_2.validatePrecedingSiblingConsumers)(doSrc, hasPrecedingSiblingRule, localizer2));
       const allExprs = list_1.List.from(whenParseResult.exprs.toArray()).concat(list_1.List.from(doParseResult.exprs.toArray()));
       const allDiags = list_1.List.from(whenParseResult.diags.toArray()).concat(list_1.List.from(doParseResult.diags.toArray()));
       const typeEnv = new dict_1.Dict();
@@ -23485,7 +23988,7 @@ function requireCompiler() {
           exprs: allExprs,
           diags: allDiags,
           nextNodeId: doParseResult.nextNodeId,
-          nodes: (0, expr_mapper_1.mapExprs)(allExprs)
+          nodes: (0, expr_mapper_2.mapExprs)(allExprs)
         },
         whenParseResult,
         doParseResult,
@@ -23915,25 +24418,2856 @@ function requireInsertionContext() {
   hasRequiredInsertionContext = 1;
   Object.defineProperty(insertionContext, "__esModule", { value: true });
   insertionContext.buildInsertionContext = buildInsertionContext;
-  const tile_suggestions_1 = /* @__PURE__ */ requireTileSuggestions();
   function buildInsertionContext(inputs) {
-    const { side, expectedType, replaceTileIndex, availableCapabilities, availableOutputKeys, ruleDef, existingTiles } = inputs;
-    const expr = inputs.expr ?? (existingTiles ? (0, tile_suggestions_1.parseTilesForSuggestions)(existingTiles) : void 0);
-    const unclosedParenDepth = existingTiles ? (0, tile_suggestions_1.countUnclosedParens)(existingTiles, replaceTileIndex) : 0;
-    const matchedParen = existingTiles && replaceTileIndex !== void 0 ? (0, tile_suggestions_1.matchedParenAt)(existingTiles, replaceTileIndex) : void 0;
-    return {
-      ruleSide: side,
-      expectedType,
-      expr,
-      replaceTileIndex,
-      availableCapabilities,
-      availableOutputKeys,
-      matchedParen,
-      ruleDef,
-      unclosedParenDepth
-    };
+    const { side, expectedType, existingTiles, positionIndex, ruleDef } = inputs;
+    const count2 = existingTiles.size();
+    const before = positionIndex === void 0 || positionIndex >= count2 ? existingTiles : existingTiles.slice(0, positionIndex < 0 ? 0 : positionIndex);
+    return { ruleSide: side, expectedType, tilesBefore: before, ruleDef };
   }
   return insertionContext;
+}
+var placementTrial = {};
+var hasRequiredPlacementTrial;
+function requirePlacementTrial() {
+  if (hasRequiredPlacementTrial) return placementTrial;
+  hasRequiredPlacementTrial = 1;
+  Object.defineProperty(placementTrial, "__esModule", { value: true });
+  placementTrial.PlacementTrials = void 0;
+  placementTrial.declaresOptionalValue = declaresOptionalValue;
+  placementTrial.holdsStrandedLoneWord = holdsStrandedLoneWord;
+  placementTrial.holdsUnmendableProblem = holdsUnmendableProblem;
+  placementTrial.showsUnmendableProblem = showsUnmendableProblem;
+  placementTrial.trialPlacement = trialPlacement;
+  placementTrial.trialValueTile = trialValueTile;
+  const localizer_1 = /* @__PURE__ */ requireLocalizer();
+  const dict_1 = /* @__PURE__ */ requireDict();
+  const list_1 = /* @__PURE__ */ requireList();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const parser_1 = /* @__PURE__ */ requireParser();
+  const types_1 = /* @__PURE__ */ requireTypes();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const variables_1 = /* @__PURE__ */ requireVariables();
+  const kTrialParseLocalizer = (0, localizer_1.createDefaultLocalizer)();
+  function isLoneWord(expr) {
+    return expr.kind === "parameter" && expr.value === void 0;
+  }
+  function declaresOptionalValue(actionExpr, slotId) {
+    return (0, runtime_1.findPresenceSlotId)(actionExpr.tileDef.action.callDef.argSlots, slotId) !== void 0;
+  }
+  function someNode(expr, test) {
+    if (test(expr))
+      return true;
+    const inner = (node) => node !== void 0 && someNode(node, test);
+    switch (expr.kind) {
+      case "errorExpr":
+        return inner(expr.expr) || inner(expr.trailing);
+      case "binaryOp":
+        return inner(expr.left) || inner(expr.right);
+      case "unaryOp":
+        return inner(expr.operand);
+      case "assignment":
+        return inner(expr.target) || inner(expr.value);
+      case "parameter":
+        return inner(expr.value);
+      case "fieldAccess":
+        return inner(expr.object);
+      case "shaper":
+      case "sensor":
+      case "actuator":
+        if (expr.kind === "shaper" && inner(expr.signal))
+          return true;
+        for (const args of [expr.anons, expr.parameters, expr.modifiers]) {
+          for (let i = 0; i < args.size(); i++) {
+            if (someNode(args.get(i).expr, test))
+              return true;
+          }
+        }
+        return false;
+      case "literal":
+      case "variable":
+      case "output":
+      case "modifier":
+      case "empty":
+        return false;
+      default: {
+        return false;
+      }
+    }
+  }
+  function holdsStrandedLoneWord(expr, sideEnd) {
+    const holds = (inner) => holdsStrandedLoneWord(inner, sideEnd);
+    switch (expr.kind) {
+      case "binaryOp":
+        return holds(expr.left) || holds(expr.right);
+      case "unaryOp":
+        return holds(expr.operand);
+      case "assignment":
+        return holds(expr.value);
+      case "fieldAccess":
+        return holds(expr.object);
+      case "shaper":
+      case "sensor":
+      case "actuator": {
+        if (expr.kind === "shaper" && holds(expr.signal))
+          return true;
+        for (let i = 0; i < expr.parameters.size(); i++) {
+          const slot = expr.parameters.get(i);
+          const word = slot.expr;
+          if (word.kind === "parameter" && word.value !== void 0 && holds(word.value))
+            return true;
+          if (!isLoneWord(word) || declaresOptionalValue(expr, slot.slotId))
+            continue;
+          if (word.span.to !== sideEnd)
+            return true;
+        }
+        for (let i = 0; i < expr.anons.size(); i++) {
+          if (holds(expr.anons.get(i).expr))
+            return true;
+        }
+        return false;
+      }
+      default:
+        return false;
+    }
+  }
+  function holdsUnmendableProblem(expr, sideEnd, inArgumentValue) {
+    const holds = (inner) => holdsUnmendableProblem(inner, sideEnd, inArgumentValue);
+    switch (expr.kind) {
+      case "errorExpr":
+        return expr.span.from !== sideEnd || expr.span.to !== sideEnd;
+      case "binaryOp":
+        return holds(expr.left) || holds(expr.right);
+      case "unaryOp":
+        return holds(expr.operand);
+      case "assignment":
+        return inArgumentValue || holds(expr.target) || holds(expr.value);
+      case "parameter":
+        return expr.value !== void 0 && holds(expr.value);
+      case "fieldAccess":
+        return holds(expr.object);
+      case "shaper":
+      case "sensor":
+      case "actuator":
+        if (expr.kind === "shaper" && holds(expr.signal))
+          return true;
+        for (const args of [expr.anons, expr.parameters, expr.modifiers]) {
+          for (let i = 0; i < args.size(); i++) {
+            if (holdsUnmendableProblem(args.get(i).expr, sideEnd, true))
+              return true;
+          }
+        }
+        return false;
+      case "literal":
+      case "variable":
+      case "output":
+      case "modifier":
+      case "empty":
+        return false;
+      default: {
+        return false;
+      }
+    }
+  }
+  function showsUnmendableProblem(exprs, tileCount) {
+    if (exprs.size() > 1)
+      return true;
+    if (exprs.size() === 0)
+      return false;
+    return treeShowsUnmendableProblem(exprs.get(0), tileCount, false);
+  }
+  function treeShowsUnmendableProblem(expr, tileCount, inArgumentValue) {
+    if (holdsUnmendableProblem(expr, tileCount, inArgumentValue) || holdsStrandedLoneWord(expr, tileCount))
+      return true;
+    return someNode(expr, (node) => node.unclosedAtTile === true || (node.kind === "sensor" || node.kind === "actuator" || node.kind === "shaper") && node.incomplete === true && node.span.to < tileCount);
+  }
+  function trialPlacement(tilesBefore, candidate, conversions2, typeRegistry, heldFrom) {
+    const at = tilesBefore.size();
+    const intoHeldFrom = heldFrom !== void 0 && at > heldFrom ? heldFrom : void 0;
+    return readTrial(parsePlaced(tilesBefore, candidate, conversions2, typeRegistry), at, intoHeldFrom);
+  }
+  function parsePlaced(tilesBefore, candidate, conversions2, typeRegistry) {
+    const tiles2 = list_1.List.from(tilesBefore.toArray());
+    tiles2.push(candidate);
+    return (0, parser_1.parseBrainTilesOpenEnd)(tiles2, conversions2, typeRegistry, kTrialParseLocalizer).exprs;
+  }
+  function readTrial(exprs, at, intoHeldFrom) {
+    const surplus = exprs.size() > 1 ? exprs.get(1) : void 0;
+    const turnedAway = (surplus == null ? void 0 : surplus.kind) === "errorExpr" && surplus.turnedAway === true ? surplus : void 0;
+    const held = turnedAway == null ? void 0 : turnedAway.expr;
+    const holdsValue = held !== void 0 && !treeShowsUnmendableProblem(held, at + 1, true);
+    const intoHeld = held !== void 0 && intoHeldFrom !== void 0 && turnedAway.span.from === intoHeldFrom;
+    const trial = {
+      call: void 0,
+      slotId: void 0,
+      callComplete: false,
+      holdsProblem: intoHeld ? !holdsValue : showsUnmendableProblem(exprs, at + 1),
+      holdsValue
+    };
+    const startsAtCandidate = (node) => {
+      if (node.kind !== "sensor" && node.kind !== "actuator" && node.kind !== "shaper")
+        return false;
+      for (const args of [node.anons, node.parameters, node.modifiers]) {
+        for (let i = 0; i < args.size(); i++) {
+          const slot = args.get(i);
+          const valueOfWordBefore = slot.at === at - 1 && slot.expr.kind === "parameter" && slot.expr.value !== void 0;
+          if (slot.at === at || valueOfWordBefore) {
+            trial.call = (0, types_1.callSpanOf)(node).from;
+            trial.slotId = slot.slotId;
+            trial.callComplete = node.incomplete !== true;
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+    exprs.forEach((expr) => {
+      someNode(expr, startsAtCandidate);
+    });
+    return trial;
+  }
+  function trialValueTile(typeId) {
+    const id3 = `trial.${typeId}`;
+    return new variables_1.BrainTileVariableDef((0, interfaces_1.mkVariableTileId)(id3), id3, typeId, id3);
+  }
+  class PlacementTrials {
+    constructor(tiles2, conversions2, typeRegistry, meter, heldFrom) {
+      __publicField(this, "tiles");
+      __publicField(this, "conversions");
+      __publicField(this, "typeRegistry");
+      __publicField(this, "meter");
+      __publicField(this, "heldFrom");
+      __publicField(this, "parsed", new dict_1.Dict());
+      __publicField(this, "trials", new dict_1.Dict());
+      this.tiles = tiles2;
+      this.conversions = conversions2;
+      this.typeRegistry = typeRegistry;
+      this.meter = meter;
+      this.heldFrom = heldFrom;
+    }
+    /** The trial of `candidate` placed after every tile (see `trialPlacement`). */
+    of(candidate) {
+      return this.trialAt(this.tiles.size(), candidate);
+    }
+    /** The open-end parse of every tile with `candidate` after them, the parse `of` reads. */
+    treeOf(candidate) {
+      return this.parse(this.tiles.size(), [], candidate);
+    }
+    /** The trial of a value of type `typeId` placed after the first `start` tiles. */
+    ofValue(start, typeId) {
+      return this.trialAt(start, trialValueTile(typeId));
+    }
+    /** The trial of `candidate` placed after the first `start` tiles and a value of type `typeId`. */
+    ofAfterValue(start, typeId, candidate) {
+      return this.trialAt(start, candidate, [trialValueTile(typeId)]);
+    }
+    /** The trial of `candidate` placed after every tile and the tiles `placed`. */
+    ofAfter(placed, candidate) {
+      return this.trialAt(this.tiles.size(), candidate, placed);
+    }
+    /**
+     * Whether the sensor or actuator tile `candidate` heads a call the parse of
+     * it alone reads complete, with no argument; false when no call node starts
+     * at it.
+     */
+    placedCallComplete(candidate) {
+      const at = 0;
+      const exprs = this.parse(at, [], candidate);
+      let complete = false;
+      exprs.forEach((expr) => {
+        someNode(expr, (node) => {
+          if (node.kind !== "sensor" && node.kind !== "actuator" || node.span.from !== at)
+            return false;
+          complete = node.incomplete !== true;
+          return true;
+        });
+      });
+      return complete;
+    }
+    trialAt(start, candidate, placed = []) {
+      const key = `${start}|${placed.map((tile) => tile.tileId).join(",")}|${candidate.tileId}`;
+      const known = this.trials.get(key);
+      if (known !== void 0)
+        return known;
+      let at = start;
+      for (const _tile of placed)
+        at++;
+      const intoHeldFrom = this.heldFrom !== void 0 && start > this.heldFrom ? this.heldFrom : void 0;
+      const trial = readTrial(this.parse(start, placed, candidate), at, intoHeldFrom);
+      if (this.meter !== void 0)
+        this.meter.trials++;
+      this.trials.set(key, trial);
+      return trial;
+    }
+    parse(start, placed, candidate) {
+      const key = `${start}|${placed.map((tile) => tile.tileId).join(",")}|${candidate.tileId}`;
+      const known = this.parsed.get(key);
+      if (known !== void 0)
+        return known;
+      const before = list_1.List.from((start >= this.tiles.size() ? this.tiles : this.tiles.slice(0, start)).toArray());
+      for (const tile of placed)
+        before.push(tile);
+      const exprs = parsePlaced(before, candidate, this.conversions, this.typeRegistry);
+      if (this.meter !== void 0)
+        this.meter.parses++;
+      this.parsed.set(key, exprs);
+      return exprs;
+    }
+  }
+  placementTrial.PlacementTrials = PlacementTrials;
+  return placementTrial;
+}
+var tileSuggestions = {};
+var appendSpine = {};
+var hasRequiredAppendSpine;
+function requireAppendSpine() {
+  if (hasRequiredAppendSpine) return appendSpine;
+  hasRequiredAppendSpine = 1;
+  Object.defineProperty(appendSpine, "__esModule", { value: true });
+  appendSpine.operandLevel = operandLevel;
+  appendSpine.rightOperandFloor = rightOperandFloor;
+  appendSpine.levelTakesOperator = levelTakesOperator;
+  appendSpine.openCallAt = openCallAt;
+  appendSpine.argumentValueLevel = argumentValueLevel;
+  appendSpine.buildAppendSpine = buildAppendSpine;
+  appendSpine.enclosingLevel = enclosingLevel;
+  appendSpine.segmentCalls = segmentCalls;
+  appendSpine.infixBinding = infixBinding;
+  const list_1 = /* @__PURE__ */ requireList();
+  const parser_1 = /* @__PURE__ */ requireParser();
+  const types_1 = /* @__PURE__ */ requireTypes();
+  function operandLevel(parent, operand, mode) {
+    const precedence = parent.operator.op.parse.precedence;
+    if (parent.kind === "binaryOp") {
+      return { kind: "rightOperand", node: operand, mode, minPrecedence: rightOperandFloor(precedence) };
+    }
+    if (parent.kind === "assignment")
+      return { kind: "assignedValue", node: operand, mode, minPrecedence: precedence };
+    return { kind: "prefixOperand", node: operand, mode, minPrecedence: precedence };
+  }
+  function rightOperandFloor(precedence) {
+    return precedence + 1;
+  }
+  function levelTakesOperator(level, operator) {
+    if (level.kind === "statementRoot")
+      return false;
+    if (operator.op.parse.precedence < level.minPrecedence)
+      return false;
+    return level.mode === "expression" || (0, parser_1.isArithmeticOperator)(operator.op.id);
+  }
+  function openCallAt(call, enclosing) {
+    return { call, enclosing, argValueMode: call.kind === "actuator" ? "expression" : "arithmetic" };
+  }
+  function argumentValueLevel(call, value2, turnedAwayAt) {
+    const level = {
+      kind: "argumentValue",
+      node: value2,
+      mode: call.argValueMode,
+      minPrecedence: 0,
+      owner: call
+    };
+    return turnedAwayAt !== void 0 ? { ...level, turnedAwayAt } : level;
+  }
+  function extentOf(expr, at) {
+    if (expr.kind === "empty")
+      return { from: at, to: at };
+    return expr.span;
+  }
+  function isMissingOperand(expr, at) {
+    if (expr.kind !== "errorExpr")
+      return false;
+    const span = extentOf(expr, at);
+    return span.from === at && span.to === at;
+  }
+  function infixOperatorAt(node, left) {
+    const leftSpan = extentOf(left, node.span.from);
+    return leftSpan.to + (leftSpan.from - node.span.from);
+  }
+  function isStatementCall(root) {
+    return root.parenGroup === void 0 && (root.kind === "actuator" || (0, types_1.isChainShaper)(root));
+  }
+  function lastArgument(call) {
+    let last;
+    const consider = (args) => {
+      for (let i = 0; i < args.size(); i++) {
+        const arg = args.get(i);
+        if (last === void 0 || arg.at > last.at)
+          last = arg;
+      }
+    };
+    consider(call.anons);
+    consider(call.parameters);
+    consider(call.modifiers);
+    return last;
+  }
+  function buildAppendSpine(root, turnedAway) {
+    const levels = list_1.List.empty();
+    const calls = list_1.List.empty();
+    let groupBarrier = -1;
+    let level = {
+      kind: isStatementCall(root) ? "statementRoot" : "expressionRoot",
+      node: root,
+      mode: "expression",
+      minPrecedence: 0
+    };
+    levels.push(level);
+    const enter = (inner) => {
+      levels.push(inner);
+      level = inner;
+      if (inner.kind === "group")
+        groupBarrier = levels.size() - 1;
+    };
+    const finish = (leaf) => ({ levels, calls, leaf, groupBarrier });
+    const walk = (start, startAt, appendAt) => {
+      let node = start;
+      let operandAt = startAt;
+      while (true) {
+        const span = extentOf(node, operandAt);
+        const opens = span.from - operandAt;
+        const closes = appendAt - span.to;
+        for (let i = closes; i < opens; i++) {
+          enter({ kind: "group", node, mode: "expression", minPrecedence: 0 });
+        }
+        if (closes > 0)
+          return finish({ kind: "value", level, expr: node });
+        switch (node.kind) {
+          case "empty":
+            return finish({ kind: "hole", level, parent: void 0 });
+          case "errorExpr":
+            return finish(opens > 0 ? { kind: "emptyGroup", level } : { kind: "hole", level, parent: void 0 });
+          case "binaryOp":
+          case "assignment": {
+            const right = node.kind === "binaryOp" ? node.right : node.value;
+            const rightAt = infixOperatorAt(node, node.kind === "binaryOp" ? node.left : node.target) + 1;
+            if (isMissingOperand(right, rightAt))
+              return finish({ kind: "hole", level, parent: node });
+            enter(operandLevel(node, right, level.mode));
+            node = right;
+            operandAt = rightAt;
+            break;
+          }
+          case "unaryOp": {
+            const operandStart = span.from + 1;
+            if (isMissingOperand(node.operand, operandStart))
+              return finish({ kind: "hole", level, parent: node });
+            enter(operandLevel(node, node.operand, level.mode));
+            node = node.operand;
+            operandAt = operandStart;
+            break;
+          }
+          case "sensor":
+          case "actuator":
+          case "shaper": {
+            const call = openCallAt(node, level);
+            calls.push(call);
+            const last = lastArgument(node);
+            if (last === void 0 || last.expr.kind === "modifier")
+              return finish({ kind: "callEnd", call, word: void 0 });
+            let value2 = last.expr;
+            operandAt = last.at;
+            if (last.expr.kind === "parameter") {
+              if (last.expr.value === void 0) {
+                return finish({ kind: "callEnd", call, word: { slotId: last.slotId, at: last.at, expr: last.expr } });
+              }
+              value2 = last.expr.value;
+              operandAt = last.at + 1;
+            }
+            enter(argumentValueLevel(call, value2));
+            node = value2;
+            break;
+          }
+          default:
+            return finish({ kind: "value", level, expr: node });
+        }
+      }
+    };
+    const rootSpine = root.parenGroup === "closed" ? finish({ kind: "value", level, expr: root }) : walk(root, 0, extentOf(root, 0).to);
+    const held = turnedAway == null ? void 0 : turnedAway.expr;
+    const owner = calls.size() > 0 ? calls.get(calls.size() - 1) : void 0;
+    if (turnedAway === void 0 || held === void 0 || owner === void 0)
+      return rootSpine;
+    while (levels.get(levels.size() - 1) !== owner.enclosing)
+      levels.pop();
+    groupBarrier = -1;
+    for (let i = 0; i < levels.size(); i++) {
+      if (levels.get(i).kind === "group")
+        groupBarrier = i;
+    }
+    level = owner.enclosing;
+    enter(argumentValueLevel(owner, held, turnedAway.span.from));
+    return walk(held, turnedAway.span.from, turnedAway.span.to);
+  }
+  function enclosingLevel(spine, from, kinds) {
+    for (let i = from; i >= 0; i--) {
+      const level = spine.levels.get(i);
+      if (kinds.contains(level.kind))
+        return level;
+    }
+    return void 0;
+  }
+  function segmentCalls(spine) {
+    const inside = list_1.List.empty();
+    for (let i = 0; i < spine.calls.size(); i++) {
+      const call = spine.calls.get(i);
+      if (spine.levels.indexOf(call.enclosing) >= spine.groupBarrier)
+        inside.push(call);
+    }
+    return inside.asReadonly();
+  }
+  function infixBinding(spine, operator) {
+    const leaf = spine.leaf;
+    const closes = list_1.List.empty();
+    let from;
+    if (leaf.kind === "value") {
+      from = spine.levels.indexOf(leaf.level);
+    } else if (leaf.kind === "callEnd") {
+      closes.push(leaf.call);
+      from = spine.levels.indexOf(leaf.call.enclosing);
+    } else {
+      return void 0;
+    }
+    for (let i = from; i >= 0; i--) {
+      const level = spine.levels.get(i);
+      if (level.kind === "statementRoot")
+        return void 0;
+      if (levelTakesOperator(level, operator))
+        return { level, closes: closes.asReadonly() };
+      if (level.owner !== void 0)
+        closes.push(level.owner);
+    }
+    return void 0;
+  }
+  return appendSpine;
+}
+var hasRequiredTileSuggestions;
+function requireTileSuggestions() {
+  if (hasRequiredTileSuggestions) return tileSuggestions;
+  hasRequiredTileSuggestions = 1;
+  var __createBinding = tileSuggestions && tileSuggestions.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === void 0) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() {
+        return m[k];
+      } };
+    }
+    Object.defineProperty(o, k2, desc);
+  }) : (function(o, m, k, k2) {
+    if (k2 === void 0) k2 = k;
+    o[k2] = m[k];
+  }));
+  var __setModuleDefault = tileSuggestions && tileSuggestions.__setModuleDefault || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+  }) : function(o, v) {
+    o["default"] = v;
+  });
+  var __importStar = tileSuggestions && tileSuggestions.__importStar || /* @__PURE__ */ (function() {
+    var ownKeys2 = function(o) {
+      ownKeys2 = Object.getOwnPropertyNames || function(o2) {
+        var ar = [];
+        for (var k in o2) if (Object.prototype.hasOwnProperty.call(o2, k)) ar[ar.length] = k;
+        return ar;
+      };
+      return ownKeys2(o);
+    };
+    return function(mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null) {
+        for (var k = ownKeys2(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+      }
+      __setModuleDefault(result, mod);
+      return result;
+    };
+  })();
+  Object.defineProperty(tileSuggestions, "__esModule", { value: true });
+  tileSuggestions.TileCompatibility = void 0;
+  tileSuggestions.getTileOutputType = getTileOutputType;
+  tileSuggestions.availableTriggerModes = availableTriggerModes;
+  tileSuggestions.suggestTiles = suggestTiles;
+  tileSuggestions.countUnclosedParens = countUnclosedParens;
+  const localizer_1 = /* @__PURE__ */ requireLocalizer();
+  const dict_1 = /* @__PURE__ */ requireDict();
+  const list_1 = /* @__PURE__ */ requireList();
+  const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  const lvalue_1 = /* @__PURE__ */ requireLvalue();
+  const parser2 = __importStar(/* @__PURE__ */ requireParser());
+  const providerScope2 = __importStar(/* @__PURE__ */ requireProviderScope());
+  const types_1 = /* @__PURE__ */ requireTypes();
+  const typeRule = __importStar(/* @__PURE__ */ requireValueType());
+  const when_result_1 = /* @__PURE__ */ requireWhenResult();
+  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
+  const appendSpine2 = __importStar(/* @__PURE__ */ requireAppendSpine());
+  const placement_trial_1 = /* @__PURE__ */ requirePlacementTrial();
+  var TileCompatibility;
+  (function(TileCompatibility2) {
+    TileCompatibility2[TileCompatibility2["Exact"] = 0] = "Exact";
+    TileCompatibility2[TileCompatibility2["Conversion"] = 1] = "Conversion";
+    TileCompatibility2[TileCompatibility2["Unchecked"] = 2] = "Unchecked";
+  })(TileCompatibility || (tileSuggestions.TileCompatibility = TileCompatibility = {}));
+  function getTileOutputType(tileDef) {
+    switch (tileDef.kind) {
+      case "literal":
+        return tileDef.valueType;
+      case "variable":
+        return tileDef.varType;
+      case "sensor":
+        return tileDef.outputType;
+      case "output":
+        return tileDef.outputType;
+      case "factory":
+        return tileDef.producedDataType;
+      case "parameter":
+        return tileDef.dataType;
+      case "actuator":
+        return runtime_1.CoreTypeIds.Void;
+      case "accessor":
+        return tileDef.fieldTypeId;
+      case "page":
+        return tileDef.valueType;
+      case "shaper": {
+        const { signature } = tileDef;
+        return signature.produces === "value" ? signature.outputType : void 0;
+      }
+      default:
+        return void 0;
+    }
+  }
+  function isPlacementValid(tileDef, ruleSide) {
+    const placement = tileDef.placement;
+    if (placement === void 0)
+      return true;
+    return (placement & ruleSide) !== 0;
+  }
+  function providerGateAt(context2, conversions2, types2, meter) {
+    const surroundings = providerScope2.ruleSideSurroundings(context2.ruleDef, context2.ruleSide);
+    const before = context2.tilesBefore ?? list_1.List.empty();
+    const reachable = providerScope2.providersSeenAt(before, list_1.List.empty(), before.size(), surroundings);
+    const memo = new dict_1.Dict();
+    return (tileDef) => {
+      if (!providerScope2.needsProvider(tileDef) || providerScope2.providersMet(tileDef, surroundings))
+        return true;
+      if (!providerScope2.providersMet(tileDef, reachable))
+        return false;
+      const known = memo.get(tileDef.tileId);
+      if (known !== void 0)
+        return known;
+      const placed = list_1.List.from(before.toArray());
+      placed.push(tileDef);
+      const exprs = parser2.parseBrainTiles(placed, conversions2, types2, kSuggestionParseLocalizer).exprs;
+      if (meter !== void 0)
+        meter.parses++;
+      const met = providerScope2.providersMet(tileDef, providerScope2.providersSeenAt(placed, exprs, before.size(), surroundings));
+      memo.set(tileDef.tileId, met);
+      return met;
+    };
+  }
+  function findTileInCatalogs(tileId, catalogs) {
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const tileDef = catalogs.get(ci).get(tileId);
+      if (tileDef)
+        return tileDef;
+    }
+    return void 0;
+  }
+  function hasTypeConstraint(expectedType) {
+    return expectedType !== void 0 && !typeRule.isUnknownType(expectedType);
+  }
+  function fitWhereStanding(valueType2, expectedType, conversions2, asOperand) {
+    if (!asOperand)
+      return typeRule.fitValueToTarget(valueType2, expectedType, conversions2);
+    if (valueType2 === expectedType && valueType2 !== runtime_1.CoreTypeIds.Any)
+      return { kind: "asIs" };
+    const path = typeRule.registeredConversionPath(valueType2, expectedType, conversions2);
+    return path !== void 0 ? { kind: "converted", path } : void 0;
+  }
+  function fixedTarget(typeId) {
+    return () => typeId;
+  }
+  function holdsExactly(target, valueType2) {
+    const held = target(valueType2);
+    return held === valueType2 || held !== void 0 && typeRule.takesEveryValue(held);
+  }
+  function heldExactlyBy(targets) {
+    return (valueType2) => targets.toArray().some((target) => holdsExactly(target, valueType2));
+  }
+  const kUnchecked = { compatibility: TileCompatibility.Unchecked, cost: 0 };
+  const kNoPrefixOperators = list_1.List.empty();
+  function classifyFit(fit) {
+    return fit.kind === "asIs" ? { compatibility: TileCompatibility.Exact, cost: 0 } : { compatibility: TileCompatibility.Conversion, cost: conversionCost(fit.path) };
+  }
+  function classifyTypeCompatibility(outputType, fitting, readable2, env, readsCall) {
+    const { target, asOperand, underPrefix } = fitting;
+    const untyped = outputType === runtime_1.CoreTypeIds.Any || outputType !== void 0 && typeRule.isUnknownType(outputType);
+    const reach = (valueType2) => {
+      const reached = (readable2 ? fitting.reaches : fitting.fits)(valueType2);
+      const call = reached !== void 0 ? readsCall == null ? void 0 : readsCall() : void 0;
+      if (call === void 0)
+        return reached;
+      const own = fitting.asIs(valueType2);
+      if (own !== void 0 && call.carried(valueType2) || call.completeAlone())
+        return reached;
+      const fields = call.fieldCarried();
+      const throughFields = fields !== void 0 ? fittingAt(target, asOperand, underPrefix, env, fields, fitting.stands).throughAccessors(valueType2) : void 0;
+      if (throughFields !== void 0)
+        return throughFields;
+      return call.carried(valueType2) ? own ?? carriedClass(valueType2, target, underPrefix) : void 0;
+    };
+    if (underPrefix.size() > 0) {
+      if (outputType === void 0)
+        return kUnchecked;
+      if (untyped)
+        return void 0;
+      return reach(outputType);
+    }
+    const direct = target !== void 0 && outputType !== void 0 ? target(outputType) : void 0;
+    const constrained = target !== void 0 && (direct === void 0 || hasTypeConstraint(direct));
+    if (asOperand && untyped && !constrained)
+      return void 0;
+    if (!constrained || !outputType)
+      return kUnchecked;
+    return reach(outputType);
+  }
+  function fittingAt(target, asOperand, underPrefix, env, carried, stands) {
+    const asIs = fitWhere(target, env.conversions, asOperand, underPrefix);
+    const standing = (valueType2) => stands === void 0 || stands(valueType2);
+    const fits = carried === void 0 ? asIs : (valueType2) => asIs(valueType2) ?? (carried(valueType2) && standing(valueType2) ? carriedClass(valueType2, target, underPrefix) : void 0);
+    const { reaches: reaches2, throughAccessors, readThroughAccessors } = reachThroughAccessors(fits, env.accessorsOf, stands);
+    return { target, asOperand, underPrefix, stands, asIs, fits, reaches: reaches2, throughAccessors, readThroughAccessors };
+  }
+  function fitWhere(target, conversions2, asOperand, underPrefix) {
+    if (underPrefix.size() > 0) {
+      return (valueType2) => classifyUnderPrefix(valueType2, underPrefix, target, conversions2, asOperand);
+    }
+    if (target === void 0)
+      return () => kUnchecked;
+    return (valueType2) => {
+      const expectedType = target(valueType2);
+      if (expectedType === void 0)
+        return void 0;
+      const fit = fitWhereStanding(valueType2, expectedType, conversions2, asOperand);
+      return fit !== void 0 ? classifyFit(fit) : void 0;
+    };
+  }
+  const kRefinedStep = { compatibility: TileCompatibility.Conversion, cost: 1 };
+  function carriedClass(valueType2, target, underPrefix) {
+    const expectedType = target !== void 0 ? target(valueType2) : void 0;
+    const free = target === void 0 || expectedType !== void 0 && constrainsNothing(expectedType);
+    return underPrefix.size() > 0 && free ? kUnchecked : kRefinedStep;
+  }
+  function classifyUnderPrefix(valueType2, underPrefix, target, conversions2, asOperand) {
+    let typeId = valueType2;
+    let converted = false;
+    let cost = 0;
+    for (let i = 0; i < underPrefix.size(); i++) {
+      const typing = typeRule.resolveUnaryOperator(underPrefix.get(i), typeId, conversions2);
+      if (typing === void 0)
+        return void 0;
+      if (typing.converted !== void 0) {
+        converted = true;
+        cost += conversionCost(typeRule.registeredConversionPath(typing.converted.from, typing.converted.to, conversions2));
+      }
+      typeId = typing.overload.resultType;
+    }
+    if (target === void 0)
+      return kUnchecked;
+    const expectedType = target(typeId);
+    if (expectedType === void 0)
+      return void 0;
+    if (constrainsNothing(expectedType))
+      return kUnchecked;
+    const fit = fitWhereStanding(typeId, expectedType, conversions2, asOperand);
+    if (fit === void 0)
+      return void 0;
+    if (fit.kind === "converted") {
+      converted = true;
+      cost += conversionCost(fit.path);
+    }
+    return converted ? { compatibility: TileCompatibility.Conversion, cost } : { compatibility: TileCompatibility.Exact, cost: 0 };
+  }
+  function constrainsNothing(expectedType) {
+    return !hasTypeConstraint(expectedType) || typeRule.takesEveryValue(expectedType);
+  }
+  function conversionCost(path) {
+    let totalCost = 0;
+    for (let i = 0; i < path.size(); i++) {
+      totalCost += path.get(i).cost;
+    }
+    return totalCost;
+  }
+  function remembered(fit) {
+    const answers = new dict_1.Dict();
+    return (valueType2) => {
+      let known = answers.get(valueType2);
+      if (known === void 0) {
+        known = { fit: fit(valueType2) };
+        answers.set(valueType2, known);
+      }
+      return known.fit;
+    };
+  }
+  function reachThroughAccessors(fits, accessorsOf, stands) {
+    const own = remembered(fits);
+    const throughAccessors = remembered((valueType2) => cheapestReach(valueType2, own, accessorsOf, stands));
+    const firstFit = remembered((valueType2) => cheapestReach(valueType2, own, accessorsOf, stands, true));
+    return {
+      reaches: (valueType2) => own(valueType2) ?? throughAccessors(valueType2),
+      throughAccessors,
+      readThroughAccessors: (valueType2) => firstFit(valueType2) !== void 0
+    };
+  }
+  function cheapestReach(start, own, accessorsOf, stands, firstFit = false) {
+    if (stands !== void 0 && !stands(start))
+      return void 0;
+    const steps = new dict_1.Dict();
+    steps.set(start, 0);
+    const queue = list_1.List.from([start]);
+    let bestCost;
+    for (let qi = 0; qi < queue.size(); qi++) {
+      const typeId = queue.get(qi);
+      const step = steps.get(typeId) + 1;
+      const accessors2 = accessorsOf(typeId);
+      for (let ai = 0; ai < accessors2.size(); ai++) {
+        const fieldType = accessors2.get(ai).fieldTypeId;
+        if (steps.has(fieldType))
+          continue;
+        steps.set(fieldType, step);
+        const field = own(fieldType);
+        if (field === void 0) {
+          if (stands === void 0 || stands(fieldType))
+            queue.push(fieldType);
+          continue;
+        }
+        if (field.compatibility === TileCompatibility.Unchecked)
+          return kUnchecked;
+        const cost = step + field.cost;
+        if (firstFit)
+          return { compatibility: TileCompatibility.Conversion, cost };
+        if (bestCost === void 0 || cost < bestCost)
+          bestCost = cost;
+      }
+    }
+    return bestCost !== void 0 ? { compatibility: TileCompatibility.Conversion, cost: bestCost } : void 0;
+  }
+  const kNoAccessorTiles = list_1.List.empty();
+  function offeredAccessorsAt(context2, catalogs, providersSeen) {
+    let byStruct;
+    const offered = new dict_1.Dict();
+    return (structType) => {
+      const known = offered.get(structType);
+      if (known !== void 0)
+        return known;
+      if (byStruct === void 0)
+        byStruct = accessorsByStruct(context2.ruleSide, catalogs);
+      const candidates = byStruct.get(structType);
+      const passed = candidates !== void 0 ? candidates.filter((tileDef) => providersSeen(tileDef)) : kNoAccessorTiles;
+      offered.set(structType, passed);
+      return passed;
+    };
+  }
+  function accessorsByStruct(ruleSide, catalogs) {
+    const byStruct = new dict_1.Dict();
+    const seen = new uniqueset_1.UniqueSet();
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const allTiles = catalogs.get(ci).getAll();
+      for (let ti = 0; ti < allTiles.size(); ti++) {
+        const tileDef = allTiles.get(ti);
+        if (tileDef.hidden || tileDef.deprecated || tileDef.kind !== "accessor")
+          continue;
+        if (!isPlacementValid(tileDef, ruleSide) || seen.has(tileDef.tileId))
+          continue;
+        seen.add(tileDef.tileId);
+        const accessorDef = tileDef;
+        let list2 = byStruct.get(accessorDef.structTypeId);
+        if (list2 === void 0) {
+          list2 = list_1.List.empty();
+          byStruct.set(accessorDef.structTypeId, list2);
+        }
+        list2.push(accessorDef);
+      }
+    }
+    return byStruct;
+  }
+  function isUnfinishedValue(value2) {
+    switch (value2.kind) {
+      case "empty":
+      case "errorExpr":
+        return true;
+      case "binaryOp":
+        return isUnfinishedValue(value2.right);
+      case "unaryOp":
+        return isUnfinishedValue(value2.operand);
+      case "assignment":
+        return isUnfinishedValue(value2.value);
+      default:
+        return false;
+    }
+  }
+  function hasUnfinishedValue(expr) {
+    return expr.kind === "parameter" && expr.value !== void 0 && isUnfinishedValue(expr.value);
+  }
+  function hasParametersNeedingValues(actionExpr, awaitedWord) {
+    if (awaitedWord !== void 0 && !(0, placement_trial_1.declaresOptionalValue)(actionExpr, awaitedWord.slotId))
+      return true;
+    for (let i = 0; i < actionExpr.parameters.size(); i++) {
+      if (hasUnfinishedValue(actionExpr.parameters.get(i).expr))
+        return true;
+    }
+    return false;
+  }
+  function openOperationsOf(spine) {
+    const open = list_1.List.empty();
+    for (let i = 1; i < spine.levels.size(); i++) {
+      const kind = spine.levels.get(i).kind;
+      if (kind === "rightOperand" || kind === "prefixOperand")
+        open.push(spine.levels.get(i - 1).node);
+    }
+    if (spine.leaf.kind === "hole" && spine.leaf.parent !== void 0)
+      open.push(spine.leaf.parent);
+    return open.asReadonly();
+  }
+  function openArgumentValuesOf(spine) {
+    const open = list_1.List.empty();
+    for (let i = 0; i < spine.levels.size(); i++) {
+      const level = spine.levels.get(i);
+      if (level.kind === "argumentValue")
+        open.push(level.node);
+    }
+    return open.asReadonly();
+  }
+  function declaredArgumentType(call, slotId, catalogs) {
+    const slotDef = call.tileDef.action.callDef.argSlots.get(slotId);
+    if (slotDef === void 0 || !(0, runtime_1.isDeclaredArgSlot)(slotDef))
+      return void 0;
+    const tileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
+    return (tileDef == null ? void 0 : tileDef.kind) === "parameter" ? tileDef.dataType : void 0;
+  }
+  function resolvesOnlyWithNil(op, leftType, conversions2) {
+    const overloads = op.overloads();
+    let withNil = false;
+    for (let i = 0; i < overloads.size(); i++) {
+      const rightType = overloads.get(i).argTypes[1];
+      if (rightType === void 0 || typeRule.resolveBinaryOperator(op, leftType, rightType, conversions2) === void 0)
+        continue;
+      if (rightType !== runtime_1.CoreTypeIds.Nil)
+        return false;
+      withNil = true;
+    }
+    return withNil;
+  }
+  function startsNonNilValue(operand) {
+    if (operand.kind === "empty" || operand.kind === "errorExpr" || operand.parenGroup !== void 0)
+      return false;
+    return !(operand.kind === "literal" && operand.tileDef.valueType === runtime_1.CoreTypeIds.Nil);
+  }
+  function holdsUnmendableTypingProblem(expr, spine, catalogs, conversions2, types2) {
+    const open = openOperationsOf(spine);
+    const openValues = openArgumentValuesOf(spine);
+    const typeOf = (operand) => typeRule.checkedTypeOf(operand, conversions2, types2);
+    const unfitting = (call, slotId, value2) => {
+      if (openValues.contains(value2) || typeRule.isNilLiteral(value2, types2))
+        return false;
+      const valueType2 = typeOf(value2);
+      const argumentType = declaredArgumentType(call, slotId, catalogs);
+      if (valueType2 === void 0 || argumentType === void 0)
+        return false;
+      return typeRule.fitValueToTarget(valueType2, argumentType, conversions2) === void 0;
+    };
+    const unreadOperand = (shaper) => {
+      const operandType = typeOf(shaper.signal);
+      if (operandType === void 0)
+        return false;
+      const operandIsNil = typeRule.isNilLiteral(shaper.signal, types2);
+      const signature = shaper.tileDef.signature;
+      return typeRule.typeShaperOperand(signature, operandType, operandIsNil, conversions2, types2) === "failed";
+    };
+    const holds = (node) => {
+      switch (node.kind) {
+        case "binaryOp": {
+          const op = node.operator.op;
+          const leftType = typeOf(node.left);
+          if (leftType !== void 0 && !typeRule.resolvesOverLeftOperand(op, leftType, conversions2))
+            return true;
+          const rightType = open.contains(node) ? void 0 : typeOf(node.right);
+          if (leftType !== void 0 && rightType !== void 0) {
+            if (typeRule.resolveBinaryOperator(op, leftType, rightType, conversions2) === void 0)
+              return true;
+          }
+          if (leftType !== void 0 && startsNonNilValue(node.right) && resolvesOnlyWithNil(op, leftType, conversions2)) {
+            return true;
+          }
+          return holds(node.left) || holds(node.right);
+        }
+        case "unaryOp": {
+          const operandType = open.contains(node) ? void 0 : typeOf(node.operand);
+          if (operandType !== void 0 && typeRule.resolveUnaryOperator(node.operator.op, operandType, conversions2) === void 0) {
+            return true;
+          }
+          return holds(node.operand);
+        }
+        case "assignment":
+          return holds(node.target) || holds(node.value);
+        case "parameter":
+          return node.value !== void 0 && holds(node.value);
+        case "fieldAccess":
+          if (typeRule.resolveFieldAccess(node.accessor, typeOf(node.object), types2).baseMismatch)
+            return true;
+          return holds(node.object);
+        case "shaper":
+        case "sensor":
+        case "actuator":
+          if (node.kind === "shaper" && (unreadOperand(node) || holds(node.signal)))
+            return true;
+          for (let i = 0; i < node.anons.size(); i++) {
+            const anon = node.anons.get(i);
+            if (unfitting(node, anon.slotId, anon.expr))
+              return true;
+          }
+          for (let i = 0; i < node.parameters.size(); i++) {
+            const word = node.parameters.get(i);
+            if (word.expr.kind === "parameter" && word.expr.value !== void 0) {
+              if (unfitting(node, word.slotId, word.expr.value))
+                return true;
+            }
+          }
+          for (const args of [node.anons, node.parameters, node.modifiers]) {
+            for (let i = 0; i < args.size(); i++) {
+              if (holds(args.get(i).expr))
+                return true;
+            }
+          }
+          return false;
+        default:
+          return false;
+      }
+    };
+    return holds(expr);
+  }
+  function waitsForReader(value2, accepted, env) {
+    const valueType2 = typeRule.valueTypeOf(value2, env.conversions, env.types);
+    if (valueType2 === void 0)
+      return false;
+    const nilTaken = !accepted.asOperand || accepted.takesNilLiteral === true;
+    if (nilTaken && accepted.underPrefix.size() === 0 && typeRule.isNilLiteral(value2, env.types))
+      return false;
+    return !acceptedWhereStanding(valueType2, accepted, env.conversions);
+  }
+  function acceptedWhereStanding(valueType2, accepted, conversions2) {
+    const targets = accepted.targets;
+    const underPrefix = accepted.underPrefix;
+    if (underPrefix.size() > 0) {
+      const fits = (target) => classifyUnderPrefix(valueType2, underPrefix, target, conversions2, accepted.asOperand) !== void 0;
+      if (targets === void 0)
+        return fits(void 0);
+      for (let i = 0; i < targets.size(); i++) {
+        if (fits(targets.get(i)))
+          return true;
+      }
+      return false;
+    }
+    if (targets === void 0 || targets.size() === 0)
+      return true;
+    for (let i = 0; i < targets.size(); i++) {
+      const expectedType = targets.get(i)(valueType2);
+      if (expectedType !== void 0 && fitWhereStanding(valueType2, expectedType, conversions2, accepted.asOperand)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function hasValueWaitingForReader(open, openValues, spine, env) {
+    const actionExpr = open.call;
+    const pending = (value2) => value2 !== void 0 && openValues.contains(value2) && isCompleteValueExpr(value2) && valueWaitsForReader(open, value2, spine, env);
+    for (let i = 0; i < actionExpr.parameters.size(); i++) {
+      const slot = actionExpr.parameters.get(i);
+      if (slot.expr.kind === "parameter" && pending(slot.expr.value))
+        return true;
+    }
+    for (let i = 0; i < actionExpr.anons.size(); i++) {
+      const slot = actionExpr.anons.get(i);
+      if (pending(slot.expr))
+        return true;
+    }
+    return false;
+  }
+  function valueWaitsForReader(open, value2, spine, env) {
+    const targets = openValueTargets(open, value2, spine, env);
+    return waitsForReader(value2, { targets, asOperand: false, underPrefix: kNoPrefixOperators }, env);
+  }
+  const kUndeclaredType = "trial.undeclared";
+  function anonymousSlotType(callTile, slotId, catalogs) {
+    if (slotId === void 0 || !(0, interfaces_1.isActionTileDef)(callTile))
+      return void 0;
+    const slotDef = callTile.action.callDef.argSlots.get(slotId);
+    if (slotDef === void 0 || !(0, runtime_1.isDeclaredArgSlot)(slotDef) || slotDef.argSpec.anonymous !== true)
+      return void 0;
+    const tileDef = findTileInCatalogs(slotDef.argSpec.tileId, catalogs);
+    return (tileDef == null ? void 0 : tileDef.kind) === "parameter" ? tileDef.dataType : void 0;
+  }
+  function bareValueSlotType(trial, calls, env) {
+    if (trial.call === void 0 || trial.holdsProblem)
+      return void 0;
+    if (calls !== void 0 && !calls.contains(trial.call))
+      return void 0;
+    return anonymousSlotType(env.tiles.get(trial.call), trial.slotId, env.catalogs);
+  }
+  function bareValueTarget(start, calls, env) {
+    return (valueType2) => bareValueSlotType(env.trials.ofValue(start, valueType2), calls, env);
+  }
+  function bareValueTakesEveryValue(start, calls, env) {
+    const slotType = bareValueSlotType(env.trials.ofValue(start, kUndeclaredType), calls, env);
+    return slotType !== void 0 && typeRule.takesEveryValue(slotType);
+  }
+  function openValueTargets(open, value2, spine, env) {
+    const call = open.call;
+    for (let i = 0; i < call.parameters.size(); i++) {
+      const word = call.parameters.get(i).expr;
+      if (word.kind === "parameter" && word.value === value2)
+        return list_1.List.from([fixedTarget(word.tileDef.dataType)]);
+    }
+    for (let i = 0; i < call.anons.size(); i++) {
+      const anon = call.anons.get(i);
+      if (anon.expr !== value2)
+        continue;
+      const target = bareValueTarget(anon.at, void 0, env);
+      let asked = false;
+      let types2;
+      return list_1.List.from([
+        (valueType2) => {
+          const held = target(valueType2);
+          if (held === void 0)
+            return void 0;
+          if (!asked) {
+            types2 = readableValueTypes(open, anon.at, spine, env);
+            asked = true;
+          }
+          return types2 === void 0 || types2(valueType2) ? held : void 0;
+        }
+      ]);
+    }
+    return list_1.List.empty();
+  }
+  function openValueTakesEveryValue(open, value2, spine, env) {
+    const call = open.call;
+    for (let i = 0; i < call.parameters.size(); i++) {
+      const word = call.parameters.get(i).expr;
+      if (word.kind === "parameter" && word.value === value2)
+        return typeRule.takesEveryValue(word.tileDef.dataType);
+    }
+    for (let i = 0; i < call.anons.size(); i++) {
+      const anon = call.anons.get(i);
+      if (anon.expr !== value2)
+        continue;
+      return bareValueTakesEveryValue(anon.at, void 0, env) && readableValueTypes(open, anon.at, spine, env) === void 0;
+    }
+    return false;
+  }
+  function isWholeValueOf(spine, outer, inner) {
+    for (let i = outer + 1; i <= inner; i++) {
+      if (spine.levels.get(i).kind !== "group")
+        return false;
+    }
+    return true;
+  }
+  function isCompleteValueExpr(expr) {
+    switch (expr.kind) {
+      case "literal":
+      case "variable":
+      case "output":
+      case "sensor":
+      case "shaper":
+      case "fieldAccess":
+        return true;
+      case "binaryOp":
+        return isCompleteValueExpr(expr.right);
+      case "unaryOp":
+        return isCompleteValueExpr(expr.operand);
+      case "assignment":
+        return isCompleteValueExpr(expr.value);
+      default:
+        return false;
+    }
+  }
+  function assignmentTargetType(target) {
+    if (target.kind === "fieldAccess")
+      return target.accessor.fieldTypeId;
+    if (target.kind === "variable")
+      return target.tileDef.varType;
+    return void 0;
+  }
+  function assignedValueTarget(targetType, settlesAs, env) {
+    const settled = new dict_1.Dict();
+    const settlesKnown = (storedType) => {
+      let known = settled.get(storedType);
+      if (known === void 0) {
+        known = settlesAs(storedType);
+        settled.set(storedType, known);
+      }
+      return known;
+    };
+    const holds = (valueType2) => {
+      const typing = typeRule.resolveAssignment(targetType, valueType2, false, env.conversions);
+      return typing.mismatch || settlesKnown(typing.storedType) ? targetType : void 0;
+    };
+    const takesNilLiteral = settlesKnown(targetType);
+    const takesSome = () => takesNilLiteral || typeRule.takesEveryValue(targetType) && valueTileTypes(env).toArray().some(settlesKnown);
+    return { holds, takesNilLiteral, takesSome };
+  }
+  function assignedValueTargetOf(assignment, assignmentAt, spine, env) {
+    const targetType = assignmentTargetType(assignment.target);
+    if (targetType === void 0)
+      return void 0;
+    return assignedValueTarget(targetType, (storedType) => settles(spine, assignmentAt, storedType, void 0, env), env);
+  }
+  function valueTileTypes(env) {
+    const known = env.reach.valueTypes;
+    if (known !== void 0)
+      return known;
+    const valueTypes = list_1.List.empty();
+    for (let ci = 0; ci < env.catalogs.size(); ci++) {
+      const allTiles = env.catalogs.get(ci).getAll();
+      for (let ti = 0; ti < allTiles.size(); ti++) {
+        const tileDef = allTiles.get(ti);
+        if (tileDef.hidden || tileDef.deprecated || !isValueProducingTile(tileDef))
+          continue;
+        if (!isPlacementValid(tileDef, env.context.ruleSide))
+          continue;
+        const outputType = getTileOutputType(tileDef);
+        if (outputType !== void 0 && !valueTypes.contains(outputType))
+          valueTypes.push(outputType);
+      }
+    }
+    env.reach.valueTypes = valueTypes.asReadonly();
+    return env.reach.valueTypes;
+  }
+  function rightOperandTarget(operation, opAt, spine, env, held) {
+    const leftType = typeRule.valueTypeOf(operation.left, env.conversions, env.types);
+    if (leftType === void 0)
+      return void 0;
+    const op = operation.operator.op;
+    const floor = appendSpine2.rightOperandFloor(op.parse.precedence);
+    const resultReaches = (resultType, holding) => reaches(spine, opAt, resultType, floor, void 0, env, holding);
+    const takes = (valueType2) => {
+      const typing = typeRule.resolveBinaryOperator(op, leftType, valueType2, env.conversions);
+      return typing !== void 0 && resultReaches(typing.overload.resultType, held);
+    };
+    const nilOverload = op.get([leftType, runtime_1.CoreTypeIds.Nil]);
+    const takesNilLiteral = nilOverload !== void 0 && resultReaches(nilOverload.resultType);
+    const shared = sharedRightOperandType(op, leftType, env.conversions);
+    const holds = (valueType2) => {
+      if (!takes(valueType2))
+        return void 0;
+      const toShared = shared !== void 0 && fitWhereStanding(valueType2, shared, env.conversions, true) !== void 0;
+      return toShared ? shared : valueType2;
+    };
+    return { holds, takesNilLiteral };
+  }
+  function sharedRightOperandType(op, leftType, conversions2) {
+    const operandType = typeRule.shortCircuitOperandType(op);
+    if (operandType !== void 0 && typeRule.resolveBinaryOperator(op, leftType, operandType, conversions2)) {
+      return operandType;
+    }
+    const overloads = op.overloads();
+    let shared;
+    let nilTaken = false;
+    for (let i = 0; i < overloads.size(); i++) {
+      const overload = overloads.get(i);
+      const rightType = overload.argTypes[1];
+      if (overload.argTypes[0] !== leftType || rightType === void 0)
+        continue;
+      if (rightType === runtime_1.CoreTypeIds.Nil) {
+        nilTaken = true;
+      } else if (shared === void 0) {
+        shared = rightType;
+      } else if (shared !== rightType) {
+        return void 0;
+      }
+    }
+    return shared ?? (nilTaken ? runtime_1.CoreTypeIds.Nil : void 0);
+  }
+  function operatorHasFirstOperandOverload(opDef, operandType) {
+    const allOverloads = opDef.op.overloads();
+    for (let i = 0; i < allOverloads.size(); i++) {
+      const overload = allOverloads.get(i);
+      const firstArgType = overload.argTypes[0];
+      if (firstArgType === operandType)
+        return true;
+    }
+    return false;
+  }
+  function isValueProducingTile(tileDef) {
+    switch (tileDef.kind) {
+      case "literal":
+      case "variable":
+      case "output":
+      case "sensor":
+      case "factory":
+      case "page":
+        return true;
+      default:
+        return false;
+    }
+  }
+  function isNilLiteral(tileDef) {
+    return tileDef.kind === "literal" && tileDef.valueType === runtime_1.CoreTypeIds.Nil;
+  }
+  function hasPrecedingSiblingRule(ruleDef) {
+    var _a;
+    if (ruleDef === void 0)
+      return false;
+    const ancestor = ruleDef.ancestor();
+    const siblings = ancestor ? ancestor.children() : (_a = ruleDef.page()) == null ? void 0 : _a.children();
+    if (siblings === void 0)
+      return false;
+    return siblings.indexOf(ruleDef) > 0;
+  }
+  function availableTriggerModes(ruleDef) {
+    if (!hasPrecedingSiblingRule(ruleDef)) {
+      return list_1.List.from([interfaces_1.RuleTriggerMode.When]);
+    }
+    return list_1.List.from([interfaces_1.RuleTriggerMode.When, interfaces_1.RuleTriggerMode.Otherwise, interfaces_1.RuleTriggerMode.Then]);
+  }
+  function suggestTiles(context2, catalogs, services2, meter) {
+    var _a;
+    const { conversions: conversions2 } = services2.shared;
+    const { types: types2 } = services2.runtime;
+    const result = {
+      exact: list_1.List.empty(),
+      withConversion: list_1.List.empty()
+    };
+    const tiles2 = context2.tilesBefore ?? list_1.List.empty();
+    const readings = tiles2.size() > 0 ? liveReadings(tiles2, conversions2, types2, meter) : list_1.List.empty();
+    const heldFrom = readings.size() > 0 ? (_a = readings.get(0).turnedAway) == null ? void 0 : _a.span.from : void 0;
+    const providersSeen = providerGateAt(context2, conversions2, types2, meter);
+    const env = {
+      context: context2,
+      providersSeen,
+      catalogs,
+      conversions: conversions2,
+      types: types2,
+      // The WHEN-result type available at this insertion point gates tiles that
+      // declare `consumesWhenResult()`; a tile requiring an unavailable type is
+      // not offered.
+      availableWhenResult: (0, when_result_1.availableWhenResultType)(context2.ruleDef, context2.ruleSide, conversions2, types2),
+      precedingSibling: hasPrecedingSiblingRule(context2.ruleDef),
+      result,
+      tiles: tiles2,
+      unclosedParenDepth: countUnclosedParens(tiles2),
+      trials: new placement_trial_1.PlacementTrials(tiles2, conversions2, types2, meter, heldFrom),
+      accessorsOf: offeredAccessorsAt(context2, catalogs, providersSeen),
+      reach: { operators: void 0, valueTypes: void 0, results: new dict_1.Dict(), answers: new dict_1.Dict() }
+    };
+    if (tiles2.size() === 0) {
+      suggestExpressionTiles(env, context2.expectedType);
+      return result;
+    }
+    for (const { expr, turnedAway } of readings.toArray()) {
+      if ((0, types_1.isChainShaper)(expr) && context2.ruleSide !== interfaces_1.RuleSide.When)
+        continue;
+      const spine = offeringSpine(expr, turnedAway, env);
+      if (spine === void 0)
+        continue;
+      if (expr.kind === "errorExpr") {
+        suggestExpressionTiles(env, context2.expectedType, false, false, kNoPrefixOperators, void 0, true);
+      } else {
+        suggestAppendTiles(expr, spine, env);
+      }
+    }
+    suggestValueShapers(env);
+    suggestChainShapers(env);
+    dedupeSuggestions(result);
+    return result;
+  }
+  function offeringSpine(expr, turnedAway, env) {
+    const { context: context2, catalogs, conversions: conversions2, types: types2, tiles: tiles2 } = env;
+    if (context2.ruleSide === interfaces_1.RuleSide.When && holdsHeadOnlySensorOffHead(tiles2, expr, turnedAway))
+      return void 0;
+    const spine = appendSpine2.buildAppendSpine(expr, turnedAway);
+    if (turnedAway !== void 0 && !holdsTurnedAwayValue(spine))
+      return void 0;
+    if (holdsUnmendableTypingProblem(expr, spine, catalogs, conversions2, types2))
+      return void 0;
+    const held = turnedAway == null ? void 0 : turnedAway.expr;
+    if (held !== void 0 && holdsUnmendableTypingProblem(held, spine, catalogs, conversions2, types2))
+      return void 0;
+    return spine;
+  }
+  function ruleGatesPass(tileDef, env) {
+    return parser2.whenResultConsumerEligible(tileDef, env.availableWhenResult, env.conversions) && (0, interfaces_1.precedingSiblingConsumerEligible)(tileDef, env.precedingSibling);
+  }
+  function shaperGatesPass(tileDef, env) {
+    return isPlacementValid(tileDef, env.context.ruleSide) && env.providersSeen(tileDef) && ruleGatesPass(tileDef, env);
+  }
+  function suggestValueShapers(env) {
+    const { catalogs, result } = env;
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const all = catalogs.get(ci).getAll();
+      for (let ti = 0; ti < all.size(); ti++) {
+        const tileDef = all.get(ti);
+        if (tileDef.kind !== "shaper" || tileDef.hidden || tileDef.deprecated)
+          continue;
+        if (tileDef.signature.produces !== "value")
+          continue;
+        if (!shaperGatesPass(tileDef, env))
+          continue;
+        const fit = placedShaperFit(tileDef, env);
+        if (fit === void 0)
+          continue;
+        const suggestion = { tileDef, compatibility: fit.compatibility, conversionCost: fit.cost };
+        if (fit.compatibility === TileCompatibility.Conversion)
+          result.withConversion.push(suggestion);
+        else
+          result.exact.push(suggestion);
+      }
+    }
+  }
+  function placedShaperFit(shaper, env) {
+    if (!standsAsPlaced(env.trials.of(shaper)))
+      return void 0;
+    const exprs = env.trials.treeOf(shaper);
+    const surplus = exprs.size() > 1 ? exprs.get(1) : void 0;
+    const turnedAway = (surplus == null ? void 0 : surplus.kind) === "errorExpr" && surplus.turnedAway === true ? surplus : void 0;
+    const spine = offeringSpine(exprs.get(0), turnedAway, env);
+    if (spine === void 0 || spine.leaf.kind !== "callEnd")
+      return void 0;
+    const open = spine.leaf.call;
+    if (open.call.kind === "shaper" && !joinsRun(open.call, shaper))
+      return void 0;
+    const at = spine.levels.indexOf(open.enclosing);
+    if (endsIncompleteCall(spine, at))
+      return void 0;
+    const wholeGroup = open.enclosing.kind === "group";
+    const completeAlone = () => open.call.incomplete !== true;
+    const placed = {
+      spine,
+      at,
+      standIn: void 0,
+      held: appendSpine2.argumentValueLevel(open, kUnplacedValue),
+      closedCarries: wholeGroup ? carriedAt(spine, at - 1, void 0, env) : void 0,
+      completeAlone
+    };
+    const reading = callReading(shaper, placed, env);
+    const readable2 = accessorsMayRead(shaper, env, wholeGroup, completeAlone);
+    const { targets, asOperand, underPrefix, stands } = acceptedTypesAt(spine, at, env);
+    const carried = carriedAt(spine, at, void 0, env);
+    const fittings = targets !== void 0 ? targets.map((target) => fittingAt(target, asOperand, underPrefix, env, carried, stands)) : list_1.List.from([fittingAt(void 0, asOperand, underPrefix, env, carried)]);
+    const outputType = getTileOutputType(shaper);
+    for (let i = 0; i < fittings.size(); i++) {
+      const fit = classifyTypeCompatibility(outputType, fittings.get(i), readable2, env, () => reading);
+      if (fit !== void 0)
+        return fit;
+    }
+    return void 0;
+  }
+  function endsIncompleteCall(spine, at) {
+    var _a;
+    if (spine.levels.get(at).mode !== "arithmetic")
+      return false;
+    const value2 = appendSpine2.enclosingLevel(spine, at, kArgumentValueKinds);
+    return ((_a = value2 == null ? void 0 : value2.owner) == null ? void 0 : _a.call.incomplete) === true;
+  }
+  function suggestChainShapers(env) {
+    const { context: context2, catalogs, result } = env;
+    if (context2.ruleSide !== interfaces_1.RuleSide.When)
+      return;
+    let asked = false;
+    let link;
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const all = catalogs.get(ci).getAll();
+      for (let ti = 0; ti < all.size(); ti++) {
+        const tileDef = all.get(ti);
+        if (tileDef.kind !== "shaper" || tileDef.hidden || tileDef.deprecated)
+          continue;
+        const shaper = tileDef;
+        if (shaper.signature.reads !== "bit" || shaper.signature.produces !== "bit")
+          continue;
+        if (!shaperGatesPass(tileDef, env))
+          continue;
+        if (!asked) {
+          link = chainLinkPlaced(tileDef, env);
+          asked = true;
+        }
+        if (link === void 0)
+          return;
+        if (!joinsRun(link, shaper))
+          continue;
+        result.exact.push({ tileDef, compatibility: TileCompatibility.Exact, conversionCost: 0 });
+      }
+    }
+  }
+  function chainLinkPlaced(shaper, env) {
+    const { catalogs, conversions: conversions2, types: types2, tiles: tiles2 } = env;
+    const exprs = env.trials.treeOf(shaper);
+    if ((0, placement_trial_1.showsUnmendableProblem)(exprs, tiles2.size() + 1))
+      return void 0;
+    const root = exprs.get(0);
+    if (root.kind !== "shaper" || root.tileDef !== shaper)
+      return void 0;
+    if (parser2.headOnlySensorsOffHead(tiles2, exprs).size() > 0)
+      return void 0;
+    if (holdsUnmendableTypingProblem(root, appendSpine2.buildAppendSpine(root), catalogs, conversions2, types2)) {
+      return void 0;
+    }
+    return root;
+  }
+  function joinsRun(placed, shaper) {
+    if (shaper.canRepeat)
+      return true;
+    for (let below = placed.signal; below.kind === "shaper"; below = below.signal) {
+      if (below.tileDef.tileId === shaper.tileId)
+        return false;
+    }
+    return true;
+  }
+  function holdsHeadOnlySensorOffHead(tiles2, expr, turnedAway) {
+    const exprs = turnedAway !== void 0 ? list_1.List.from([expr, turnedAway]) : list_1.List.from([expr]);
+    return parser2.headOnlySensorsOffHead(tiles2, exprs).size() > 0;
+  }
+  function mayStandAtPosition(tileDef, env) {
+    return !(0, interfaces_1.isHeadOnlyTileDef)(tileDef) || parser2.isSideHead(env.tiles, env.tiles.size());
+  }
+  function liveReadings(tiles2, conversions2, types2, meter) {
+    const readings = list_1.List.empty();
+    const opened = parser2.parseBrainTilesOpenEnd(tiles2, conversions2, types2, kSuggestionParseLocalizer).exprs;
+    const closed = parser2.parseBrainTiles(tiles2, conversions2, types2, kSuggestionParseLocalizer).exprs;
+    if (meter !== void 0)
+      meter.parses += 2;
+    if ((0, placement_trial_1.showsUnmendableProblem)(opened, tiles2.size())) {
+      const surplus = opened.size() > 1 ? opened.get(1) : void 0;
+      if ((surplus == null ? void 0 : surplus.kind) === "errorExpr" && surplus.turnedAway === true) {
+        readings.push({ expr: opened.get(0), turnedAway: surplus });
+      }
+      return readings;
+    }
+    readings.push({ expr: opened.get(0), turnedAway: void 0 });
+    if (!(0, placement_trial_1.showsUnmendableProblem)(closed, tiles2.size()) && !sameTree(opened.get(0), closed.get(0))) {
+      readings.push({ expr: closed.get(0), turnedAway: void 0 });
+    }
+    return readings;
+  }
+  function sameTree(a, b) {
+    if (a === void 0 || b === void 0)
+      return a === b;
+    if (a.kind !== b.kind || a.parenGroup !== b.parenGroup || a.unclosedAtTile !== b.unclosedAtTile)
+      return false;
+    if (a.kind === "empty" || b.kind === "empty")
+      return true;
+    if (a.span.from !== b.span.from || a.span.to !== b.span.to)
+      return false;
+    const sameSlots = (x, y) => {
+      if (x.size() !== y.size())
+        return false;
+      for (let i = 0; i < x.size(); i++) {
+        const p = x.get(i);
+        const q = y.get(i);
+        if (p.slotId !== q.slotId || p.at !== q.at || !sameTree(p.expr, q.expr))
+          return false;
+      }
+      return true;
+    };
+    switch (a.kind) {
+      case "errorExpr": {
+        const other = b;
+        return a.code === other.code && sameTree(a.expr, other.expr) && sameTree(a.trailing, other.trailing);
+      }
+      case "binaryOp": {
+        const other = b;
+        return a.operator === other.operator && sameTree(a.left, other.left) && sameTree(a.right, other.right);
+      }
+      case "unaryOp": {
+        const other = b;
+        return a.operator === other.operator && sameTree(a.operand, other.operand);
+      }
+      case "assignment": {
+        const other = b;
+        return sameTree(a.target, other.target) && sameTree(a.value, other.value);
+      }
+      case "parameter": {
+        const other = b;
+        return a.tileDef === other.tileDef && sameTree(a.value, other.value);
+      }
+      case "fieldAccess": {
+        const other = b;
+        return a.accessor === other.accessor && sameTree(a.object, other.object);
+      }
+      case "sensor":
+      case "actuator":
+      case "shaper": {
+        const other = b;
+        return a.tileDef === other.tileDef && a.incomplete === other.incomplete && (a.kind !== "shaper" || sameTree(a.signal, other.signal)) && sameSlots(a.anons, other.anons) && sameSlots(a.parameters, other.parameters) && sameSlots(a.modifiers, other.modifiers);
+      }
+      case "literal":
+      case "variable":
+      case "output":
+      case "modifier":
+        return a.tileDef === b.tileDef;
+      default: {
+        return false;
+      }
+    }
+  }
+  const kStandingLevelKinds = list_1.List.from([
+    "argumentValue",
+    "rightOperand",
+    "assignedValue",
+    "expressionRoot",
+    "statementRoot"
+  ]);
+  const kValueRegionKinds = list_1.List.from(["argumentValue", "expressionRoot", "statementRoot"]);
+  const kArgumentValueKinds = list_1.List.from(["argumentValue"]);
+  const kAssignedValueKinds = list_1.List.from(["assignedValue"]);
+  function insideArgumentValue(spine, level) {
+    return appendSpine2.enclosingLevel(spine, spine.levels.indexOf(level), kArgumentValueKinds) !== void 0;
+  }
+  function groupOpensInsideHeldValue(spine) {
+    for (let i = 0; i < spine.levels.size(); i++) {
+      if (spine.levels.get(i).turnedAwayAt !== void 0)
+        return spine.groupBarrier > i;
+    }
+    return true;
+  }
+  function holdsTurnedAwayValue(spine) {
+    for (let i = 0; i < spine.levels.size(); i++) {
+      if (spine.levels.get(i).turnedAwayAt !== void 0)
+        return true;
+    }
+    return false;
+  }
+  function standsTurnedAway(spine, at) {
+    if (at < 0)
+      return false;
+    const standing = appendSpine2.enclosingLevel(spine, at, kStandingLevelKinds);
+    if (standing === void 0 || standing.turnedAwayAt === void 0)
+      return false;
+    return isWholeValueOf(spine, spine.levels.indexOf(standing), at);
+  }
+  function callIsComplete(open, awaitedWord, openValues, spine, env) {
+    return open.call.incomplete !== true && !hasParametersNeedingValues(open.call, awaitedWord) && !hasValueWaitingForReader(open, openValues, spine, env);
+  }
+  const kNothingRestricts = { targets: void 0, asOperand: false, underPrefix: kNoPrefixOperators };
+  function acceptedTypesAt(spine, from, env, inner = kNoPrefixOperators, held) {
+    const standing = appendSpine2.enclosingLevel(spine, from, kStandingLevelKinds);
+    const standingAt = standing !== void 0 ? spine.levels.indexOf(standing) : -1;
+    const underPrefix = list_1.List.from(inner.toArray());
+    let outerAt = from;
+    let holding = held;
+    for (let i = from; i > standingAt && i > 0; i--) {
+      const operation = spine.levels.get(i - 1).node;
+      if (spine.levels.get(i).kind === "group")
+        holding = void 0;
+      if (spine.levels.get(i).kind === "prefixOperand" && operation.kind === "unaryOp") {
+        underPrefix.push(operation.operator.op);
+        outerAt = i - 1;
+      }
+    }
+    if (standing === void 0)
+      return { targets: void 0, asOperand: false, underPrefix };
+    const parent = standingAt > 0 ? spine.levels.get(standingAt - 1).node : void 0;
+    if (standing.kind === "rightOperand" && (parent == null ? void 0 : parent.kind) === "binaryOp") {
+      const target = rightOperandTarget(parent, standingAt - 1, spine, env, holding);
+      if (target === void 0)
+        return { targets: void 0, asOperand: true, underPrefix };
+      return {
+        targets: list_1.List.from([target.holds]),
+        asOperand: true,
+        underPrefix,
+        takesNilLiteral: target.takesNilLiteral
+      };
+    }
+    const holdsValue = standing.kind === "argumentValue" || standing.kind === "assignedValue";
+    const asOperand = holdsValue && !isWholeValueOf(spine, standingAt, outerAt);
+    const targets = standingTargets(spine, standingAt, env);
+    const bareStart = standing.kind === "argumentValue" && !asOperand && underPrefix.size() === 0 ? bareValueStartOf(standing) : void 0;
+    if (bareStart === void 0)
+      return { targets, asOperand, underPrefix };
+    return { targets, asOperand, underPrefix, stands: standsFrom(bareStart, env) };
+  }
+  function bareValueStartOf(level) {
+    var _a;
+    if (level.turnedAwayAt !== void 0)
+      return level.turnedAwayAt;
+    const anons = (_a = level.owner) == null ? void 0 : _a.call.anons;
+    for (let i = 0; anons !== void 0 && i < anons.size(); i++) {
+      if (anons.get(i).expr === level.node)
+        return anons.get(i).at;
+    }
+    return void 0;
+  }
+  function standsFrom(start, env) {
+    return (valueType2) => standsAsPlaced(env.trials.ofValue(start, valueType2));
+  }
+  function standsAsPlaced(trial) {
+    return !trial.holdsProblem || trial.holdsValue;
+  }
+  function standingTargets(spine, at, env) {
+    const standing = spine.levels.get(at);
+    if (standing.kind === "argumentValue" && standing.turnedAwayAt !== void 0) {
+      return list_1.List.from([bareValueTarget(standing.turnedAwayAt, void 0, env)]);
+    }
+    if (standing.kind === "argumentValue" && standing.owner !== void 0) {
+      return openValueTargets(standing.owner, standing.node, spine, env);
+    }
+    const parent = at > 0 ? spine.levels.get(at - 1).node : void 0;
+    if (standing.kind === "assignedValue" && (parent == null ? void 0 : parent.kind) === "assignment") {
+      const assigned = assignedValueTargetOf(parent, at - 1, spine, env);
+      return assigned !== void 0 ? list_1.List.from([assigned.holds]) : void 0;
+    }
+    return void 0;
+  }
+  function assignedValueStartingAt(spine, leafAt, parent, env) {
+    if ((parent == null ? void 0 : parent.kind) === "assignment")
+      return assignedValueTargetOf(parent, leafAt, spine, env);
+    if ((parent == null ? void 0 : parent.kind) === "binaryOp")
+      return void 0;
+    const standing = appendSpine2.enclosingLevel(spine, leafAt, kStandingLevelKinds);
+    const standingAt = standing !== void 0 ? spine.levels.indexOf(standing) : -1;
+    const assignment = standingAt > 0 ? spine.levels.get(standingAt - 1).node : void 0;
+    if ((standing == null ? void 0 : standing.kind) !== "assignedValue" || (assignment == null ? void 0 : assignment.kind) !== "assignment")
+      return void 0;
+    return assignedValueTargetOf(assignment, standingAt - 1, spine, env);
+  }
+  function offeredInfixOperators(env) {
+    const known = env.reach.operators;
+    if (known !== void 0)
+      return known;
+    const operators2 = list_1.List.empty();
+    const seen = new uniqueset_1.UniqueSet();
+    for (let ci = 0; ci < env.catalogs.size(); ci++) {
+      const allTiles = env.catalogs.get(ci).getAll();
+      for (let ti = 0; ti < allTiles.size(); ti++) {
+        const tileDef = allTiles.get(ti);
+        if (tileDef.hidden || tileDef.deprecated || tileDef.kind !== "operator" || seen.has(tileDef.tileId))
+          continue;
+        const opDef = tileDef;
+        if (opDef.op.parse.fixity !== "infix" || !isPlacementValid(tileDef, env.context.ruleSide))
+          continue;
+        if (!env.providersSeen(tileDef))
+          continue;
+        seen.add(tileDef.tileId);
+        operators2.push(opDef);
+      }
+    }
+    env.reach.operators = operators2.asReadonly();
+    return env.reach.operators;
+  }
+  function operatorResults(opDef, leftType, env) {
+    const key = `${opDef.tileId}|${leftType}`;
+    const known = env.reach.results.get(key);
+    if (known !== void 0)
+      return known;
+    const results = list_1.List.empty();
+    const overloads = opDef.op.overloads();
+    for (let i = 0; i < overloads.size(); i++) {
+      const rightType = overloads.get(i).argTypes[1];
+      if (rightType === void 0)
+        continue;
+      const typing = typeRule.resolveBinaryOperator(opDef.op, leftType, rightType, env.conversions);
+      if (typing !== void 0 && !results.contains(typing.overload.resultType))
+        results.push(typing.overload.resultType);
+    }
+    env.reach.results.set(key, results.asReadonly());
+    return results.asReadonly();
+  }
+  function operatorReaches(spine, at, opDef, leftType, env) {
+    const results = operatorResults(opDef, leftType, env);
+    const floor = appendSpine2.rightOperandFloor(opDef.op.parse.precedence);
+    for (let i = 0; i < results.size(); i++) {
+      if (reaches(spine, at, results.get(i), floor, void 0, env))
+        return true;
+    }
+    return false;
+  }
+  function reaches(spine, at, valueType2, below, standIn, env, held, settlesAs) {
+    const level = spine.levels.get(at);
+    let answers = env.reach.answers.get(level);
+    if (answers === void 0) {
+      answers = new dict_1.Dict();
+      env.reach.answers.set(level, answers);
+    }
+    const key = reachKey({ valueType: valueType2, below, held });
+    const known = settlesAs === void 0 ? answers.get(key) : void 0;
+    if (known !== void 0)
+      return known;
+    const operators2 = offeredInfixOperators(env);
+    const seen = new uniqueset_1.UniqueSet();
+    const queue = list_1.List.from([{ valueType: valueType2, below, held }]);
+    let found = false;
+    for (let qi = 0; qi < queue.size() && !found; qi++) {
+      const state = queue.get(qi);
+      const stateKey = reachKey(state);
+      if (seen.has(stateKey))
+        continue;
+      seen.add(stateKey);
+      const mayStand = settlesAs === void 0 || settlesAs(state.valueType);
+      if (mayStand && settles(spine, at, state.valueType, standIn, env, state.held)) {
+        found = true;
+        continue;
+      }
+      for (let oi = 0; oi < operators2.size(); oi++) {
+        const opDef = operators2.get(oi);
+        const precedence = opDef.op.parse.precedence;
+        if (opDef.op.id === runtime_1.CoreOpId.Assign || state.below !== void 0 && precedence >= state.below)
+          continue;
+        if (!appendSpine2.levelTakesOperator(level, opDef) || !operatorHasFirstOperandOverload(opDef, state.valueType))
+          continue;
+        if (state.held !== void 0 && appendSpine2.levelTakesOperator(state.held, opDef))
+          continue;
+        const results = operatorResults(opDef, state.valueType, env);
+        const floor = appendSpine2.rightOperandFloor(precedence);
+        for (let ri = 0; ri < results.size(); ri++) {
+          queue.push({ valueType: results.get(ri), below: floor, held: void 0 });
+        }
+      }
+    }
+    if (settlesAs === void 0)
+      answers.set(key, found);
+    return found;
+  }
+  function reachKey(state) {
+    const held = state.held !== void 0 ? `${state.held.mode}${state.held.minPrecedence}` : "";
+    return `${state.valueType}|${state.below ?? ""}|${held}`;
+  }
+  function settles(spine, at, valueType2, standIn, env, held) {
+    const level = spine.levels.get(at);
+    const parent = at > 0 ? spine.levels.get(at - 1).node : void 0;
+    if (level.kind === "rightOperand" && (parent == null ? void 0 : parent.kind) === "binaryOp") {
+      const leftType = typeRule.valueTypeOf(parent.left, env.conversions, env.types);
+      if (leftType === void 0)
+        return true;
+      const typing = typeRule.resolveBinaryOperator(parent.operator.op, leftType, valueType2, env.conversions);
+      const resultType = typing == null ? void 0 : typing.overload.resultType;
+      return resultType !== void 0 && reaches(spine, at - 1, resultType, level.minPrecedence, standIn, env, held);
+    }
+    if (level.kind === "prefixOperand" && (parent == null ? void 0 : parent.kind) === "unaryOp") {
+      const typing = typeRule.resolveUnaryOperator(parent.operator.op, valueType2, env.conversions);
+      const resultType = typing == null ? void 0 : typing.overload.resultType;
+      return resultType !== void 0 && reaches(spine, at - 1, resultType, level.minPrecedence, standIn, env, held);
+    }
+    if (level.kind === "group" && at > 0)
+      return closedGroupSettles(spine, at, valueType2, standIn, env);
+    const targets = (standIn == null ? void 0 : standIn.level) === level ? standIn.targets : standingTargets(spine, at, env);
+    return acceptedWhereStanding(valueType2, { targets, asOperand: false, underPrefix: kNoPrefixOperators }, env.conversions);
+  }
+  function closedGroupSettles(spine, groupAt, valueType2, standIn, env) {
+    const closedReaches = carriedAt(spine, groupAt - 1, standIn, env);
+    if (closedReaches(valueType2))
+      return true;
+    const fieldFits = (fieldType) => closedReaches(fieldType) ? kRefinedStep : void 0;
+    return reachThroughAccessors(fieldFits, env.accessorsOf).throughAccessors(valueType2) !== void 0;
+  }
+  function closedGroupReaches(spine, env) {
+    const groupAt = spine.groupBarrier;
+    const content = spine.levels.get(groupAt).node;
+    if (typeRule.isNilLiteral(content, env.types) && !waitsForReader(content, acceptedTypesAt(spine, groupAt, env), env)) {
+      return true;
+    }
+    const contentType = typeRule.valueTypeOf(content, env.conversions, env.types);
+    return contentType === void 0 || settles(spine, groupAt, contentType, void 0, env);
+  }
+  function suggestMissingOperand(spine, env) {
+    var _a;
+    const leaf = spine.leaf;
+    if (leaf.kind !== "hole" && leaf.kind !== "emptyGroup")
+      return;
+    const { context: context2, catalogs, result } = env;
+    const leafAt = spine.levels.indexOf(leaf.level);
+    const region = appendSpine2.enclosingLevel(spine, leafAt, kValueRegionKinds);
+    if (region === void 0)
+      return;
+    const parent = leaf.kind === "hole" ? leaf.parent : void 0;
+    const prefixed = parent === void 0 || parent.kind === "unaryOp" ? acceptedTypesAt(spine, leafAt, env, parent !== void 0 ? list_1.List.from([parent.operator.op]) : void 0) : kNothingRestricts;
+    const underPrefix = prefixed.underPrefix;
+    const placed = placedValueAt(missingOperandStart(spine, leaf), spine, env);
+    const opAt = (parent == null ? void 0 : parent.kind) === "binaryOp" ? leafAt : (parent == null ? void 0 : parent.kind) === "assignment" ? -1 : rightOperandStandingAt(spine, leafAt);
+    const operation = opAt >= 0 ? spine.levels.get(opAt).node : void 0;
+    const rightTarget = operation !== void 0 ? rightOperandTarget(operation, opAt, spine, env) : void 0;
+    if (operation !== void 0 && rightTarget !== void 0) {
+      const leftType = typeRule.valueTypeOf(operation.left, env.conversions, env.types);
+      if (!operatorReaches(spine, opAt, operation.operator, leftType, env))
+        return;
+    }
+    const operandTakesNil = underPrefix.size() === 0 && (rightTarget == null ? void 0 : rightTarget.takesNilLiteral) === true;
+    if (region.kind === "argumentValue" && region.owner !== void 0) {
+      const regionAt = spine.levels.indexOf(region);
+      const wholeValue = !(leaf.kind === "hole" && leaf.parent !== void 0) && isWholeValueOf(spine, regionAt, leafAt);
+      const target2 = rightTarget == null ? void 0 : rightTarget.holds;
+      const targets = target2 !== void 0 ? list_1.List.from([target2]) : standingTargets(spine, regionAt, env) ?? list_1.List.empty();
+      const groupTakesNil = leaf.kind === "emptyGroup" && region.node === leaf.level.node && targets.toArray().some((held) => held(runtime_1.CoreTypeIds.Nil) !== void 0);
+      const bareStart = wholeValue ? bareValueStartOf(region) : void 0;
+      suggestOperandStart(targets, env, {
+        everyValue: target2 === void 0 && openValueTakesEveryValue(region.owner, region.node, spine, env),
+        offerNil: operandTakesNil || groupTakesNil,
+        asOperand: underPrefix.size() > 0 ? prefixed.asOperand : !wholeValue,
+        underPrefix,
+        placed,
+        wholeGroup: leaf.kind === "emptyGroup",
+        stands: bareStart !== void 0 ? standsFrom(bareStart, env) : void 0
+      });
+      return;
+    }
+    const assigned = operation === void 0 ? assignedValueStartingAt(spine, leafAt, parent, env) : void 0;
+    if (assigned !== void 0 && !assigned.takesSome())
+      return;
+    const assignedValue = appendSpine2.enclosingLevel(spine, leafAt, kAssignedValueKinds);
+    const wholeAssignedValue = leaf.kind === "hole" ? ((_a = leaf.parent) == null ? void 0 : _a.kind) === "assignment" : assignedValue !== void 0 && isWholeValueOf(spine, spine.levels.indexOf(assignedValue), leafAt);
+    const target = (rightTarget == null ? void 0 : rightTarget.holds) ?? (assigned == null ? void 0 : assigned.holds);
+    const standingType = assigned === void 0 ? context2.expectedType : void 0;
+    const fittingTarget = target ?? (standingType !== void 0 ? fixedTarget(standingType) : void 0);
+    const placedHere = placed(fittingTarget !== void 0 ? list_1.List.from([fittingTarget]) : void 0);
+    suggestExpressionTiles(env, standingType, true, underPrefix.size() > 0 ? prefixed.asOperand : !wholeAssignedValue, underPrefix, placedHere, leaf.kind === "emptyGroup", target);
+    const takesNil = operandTakesNil || wholeAssignedValue && (assigned == null ? void 0 : assigned.takesNilLiteral) === true;
+    const nilPlaced = wholeAssignedValue && assigned !== void 0 ? placed(list_1.List.from([
+      (valueType2) => valueType2 === runtime_1.CoreTypeIds.Nil ? void 0 : assigned.holds(valueType2)
+    ])) : placedHere;
+    const nilCarried = fittingTarget !== void 0 && underPrefix.size() === 0 && nilPlaced.carries(runtime_1.CoreTypeIds.Nil);
+    if (takesNil || nilCarried)
+      suggestNilLiteral(context2.ruleSide, catalogs, result);
+  }
+  function rightOperandStandingAt(spine, from) {
+    const standing = appendSpine2.enclosingLevel(spine, from, kStandingLevelKinds);
+    if (standing === void 0 || standing.kind !== "rightOperand")
+      return -1;
+    const standingAt = spine.levels.indexOf(standing);
+    return standingAt > 0 && spine.levels.get(standingAt - 1).node.kind === "binaryOp" ? standingAt - 1 : -1;
+  }
+  function suggestAppendTiles(expr, spine, env) {
+    const { conversions: conversions2, types: types2, result } = env;
+    const leaf = spine.leaf;
+    const word = leaf.kind === "callEnd" ? leaf.word : void 0;
+    const awaitedWordOf = (call) => leaf.kind === "callEnd" && leaf.call.call === call ? word : void 0;
+    const openValues = openArgumentValuesOf(spine);
+    const isComplete = (open) => callIsComplete(open, awaitedWordOf(open.call), openValues, spine, env);
+    const resultWaitsForReader = (open, held = heldAtEnd(open, awaitedWordOf(open.call), spine)) => waitsForReader(open.call, acceptedTypesAt(spine, spine.levels.indexOf(open.enclosing), env, void 0, held), env);
+    const walksPast = (open) => isComplete(open) && (!resultWaitsForReader(open) || callReadAsClosedGroup(open, spine, env));
+    for (let i = 0; i < spine.calls.size(); i++) {
+      const open = spine.calls.get(i);
+      const readsResultNext = leaf.kind === "callEnd" && leaf.call === open && isComplete(open);
+      if (readsResultNext || !resultWaitsForReader(open))
+        continue;
+      if (!resultStaysReadable(open, spine, env))
+        return;
+    }
+    if (leaf.kind !== "callEnd" && leaf.kind !== "value") {
+      suggestMissingOperand(spine, env);
+      return;
+    }
+    let primary;
+    let primaryAt = -1;
+    if (leaf.kind === "value") {
+      primary = leaf.expr;
+      primaryAt = spine.levels.indexOf(leaf.level);
+    } else if (leaf.call.enclosing.kind !== "statementRoot" && isComplete(leaf.call)) {
+      primary = leaf.call.call;
+      primaryAt = spine.levels.indexOf(leaf.call.enclosing);
+    }
+    const primaryType = primary !== void 0 ? typeRule.valueTypeOf(primary, conversions2, types2) : void 0;
+    const accepted = primary !== void 0 ? acceptedTypesAt(spine, primaryAt, env) : kNothingRestricts;
+    const waiting = primary !== void 0 && primaryType !== void 0 && (standsTurnedAway(spine, primaryAt) || waitsForReader(primary, accepted, env));
+    if (primary !== void 0 && primaryType !== void 0 && waiting) {
+      const offeredBefore = result.exact.size() + result.withConversion.size();
+      suggestAccessorTiles(env, result, primaryType, accepted, carriedAt(spine, primaryAt, void 0, env));
+      const reading = infixOperatorsReading(spine, primary, primaryType, accepted, env);
+      suggestInfixOperators(env, (op) => {
+        var _a;
+        return reading.contains(op) ? (_a = appendSpine2.infixBinding(spine, op)) == null ? void 0 : _a.level.node : void 0;
+      });
+      if (result.exact.size() + result.withConversion.size() > offeredBefore) {
+        if (readsGroupAround(spine, primary, primaryType, env))
+          suggestCloseParenIfNeeded(env);
+        if (leaf.kind === "callEnd") {
+          suggestArgumentsBeforeReader(leaf.call, word, spine, env);
+        }
+      }
+      return;
+    }
+    const keepsOf = new dict_1.Dict();
+    const keepsFor = (callAt) => {
+      if (callAt === void 0)
+        return void 0;
+      const known = keepsOf.get(callAt);
+      if (known !== void 0)
+        return known;
+      const open = spine.calls.find((call) => (0, types_1.callSpanOf)(call.call).from === callAt);
+      if (open === void 0 || !resultWaitsForReader(open, heldValueLevel(open, spine)))
+        return void 0;
+      const keeps = readableWith(open, spine, env);
+      keepsOf.set(callAt, keeps);
+      return keeps;
+    };
+    if (leaf.kind === "callEnd" && word !== void 0) {
+      const keeps = keepsFor((0, types_1.callSpanOf)(leaf.call.call).from);
+      const kept = (valueType2) => (keeps == null ? void 0 : keeps.value(valueType2)) ?? true;
+      suggestValueStart(wordValueStart(word, leaf.call, spine, env), kept, () => kept(kUndeclaredType), env);
+    }
+    const segment = appendSpine2.segmentCalls(spine);
+    const argumentCalls = list_1.List.empty();
+    const wordCalls = list_1.List.empty();
+    for (let i = segment.size() - 1; i >= 0; i--) {
+      const open = segment.get(i);
+      const valuePending = hasValueWaitingForReader(open, openValues, spine, env);
+      argumentCalls.push(open);
+      if (!valuePending)
+        wordCalls.push(open);
+      if (valuePending || open.enclosing.kind !== "group" && resultWaitsForReader(open))
+        break;
+    }
+    const valueCalls = argumentCalls;
+    suggestArgumentWords(wordCalls, env, (tileDef, trial) => {
+      var _a;
+      return ((_a = keepsFor(trial.call)) == null ? void 0 : _a.word(tileDef, trial)) ?? true;
+    });
+    if (word === void 0) {
+      const keptBy = (valueType2) => keepsFor(env.trials.ofValue(env.tiles.size(), valueType2).call);
+      suggestBareValueStart(valueCalls, spine, env, (valueType2) => {
+        var _a;
+        return ((_a = keptBy(valueType2)) == null ? void 0 : _a.value(valueType2)) ?? true;
+      }, () => {
+        var _a;
+        return ((_a = keptBy(kUndeclaredType)) == null ? void 0 : _a.everyValue) ?? true;
+      });
+    }
+    const readsAsLeftOperand = (closed, left) => {
+      if (closed.call === left)
+        return true;
+      const callType = typeRule.valueTypeOf(closed.call, conversions2, types2);
+      return callType !== void 0 && prefixedValueAt(prefixedValues(spine, closed.call, callType, conversions2), left) !== void 0;
+    };
+    suggestInfixOperators(env, (op) => {
+      const binding = appendSpine2.infixBinding(spine, op);
+      if (binding === void 0)
+        return void 0;
+      for (let i = 0; i < binding.closes.size(); i++) {
+        const closed = binding.closes.get(i);
+        if (!isComplete(closed))
+          return void 0;
+        if (!readsAsLeftOperand(closed, binding.level.node) && resultWaitsForReader(closed))
+          return void 0;
+      }
+      if (op.op.id === runtime_1.CoreOpId.Assign)
+        return insideArgumentValue(spine, binding.level) ? void 0 : binding.level.node;
+      const boundType = typeRule.valueTypeOf(binding.level.node, conversions2, types2);
+      if (boundType === void 0 || !operatorHasFirstOperandOverload(op, boundType))
+        return binding.level.node;
+      const boundAt = spine.levels.indexOf(binding.level);
+      return operatorReaches(spine, boundAt, op, boundType, env) ? binding.level.node : void 0;
+    });
+    if (primary !== void 0) {
+      suggestAccessorTiles(env, result, primaryType, accepted, carriedAt(spine, primaryAt, void 0, env));
+    }
+    let walksPastSegment = true;
+    for (let i = 0; i < segment.size(); i++) {
+      if (!walksPast(segment.get(i)))
+        walksPastSegment = false;
+    }
+    const closes = spine.groupBarrier >= 0 ? walksPastSegment && closedGroupReaches(spine, env) : expr.parenGroup === "closed";
+    if (closes && groupOpensInsideHeldValue(spine))
+      suggestCloseParenIfNeeded(env);
+  }
+  function callTilesOf(calls) {
+    const at = list_1.List.empty();
+    for (let i = 0; i < calls.size(); i++)
+      at.push((0, types_1.callSpanOf)(calls.get(i).call).from);
+    return at.asReadonly();
+  }
+  function declaredWords(callTile, catalogs) {
+    const words = list_1.List.empty();
+    const seen = new uniqueset_1.UniqueSet();
+    const argSlots = callTile.action.callDef.argSlots;
+    for (let i = 0; i < argSlots.size(); i++) {
+      const slot = argSlots.get(i);
+      if (!(0, runtime_1.isDeclaredArgSlot)(slot) || slot.argSpec.anonymous === true || seen.has(slot.argSpec.tileId))
+        continue;
+      seen.add(slot.argSpec.tileId);
+      const tileDef = findTileInCatalogs(slot.argSpec.tileId, catalogs);
+      if (tileDef !== void 0)
+        words.push(tileDef);
+    }
+    return words.asReadonly();
+  }
+  function suggestArgumentWords(calls, env, keeps) {
+    const at = callTilesOf(calls);
+    const asked = new uniqueset_1.UniqueSet();
+    for (let c = 0; c < calls.size(); c++) {
+      const words = declaredWords(calls.get(c).call.tileDef, env.catalogs);
+      for (let i = 0; i < words.size(); i++) {
+        const tileDef = words.get(i);
+        if (asked.has(tileDef.tileId))
+          continue;
+        asked.add(tileDef.tileId);
+        if (!env.providersSeen(tileDef))
+          continue;
+        const trial = env.trials.of(tileDef);
+        if (trial.call === void 0 || trial.holdsProblem || !at.contains(trial.call))
+          continue;
+        if (keeps !== void 0 && !keeps(tileDef, trial))
+          continue;
+        env.result.exact.push({ tileDef, compatibility: TileCompatibility.Exact, conversionCost: 0 });
+      }
+    }
+  }
+  function suggestBareValueStart(calls, spine, env, keeps, everyValueKept) {
+    const start = bareValueStartAt(calls, spine, env);
+    if (start !== void 0)
+      suggestValueStart(start, keeps, everyValueKept, env);
+  }
+  function someTypeTaken(types2, target) {
+    for (let i = 0; i < types2.size(); i++) {
+      if (target(types2.get(i)) !== void 0)
+        return true;
+    }
+    return false;
+  }
+  function bareValueStartAt(calls, spine, env) {
+    if (!declaresAnonymousArgument(calls))
+      return void 0;
+    const groupTypes = bareValueTypes(calls, env.catalogs);
+    const at = callTilesOf(calls);
+    const start = env.tiles.size();
+    const ownerOf = (valueType2) => {
+      const trial = valueType2 !== void 0 ? env.trials.ofValue(start, valueType2) : void 0;
+      const index = (trial == null ? void 0 : trial.call) !== void 0 ? at.indexOf(trial.call) : -1;
+      return index >= 0 ? index : 0;
+    };
+    const placed = (targets) => {
+      const byOwner = new dict_1.Dict();
+      const from = (owner) => {
+        let known = byOwner.get(owner);
+        if (known === void 0) {
+          known = placedValueAt(argumentValueStart(spine, calls.get(owner)), spine, env)(targets);
+          byOwner.set(owner, known);
+        }
+        return known;
+      };
+      return {
+        carries: (valueType2) => from(ownerOf(valueType2)).carries(valueType2),
+        readsCall: (tileDef) => from(ownerOf(getTileOutputType(tileDef))).readsCall(tileDef),
+        // No assignment reads a value standing in an argument value.
+        readByAssignment: () => false,
+        prefixCarries: (resultType, precedence) => from(ownerOf(resultType)).prefixCarries(resultType, precedence)
+      };
+    };
+    return {
+      target: bareValueTarget(start, at, env),
+      everyValue: bareValueTakesEveryValue(start, at, env),
+      placed,
+      groupTypes,
+      stands: standsFrom(start, env)
+    };
+  }
+  function declaresAnonymousArgument(calls) {
+    for (let c = 0; c < calls.size(); c++) {
+      const argSlots = calls.get(c).call.tileDef.action.callDef.argSlots;
+      for (let i = 0; i < argSlots.size(); i++) {
+        const slot = argSlots.get(i);
+        if ((0, runtime_1.isDeclaredArgSlot)(slot) && slot.argSpec.anonymous === true)
+          return true;
+      }
+    }
+    return false;
+  }
+  function declaredAnonymousTypes(calls, catalogs) {
+    const types2 = list_1.List.empty();
+    for (let c = 0; c < calls.size(); c++) {
+      const callTile = calls.get(c).call.tileDef;
+      const argSlots = callTile.action.callDef.argSlots;
+      for (let i = 0; i < argSlots.size(); i++) {
+        const typeId = anonymousSlotType(callTile, i, catalogs);
+        if (typeId !== void 0 && !types2.contains(typeId))
+          types2.push(typeId);
+      }
+    }
+    return types2;
+  }
+  function bareValueTypes(calls, catalogs) {
+    const types2 = declaredAnonymousTypes(calls, catalogs);
+    types2.push(kUndeclaredType);
+    return types2.asReadonly();
+  }
+  function pendingValueOf(open, spine, env) {
+    const leaf = spine.leaf;
+    if (leaf.kind === "callEnd" && leaf.call === open && leaf.word !== void 0) {
+      return { start: leaf.word.at + 1, typeId: leaf.word.expr.tileDef.dataType };
+    }
+    const at = spine.levels.indexOf(open.enclosing) + 1;
+    const level = at < spine.levels.size() ? spine.levels.get(at) : void 0;
+    if (level === void 0 || level.owner !== open)
+      return void 0;
+    const unfinished = !isCompleteValueExpr(level.node) || opensInsideValue(spine, at);
+    const call = open.call;
+    for (let i = 0; i < call.parameters.size(); i++) {
+      const slot = call.parameters.get(i);
+      if (slot.expr.kind === "parameter" && slot.expr.value === level.node) {
+        return unfinished ? { start: slot.at + 1, typeId: slot.expr.tileDef.dataType } : void 0;
+      }
+    }
+    for (let i = 0; i < call.anons.size(); i++) {
+      const slot = call.anons.get(i);
+      if (slot.expr !== level.node)
+        continue;
+      const pending = unfinished || valueWaitsForReader(open, level.node, spine, env);
+      return pending ? { start: slot.at, typeId: void 0 } : void 0;
+    }
+    return void 0;
+  }
+  function opensInsideValue(spine, at) {
+    if (spine.groupBarrier > at)
+      return true;
+    for (let i = 0; i < spine.calls.size(); i++) {
+      if (spine.levels.indexOf(spine.calls.get(i).enclosing) >= at)
+        return true;
+    }
+    return false;
+  }
+  function readsClosedGroup(spine, groupAt, value2, valueType2, env) {
+    if (groupAt < 1)
+      return false;
+    const calls = list_1.List.empty();
+    for (let i = 0; i < spine.calls.size(); i++) {
+      const open = spine.calls.get(i);
+      if (spine.levels.indexOf(open.enclosing) < groupAt)
+        calls.push(open);
+    }
+    const closed = spineWithValueAt(spine, groupAt - 2, spine.levels.get(groupAt - 1), calls);
+    const accepted = acceptedTypesAt(closed, groupAt - 1, env);
+    const accessors2 = { exact: list_1.List.empty(), withConversion: list_1.List.empty() };
+    suggestAccessorTiles(env, accessors2, valueType2, accepted, carriedAt(closed, groupAt - 1, void 0, env));
+    if (accessors2.exact.size() + accessors2.withConversion.size() > 0)
+      return true;
+    return infixOperatorsReading(closed, value2, valueType2, accepted, env).size() > 0;
+  }
+  function carriedAt(spine, at, standIn, env) {
+    return (valueType2) => reaches(spine, at, valueType2, void 0, standIn, env);
+  }
+  function readsGroupAround(spine, value2, valueType2, env) {
+    const reads = prefixedValues(spine, value2, valueType2, env.conversions);
+    const outer = reads.get(reads.size() - 1);
+    if (outer.at < 0)
+      return false;
+    const level = spine.levels.get(outer.at);
+    if (level.kind !== "group" || level.node !== outer.expr)
+      return false;
+    return readsClosedGroup(spine, outer.at, outer.expr, outer.type, env);
+  }
+  function callReadAsClosedGroup(open, spine, env) {
+    const resultType = typeRule.valueTypeOf(open.call, env.conversions, env.types);
+    if (resultType === void 0)
+      return false;
+    return readsGroupAround(spine, open.call, resultType, env);
+  }
+  function resultStaysReadable(open, spine, env) {
+    if (callReadAsClosedGroup(open, spine, env))
+      return true;
+    const pending = pendingValueOf(open, spine, env);
+    if (pending === void 0) {
+      const ends = takesEndingWord(callAtOf(open), (word) => env.trials.of(word), env);
+      if (ends && resultReadOnceEnded(open, spine, env))
+        return true;
+    } else if (pending.typeId !== void 0) {
+      const typeId = pending.typeId;
+      const trialOf = (word) => env.trials.ofAfterValue(pending.start, typeId, word);
+      if (takesEndingWord(callAtOf(open), trialOf, env) && resultReadOnceEnded(open, spine, env))
+        return true;
+    } else {
+      const types2 = readableValueTypes(open, pending.start, spine, env);
+      const asked = bareValueTypes(list_1.List.from([open]), env.catalogs).toArray();
+      if (types2 === void 0 || asked.some((valueType2) => types2(valueType2)))
+        return true;
+    }
+    return callResultReaches(open, spine, env);
+  }
+  function resultReadOnceEnded(open, spine, env) {
+    const resultType = typeRule.valueTypeOf(open.call, env.conversions, env.types);
+    if (resultType === void 0)
+      return true;
+    const at = spine.levels.indexOf(open.enclosing);
+    if (reaches(spine, at, resultType, void 0, void 0, env))
+      return true;
+    const { targets, asOperand, underPrefix, stands } = acceptedTypesAt(spine, at, env);
+    if (targets === void 0)
+      return true;
+    const carried = carriedAt(spine, at, void 0, env);
+    return targets.toArray().some((target) => fittingAt(target, asOperand, underPrefix, env, carried, stands).readThroughAccessors(resultType));
+  }
+  function callAtOf(open) {
+    return { tileDef: open.call.tileDef, at: (0, types_1.callSpanOf)(open.call).from };
+  }
+  function endsCall(call, word, trial) {
+    if (trial.call !== call.at || trial.holdsProblem || trial.slotId === void 0 || !trial.callComplete)
+      return false;
+    if (word.kind === "modifier")
+      return true;
+    const slot = call.tileDef.action.callDef.argSlots.get(trial.slotId);
+    return slot !== void 0 && (0, runtime_1.isDeclaredArgSlot)(slot) && slot.argSpec.optionalValue === true;
+  }
+  function takesEndingWord(call, trialOf, env) {
+    const words = declaredWords(call.tileDef, env.catalogs);
+    for (let i = 0; i < words.size(); i++) {
+      if (endsCall(call, words.get(i), trialOf(words.get(i))))
+        return true;
+    }
+    return false;
+  }
+  function accessorsMayRead(tileDef, env, wholeGroup, completeAlone = () => env.trials.placedCallComplete(tileDef)) {
+    var _a;
+    if (wholeGroup || tileDef.kind !== "sensor" && tileDef.kind !== "shaper")
+      return true;
+    const outputType = getTileOutputType(tileDef);
+    if (outputType === void 0 || ((_a = env.types.get(outputType)) == null ? void 0 : _a.coreType) !== runtime_1.NativeType.Struct)
+      return true;
+    return completeAlone() || endsRightAfterTile(tileDef, env);
+  }
+  function endsRightAfterTile(tileDef, env) {
+    const placed = { tileDef, at: env.tiles.size() };
+    return takesEndingWord(placed, (word) => {
+      const trial = env.trials.ofAfter([tileDef], word);
+      return { ...trial, holdsProblem: !standsAsPlaced(trial) };
+    }, env);
+  }
+  const kUnplacedValue = { nodeId: 0, kind: "empty" };
+  function callResultReaches(open, spine, env) {
+    const resultType = typeRule.valueTypeOf(open.call, env.conversions, env.types);
+    if (resultType === void 0)
+      return false;
+    const enclosingAt = spine.levels.indexOf(open.enclosing);
+    return reaches(spine, enclosingAt, resultType, void 0, void 0, env, heldValueLevel(open, spine));
+  }
+  function ownedValueLevel(open, spine) {
+    const at = spine.levels.indexOf(open.enclosing) + 1;
+    const level = at < spine.levels.size() ? spine.levels.get(at) : void 0;
+    return (level == null ? void 0 : level.owner) === open ? level : void 0;
+  }
+  function heldAtEnd(open, awaitedWord, spine) {
+    const owned = ownedValueLevel(open, spine);
+    if (owned !== void 0)
+      return owned;
+    const incomplete = open.call.incomplete === true || hasParametersNeedingValues(open.call, awaitedWord);
+    return incomplete ? appendSpine2.argumentValueLevel(open, kUnplacedValue) : void 0;
+  }
+  function heldValueLevel(open, spine) {
+    return ownedValueLevel(open, spine) ?? appendSpine2.argumentValueLevel(open, kUnplacedValue);
+  }
+  function spineWithValueAt(spine, at, level, calls) {
+    const levels = list_1.List.from(spine.levels.slice(0, at + 1).toArray());
+    levels.push(level);
+    let groupBarrier = -1;
+    for (let i = 0; i < levels.size(); i++) {
+      if (levels.get(i).kind === "group")
+        groupBarrier = i;
+    }
+    return { levels, calls, leaf: { kind: "value", level, expr: level.node }, groupBarrier };
+  }
+  function missingOperandStart(spine, leaf) {
+    const leafAt = spine.levels.indexOf(leaf.level);
+    const parent = leaf.kind === "hole" ? leaf.parent : void 0;
+    return parent !== void 0 ? { at: leafAt, levelOf: (node) => appendSpine2.operandLevel(parent, node, leaf.level.mode), calls: spine.calls } : {
+      at: leafAt - 1,
+      levelOf: (node) => ({ ...leaf.level, node }),
+      calls: spine.calls,
+      closedAt: leaf.kind === "emptyGroup" ? leafAt - 1 : void 0
+    };
+  }
+  function argumentValueStart(spine, call) {
+    return {
+      at: spine.levels.indexOf(call.enclosing),
+      levelOf: (node) => appendSpine2.argumentValueLevel(call, node),
+      calls: spine.calls.slice(0, spine.calls.indexOf(call) + 1)
+    };
+  }
+  function callReading(tileDef, placed, env) {
+    const { spine, at, standIn, held } = placed;
+    const carries = carriedAt(spine, at, standIn, env);
+    let endsByWord;
+    const endsRightAfter = () => {
+      if (endsByWord === void 0)
+        endsByWord = endsRightAfterTile(tileDef, env);
+      return endsByWord;
+    };
+    const fieldCarried = () => {
+      var _a;
+      const outputType = getTileOutputType(tileDef);
+      const struct = outputType !== void 0 && ((_a = env.types.get(outputType)) == null ? void 0 : _a.coreType) === runtime_1.NativeType.Struct;
+      return !struct ? void 0 : endsRightAfter() ? carries : placed.closedCarries;
+    };
+    const carried = (valueType2) => reaches(spine, at, valueType2, void 0, standIn, env, held) || carries(valueType2) && endsRightAfter();
+    return { completeAlone: placed.completeAlone, carried, fieldCarried };
+  }
+  function placedValueAt(start, spine, env) {
+    return (targets) => {
+      const level = start.levelOf(kUnplacedValue);
+      const placedSpine = spineWithValueAt(spine, start.at, level, start.calls);
+      const standIn = { level, targets };
+      const carries = carriedAt(placedSpine, start.at + 1, standIn, env);
+      const closedCarries = start.closedAt !== void 0 ? carriedAt(spine, start.closedAt, void 0, env) : void 0;
+      const readsCall = (tileDef) => {
+        if (tileDef.kind !== "sensor")
+          return void 0;
+        const node = {
+          nodeId: 0,
+          kind: "sensor",
+          tileDef,
+          anons: list_1.List.empty(),
+          parameters: list_1.List.empty(),
+          modifiers: list_1.List.empty(),
+          span: { from: 0, to: 0 }
+        };
+        const held = appendSpine2.argumentValueLevel(appendSpine2.openCallAt(node, level), kUnplacedValue);
+        const completeAlone = () => env.trials.placedCallComplete(tileDef);
+        return callReading(tileDef, { spine: placedSpine, at: start.at + 1, standIn, held, closedCarries, completeAlone }, env);
+      };
+      let standing;
+      const readByAssignment = (targetType) => {
+        const assign = offeredInfixOperators(env).find((opDef) => opDef.op.id === runtime_1.CoreOpId.Assign);
+        if (assign === void 0)
+          return false;
+        if (standing === void 0)
+          standing = acceptedTypesAt(placedSpine, start.at + 1, env);
+        return assignmentReadsAt(placedSpine, assign, targetType, standing, env);
+      };
+      const heldExactly = targets !== void 0 ? heldExactlyBy(targets) : void 0;
+      const prefixCarries = (resultType, precedence) => heldExactly === void 0 || reaches(placedSpine, start.at + 1, resultType, precedence, standIn, env, void 0, heldExactly);
+      return { carries, readsCall, readByAssignment, prefixCarries };
+    };
+  }
+  function infixOperatorsReading(spine, primary, primaryType, accepted, env) {
+    const reads = prefixedValues(spine, primary, primaryType, env.conversions);
+    const reading = list_1.List.empty();
+    const operators2 = offeredInfixOperators(env);
+    for (let i = 0; i < operators2.size(); i++) {
+      const opDef = operators2.get(i);
+      const binding = appendSpine2.infixBinding(spine, opDef);
+      const read = binding !== void 0 ? prefixedValueAt(reads, binding.level.node) : void 0;
+      if (binding === void 0 || read === void 0)
+        continue;
+      if (opDef.op.id === runtime_1.CoreOpId.Assign) {
+        const standing = { ...accepted, underPrefix: accepted.underPrefix.slice(read.depth) };
+        if (assignmentReads(read.expr, opDef, spine, standing, env))
+          reading.push(opDef);
+        continue;
+      }
+      if (!operatorHasFirstOperandOverload(opDef, read.type))
+        continue;
+      if (operatorReaches(spine, spine.levels.indexOf(binding.level), opDef, read.type, env)) {
+        reading.push(opDef);
+      }
+    }
+    return reading.asReadonly();
+  }
+  function prefixedValues(spine, value2, valueType2, conversions2) {
+    let at = spine.levels.size() - 1;
+    while (at >= 0 && spine.levels.get(at).node !== value2)
+      at--;
+    const reads = list_1.List.from([{ expr: value2, depth: 0, type: valueType2, at }]);
+    let typeId = valueType2;
+    while (at > 0 && spine.levels.get(at).kind === "prefixOperand") {
+      const operation = spine.levels.get(at - 1).node;
+      if (operation.kind !== "unaryOp")
+        break;
+      const typing = typeRule.resolveUnaryOperator(operation.operator.op, typeId, conversions2);
+      if (typing === void 0)
+        break;
+      typeId = typing.overload.resultType;
+      at--;
+      reads.push({ expr: operation, depth: reads.size(), type: typeId, at });
+    }
+    return reads.asReadonly();
+  }
+  function prefixedValueAt(reads, expr) {
+    for (let i = 0; i < reads.size(); i++) {
+      if (reads.get(i).expr === expr)
+        return reads.get(i);
+    }
+    return void 0;
+  }
+  function assignmentReads(primary, assign, spine, accepted, env) {
+    if (primary.kind !== "variable" && primary.kind !== "fieldAccess" || !(0, lvalue_1.isLValue)(primary))
+      return false;
+    const targetType = assignmentTargetType(primary);
+    return targetType !== void 0 && assignmentReadsAt(spine, assign, targetType, accepted, env);
+  }
+  function assignmentReadsAt(spine, assign, targetType, accepted, env) {
+    var _a;
+    const leaf = spine.leaf;
+    if (leaf.kind !== "value" || ((_a = appendSpine2.infixBinding(spine, assign)) == null ? void 0 : _a.level) !== leaf.level)
+      return false;
+    if (insideArgumentValue(spine, leaf.level))
+      return false;
+    const settlesAs = (valueType2) => acceptedWhereStanding(valueType2, accepted, env.conversions);
+    return assignedValueTarget(targetType, settlesAs, env).takesSome();
+  }
+  function suggestArgumentsBeforeReader(open, word, spine, env) {
+    if (!resultStaysReadable(open, spine, env))
+      return;
+    const keeps = readableWith(open, spine, env);
+    const calls = list_1.List.from([open]);
+    suggestArgumentWords(calls, env, keeps.word);
+    const start = word !== void 0 ? wordValueStart(word, open, spine, env) : bareValueStartAt(calls, spine, env);
+    const everyValueKept = () => word !== void 0 ? keeps.value(kUndeclaredType) : keeps.everyValue;
+    if (start !== void 0)
+      suggestValueStart(start, keeps.value, everyValueKept, env);
+  }
+  function readableValueTypes(open, start, spine, env) {
+    const enclosingAt = spine.levels.indexOf(open.enclosing);
+    const accepted = acceptedTypesAt(spine, enclosingAt, env, void 0, heldValueLevel(open, spine));
+    if (!waitsForReader(open.call, accepted, env))
+      return void 0;
+    if (callReadAsClosedGroup(open, spine, env) || callResultReaches(open, spine, env))
+      return void 0;
+    const call = callAtOf(open);
+    let readOnceEnded;
+    return (valueType2) => {
+      if (!takesEndingWord(call, (word) => env.trials.ofAfterValue(start, valueType2, word), env))
+        return false;
+      if (readOnceEnded === void 0)
+        readOnceEnded = resultReadOnceEnded(open, spine, env);
+      return readOnceEnded;
+    };
+  }
+  function readableWith(open, spine, env) {
+    const types2 = readableValueTypes(open, env.tiles.size(), spine, env);
+    const call = callAtOf(open);
+    return {
+      word: (tileDef, trial) => {
+        if (types2 === void 0 || endsCall(call, tileDef, trial))
+          return true;
+        const valueOf = tileDef.kind === "parameter" ? tileDef.dataType : void 0;
+        const placed = valueOf !== void 0 ? [tileDef, (0, placement_trial_1.trialValueTile)(valueOf)] : [tileDef];
+        return takesEndingWord(call, (ending) => env.trials.ofAfter(placed, ending), env);
+      },
+      value: (valueType2) => types2 === void 0 || types2(valueType2),
+      everyValue: types2 === void 0
+    };
+  }
+  function wordValueStart(word, open, spine, env) {
+    const wordType = word.expr.tileDef.dataType;
+    return {
+      target: fixedTarget(wordType),
+      everyValue: typeRule.takesEveryValue(wordType),
+      placed: placedValueAt(argumentValueStart(spine, open), spine, env),
+      groupTypes: list_1.List.from([kUndeclaredType])
+    };
+  }
+  function suggestValueStart(start, keeps, everyValueKept, env) {
+    const target = (valueType2) => {
+      const held = start.target(valueType2);
+      return held !== void 0 && keeps(valueType2) ? held : void 0;
+    };
+    suggestOperandStart(list_1.List.from([target]), env, {
+      everyValue: start.everyValue && everyValueKept(),
+      offerNil: target(runtime_1.CoreTypeIds.Nil) !== void 0,
+      placed: start.placed,
+      offerOpenParen: someTypeTaken(start.groupTypes, target),
+      stands: start.stands
+    });
+  }
+  function dedupeSuggestions(result) {
+    const seen = new uniqueset_1.UniqueSet();
+    for (const list2 of [result.exact, result.withConversion]) {
+      const kept = list_1.List.empty();
+      for (let i = 0; i < list2.size(); i++) {
+        const suggestion = list2.get(i);
+        if (seen.has(suggestion.tileDef.tileId))
+          continue;
+        seen.add(suggestion.tileDef.tileId);
+        kept.push(suggestion);
+      }
+      list2.clear();
+      for (let i = 0; i < kept.size(); i++)
+        list2.push(kept.get(i));
+    }
+  }
+  function suggestCloseParenIfNeeded(env) {
+    const { context: context2, catalogs, result } = env;
+    if (env.unclosedParenDepth <= 0)
+      return;
+    const closeParenId = (0, interfaces_1.mkControlFlowTileId)(interfaces_1.CoreControlFlowId.CloseParen);
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const tileDef = catalogs.get(ci).get(closeParenId);
+      if (tileDef && isPlacementValid(tileDef, context2.ruleSide)) {
+        result.exact.push({
+          tileDef,
+          compatibility: TileCompatibility.Unchecked,
+          conversionCost: 0
+        });
+        return;
+      }
+    }
+  }
+  function suggestOpenParen(ruleSide, catalogs, result) {
+    const openParenId = (0, interfaces_1.mkControlFlowTileId)(interfaces_1.CoreControlFlowId.OpenParen);
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const tileDef = catalogs.get(ci).get(openParenId);
+      if (tileDef && isPlacementValid(tileDef, ruleSide)) {
+        result.exact.push({
+          tileDef,
+          compatibility: TileCompatibility.Unchecked,
+          conversionCost: 0
+        });
+        return;
+      }
+    }
+  }
+  function suggestNilLiteral(ruleSide, catalogs, result) {
+    const tileDef = findTileInCatalogs((0, interfaces_1.mkLiteralTileId)(runtime_1.CoreTypeIds.Nil, "nil"), catalogs);
+    if (tileDef === void 0 || tileDef.hidden || tileDef.deprecated || !isPlacementValid(tileDef, ruleSide))
+      return;
+    result.exact.push({ tileDef, compatibility: TileCompatibility.Exact, conversionCost: 0 });
+  }
+  function suggestExpressionTiles(env, expectedType, valueOnly = false, asOperand = false, underPrefix = kNoPrefixOperators, placed, wholeGroup = false, target) {
+    const { context: context2, providersSeen, catalogs, conversions: conversions2, result } = env;
+    const seen = new uniqueset_1.UniqueSet();
+    const fitting = fittingAt(target ?? (expectedType !== void 0 ? fixedTarget(expectedType) : void 0), asOperand, underPrefix, env, placed == null ? void 0 : placed.carries);
+    const prefixTargets = target !== void 0 ? list_1.List.from([target]) : constrainsNothing(expectedType) ? void 0 : list_1.List.from([fixedTarget(expectedType)]);
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const catalog2 = catalogs.get(ci);
+      const allTiles = catalog2.getAll();
+      for (let ti = 0; ti < allTiles.size(); ti++) {
+        const tileDef = allTiles.get(ti);
+        if (tileDef.hidden || tileDef.deprecated)
+          continue;
+        if (tileDef.kind === "modifier" || tileDef.kind === "parameter" || tileDef.kind === "accessor" || tileDef.kind === "shaper")
+          continue;
+        if (tileDef.kind === "controlFlow" && tileDef.cfId === interfaces_1.CoreControlFlowId.CloseParen)
+          continue;
+        if (tileDef.kind === "operator") {
+          const opDef = tileDef;
+          if (opDef.op.parse.fixity === "infix")
+            continue;
+          if (!prefixOperatorOffered(opDef, prefixTargets, underPrefix, asOperand, conversions2, placed))
+            continue;
+        }
+        if (!mayStandAtPosition(tileDef, env))
+          continue;
+        const insideParens = env.unclosedParenDepth > 0;
+        if ((valueOnly || insideParens) && tileDef.kind === "actuator")
+          continue;
+        if (valueOnly && isNilLiteral(tileDef))
+          continue;
+        if (!isPlacementValid(tileDef, context2.ruleSide))
+          continue;
+        if (!providersSeen(tileDef))
+          continue;
+        if (!ruleGatesPass(tileDef, env))
+          continue;
+        if (seen.has(tileDef.tileId))
+          continue;
+        seen.add(tileDef.tileId);
+        const outputType = getTileOutputType(tileDef);
+        const typeResult = classifyTypeCompatibility(outputType, fitting, accessorsMayRead(tileDef, env, wholeGroup), env, placed !== void 0 ? () => placed.readsCall(tileDef) : void 0) ?? (tileDef.kind === "variable" && outputType !== void 0 && typeRule.takesEveryValue(outputType) && (placed == null ? void 0 : placed.readByAssignment(outputType)) === true ? carriedClass(outputType, fitting.target, underPrefix) : void 0);
+        if (!typeResult)
+          continue;
+        const suggestion = {
+          tileDef,
+          compatibility: typeResult.compatibility,
+          conversionCost: typeResult.cost
+        };
+        if (typeResult.compatibility === TileCompatibility.Conversion) {
+          result.withConversion.push(suggestion);
+        } else {
+          result.exact.push(suggestion);
+        }
+      }
+    }
+  }
+  function suggestInfixOperators(env, bindingFor) {
+    const operators2 = offeredInfixOperators(env);
+    for (let i = 0; i < operators2.size(); i++) {
+      const opDef = operators2.get(i);
+      const left = bindingFor(opDef);
+      if (left === void 0)
+        continue;
+      if (opDef.op.id === runtime_1.CoreOpId.Assign) {
+        if (!((left.kind === "variable" || left.kind === "fieldAccess") && (0, lvalue_1.isLValue)(left)))
+          continue;
+      } else {
+        const leftType = typeRule.valueTypeOf(left, env.conversions, env.types);
+        if (leftType !== void 0 && !operatorHasFirstOperandOverload(opDef, leftType))
+          continue;
+      }
+      env.result.exact.push({ tileDef: opDef, compatibility: TileCompatibility.Unchecked, conversionCost: 0 });
+    }
+  }
+  function suggestAccessorTiles(env, result, leftExprType, accepted, carried) {
+    if (leftExprType === void 0)
+      return;
+    const typeDef = env.types.get(leftExprType);
+    if (!typeDef || typeDef.coreType !== runtime_1.NativeType.Struct)
+      return;
+    const { targets, asOperand, underPrefix, stands } = accepted;
+    const fittings = targets !== void 0 ? targets.map((target) => fittingAt(target, asOperand, underPrefix, env, carried, stands)) : list_1.List.from([fittingAt(void 0, asOperand, underPrefix, env, carried)]);
+    const accessors2 = env.accessorsOf(leftExprType);
+    for (let i = 0; i < accessors2.size(); i++) {
+      const tileDef = accessors2.get(i);
+      let reaches2 = false;
+      for (let fi = 0; fi < fittings.size() && !reaches2; fi++) {
+        reaches2 = fittings.get(fi).reaches(tileDef.fieldTypeId) !== void 0;
+      }
+      if (!reaches2)
+        continue;
+      result.exact.push({
+        tileDef,
+        compatibility: TileCompatibility.Exact,
+        conversionCost: 0
+      });
+    }
+  }
+  function prefixOperatorOffered(opDef, targets, underPrefix, asOperand, conversions2, placed, stands) {
+    if (targets === void 0 && underPrefix.size() === 0)
+      return true;
+    const allOverloads = opDef.op.overloads();
+    const heldExactly = targets !== void 0 ? heldExactlyBy(targets) : void 0;
+    for (let oi = 0; oi < allOverloads.size(); oi++) {
+      const resultType = allOverloads.get(oi).resultType;
+      if (underPrefix.size() === 0) {
+        if (heldExactly(resultType))
+          return true;
+        if (placed === void 0 || stands !== void 0 && !stands(resultType))
+          continue;
+        if (placed.prefixCarries(resultType, opDef.op.parse.precedence))
+          return true;
+        continue;
+      }
+      if (targets === void 0) {
+        if (classifyUnderPrefix(resultType, underPrefix, void 0, conversions2, asOperand))
+          return true;
+        continue;
+      }
+      for (let ei = 0; ei < targets.size(); ei++) {
+        if (classifyUnderPrefix(resultType, underPrefix, targets.get(ei), conversions2, asOperand))
+          return true;
+      }
+    }
+    return false;
+  }
+  function suggestPrefixOperatorsForValue(targets, anyResult, underPrefix, asOperand, env, placed, stands) {
+    const { context: context2, catalogs, conversions: conversions2, result, providersSeen } = env;
+    const seen = new uniqueset_1.UniqueSet();
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const catalog2 = catalogs.get(ci);
+      const allTiles = catalog2.getAll();
+      for (let ti = 0; ti < allTiles.size(); ti++) {
+        const tileDef = allTiles.get(ti);
+        if (tileDef.hidden || tileDef.deprecated)
+          continue;
+        if (tileDef.kind !== "operator")
+          continue;
+        const opDef = tileDef;
+        if (opDef.op.parse.fixity !== "prefix")
+          continue;
+        if (!isPlacementValid(tileDef, context2.ruleSide))
+          continue;
+        if (!providersSeen(tileDef))
+          continue;
+        if (seen.has(tileDef.tileId))
+          continue;
+        const offered = prefixOperatorOffered(opDef, anyResult ? void 0 : targets, underPrefix, asOperand, conversions2, placed, stands);
+        if (!offered) {
+          continue;
+        }
+        seen.add(tileDef.tileId);
+        result.exact.push({
+          tileDef,
+          compatibility: TileCompatibility.Unchecked,
+          conversionCost: 0
+        });
+      }
+    }
+  }
+  function suggestOperandStart(targets, env, options) {
+    var _a;
+    const { everyValue, offerNil, asOperand = false, underPrefix = kNoPrefixOperators } = options;
+    const placed = !everyValue ? (_a = options.placed) == null ? void 0 : _a.call(options, targets) : void 0;
+    suggestExpressionsForAnonymousSlots(everyValue ? void 0 : targets, asOperand, underPrefix, env, placed, options.wholeGroup ?? false, options.stands);
+    const nilCarried = placed !== void 0 && underPrefix.size() === 0 && placed.carries(runtime_1.CoreTypeIds.Nil);
+    if (offerNil || nilCarried)
+      suggestNilLiteral(env.context.ruleSide, env.catalogs, env.result);
+    suggestPrefixOperatorsForValue(targets, everyValue, underPrefix, asOperand, env, placed, options.stands);
+    if (options.offerOpenParen !== false)
+      suggestOpenParen(env.context.ruleSide, env.catalogs, env.result);
+  }
+  function suggestExpressionsForAnonymousSlots(targets, asOperand, underPrefix, env, placed, wholeGroup = false, stands) {
+    var _a;
+    const { context: context2, catalogs, result, providersSeen } = env;
+    const ruleSide = context2.ruleSide;
+    const seen = new uniqueset_1.UniqueSet();
+    const unconstrained = fittingAt(void 0, asOperand, underPrefix, env);
+    const fittings = targets == null ? void 0 : targets.map((target) => fittingAt(target, asOperand, underPrefix, env, placed == null ? void 0 : placed.carries, stands));
+    for (let ci = 0; ci < catalogs.size(); ci++) {
+      const catalog2 = catalogs.get(ci);
+      const allTiles = catalog2.getAll();
+      for (let ti = 0; ti < allTiles.size(); ti++) {
+        const tileDef = allTiles.get(ti);
+        if (tileDef.hidden || tileDef.deprecated)
+          continue;
+        if (!isValueProducingTile(tileDef) || isNilLiteral(tileDef))
+          continue;
+        if (tileDef.kind !== "factory" && !parser2.beginsOperand(tileDef))
+          continue;
+        if (!mayStandAtPosition(tileDef, env))
+          continue;
+        if (!isPlacementValid(tileDef, ruleSide))
+          continue;
+        if (!providersSeen(tileDef))
+          continue;
+        if (!ruleGatesPass(tileDef, env))
+          continue;
+        if (seen.has(tileDef.tileId))
+          continue;
+        const outputType = getTileOutputType(tileDef);
+        if (!outputType)
+          continue;
+        let bestCompatibility = targets !== void 0 ? void 0 : asOperand || underPrefix.size() > 0 ? (_a = classifyTypeCompatibility(outputType, unconstrained, accessorsMayRead(tileDef, env, wholeGroup), env, placed !== void 0 ? () => placed.readsCall(tileDef) : void 0)) == null ? void 0 : _a.compatibility : TileCompatibility.Exact;
+        let bestCost = 0;
+        for (let ei = 0; fittings !== void 0 && ei < fittings.size(); ei++) {
+          const typeResult = classifyTypeCompatibility(outputType, fittings.get(ei), accessorsMayRead(tileDef, env, wholeGroup), env, placed !== void 0 ? () => placed.readsCall(tileDef) : void 0);
+          if (!typeResult)
+            continue;
+          if (typeResult.compatibility === TileCompatibility.Exact) {
+            bestCompatibility = TileCompatibility.Exact;
+            bestCost = 0;
+            break;
+          }
+          if (typeResult.compatibility === TileCompatibility.Unchecked) {
+            if (bestCompatibility === void 0)
+              bestCompatibility = TileCompatibility.Unchecked;
+            continue;
+          }
+          if (typeResult.compatibility === TileCompatibility.Conversion && (bestCompatibility !== TileCompatibility.Conversion || typeResult.cost < bestCost)) {
+            bestCompatibility = TileCompatibility.Conversion;
+            bestCost = typeResult.cost;
+          }
+        }
+        if (bestCompatibility === void 0)
+          continue;
+        seen.add(tileDef.tileId);
+        const suggestion = {
+          tileDef,
+          compatibility: bestCompatibility,
+          conversionCost: bestCost
+        };
+        if (bestCompatibility === TileCompatibility.Conversion) {
+          result.withConversion.push(suggestion);
+        } else {
+          result.exact.push(suggestion);
+        }
+      }
+    }
+  }
+  const kSuggestionParseLocalizer = (0, localizer_1.createDefaultLocalizer)();
+  function controlFlowIdOf(tileDef) {
+    return tileDef.kind === "controlFlow" ? tileDef.cfId : void 0;
+  }
+  function countUnclosedParens(tiles2) {
+    let depth = 0;
+    for (let i = 0; i < tiles2.size(); i++) {
+      const cfId = controlFlowIdOf(tiles2.get(i));
+      if (cfId === interfaces_1.CoreControlFlowId.OpenParen)
+        depth++;
+      else if (cfId === interfaces_1.CoreControlFlowId.CloseParen && depth > 0)
+        depth--;
+    }
+    return depth;
+  }
+  return tileSuggestions;
 }
 var hasRequiredLanguageService;
 function requireLanguageService() {
@@ -23957,8 +27291,18 @@ function requireLanguageService() {
       for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports$12, p)) __createBinding(exports$12, m, p);
     };
     Object.defineProperty(exports$1, "__esModule", { value: true });
+    exports$1.trialValueTile = exports$1.trialPlacement = exports$1.showsUnmendableProblem = void 0;
     __exportStar(/* @__PURE__ */ requireInsertionContext(), exports$1);
-    __exportStar(/* @__PURE__ */ requireSentenceProjection(), exports$1);
+    var placement_trial_1 = /* @__PURE__ */ requirePlacementTrial();
+    Object.defineProperty(exports$1, "showsUnmendableProblem", { enumerable: true, get: function() {
+      return placement_trial_1.showsUnmendableProblem;
+    } });
+    Object.defineProperty(exports$1, "trialPlacement", { enumerable: true, get: function() {
+      return placement_trial_1.trialPlacement;
+    } });
+    Object.defineProperty(exports$1, "trialValueTile", { enumerable: true, get: function() {
+      return placement_trial_1.trialValueTile;
+    } });
     __exportStar(/* @__PURE__ */ requireTileSuggestions(), exports$1);
   })(languageService);
   return languageService;
@@ -24224,11 +27568,11 @@ function requireMTree() {
       return this._countNodes(this._root);
     }
     _countNodes(node) {
-      let count = 1;
+      let count2 = 1;
       node.getChildren().forEach((child) => {
-        count += this._countNodes(child);
+        count2 += this._countNodes(child);
       });
-      return count;
+      return count2;
     }
     /**
      * Traverse the tree in pre-order (node, then children)
@@ -24675,9 +28019,9 @@ function requireTask() {
       return t;
     }
     task2.defer = defer;
-    function delay(duration, first, ...rest) {
+    function delay(duration2, first, ...rest) {
       const t = asThread(first) ? first : makeThreadFromCallback(first);
-      t._scheduleWithTimeout(secondsToMs(duration), rest);
+      t._scheduleWithTimeout(secondsToMs(duration2), rest);
       return t;
     }
     task2.delay = delay;
@@ -24687,13 +28031,13 @@ function requireTask() {
       return t;
     }
     task2.spawn = spawn;
-    function wait(duration = 0) {
+    function wait(duration2 = 0) {
       const start = scheduler.nowMs();
       return new Promise((resolve) => {
         scheduler.setTimeout(() => {
           const elapsed = (scheduler.nowMs() - start) / 1e3;
           resolve(elapsed);
-        }, secondsToMs(duration));
+        }, secondsToMs(duration2));
       });
     }
     task2.wait = wait;
@@ -24821,6 +28165,29 @@ ${(0, types_1.acceptExprVisitor)(expr.modifiers.get(i).expr, this.child().child(
       }
       return result;
     }
+    /** Prints the shaper's call, its signal under `Signal:`, then its arguments as a sensor's print. */
+    visitShaper(expr) {
+      let result = `${this.getIndent()}Shaper[${expr.tileDef.shaperId}] (${expr.span.from}-${expr.span.to}) #${expr.nodeId}`;
+      result += `
+${this.getIndent()}  Signal:
+${(0, types_1.acceptExprVisitor)(expr.signal, this.child().child())}`;
+      const groups = [
+        ["Anons", expr.anons],
+        ["Parameters", expr.parameters],
+        ["Modifiers", expr.modifiers]
+      ];
+      for (const [title, slots] of groups) {
+        if (slots.size() === 0)
+          continue;
+        result += `
+${this.getIndent()}  ${title}:`;
+        for (let i = 0; i < slots.size(); i++) {
+          result += `
+${(0, types_1.acceptExprVisitor)(slots.get(i).expr, this.child().child())}`;
+        }
+      }
+      return result;
+    }
     visitFieldAccess(expr) {
       const objectStr = (0, types_1.acceptExprVisitor)(expr.object, this.child());
       return `${this.getIndent()}FieldAccess[${expr.accessor.fieldName}] (${expr.span.from}-${expr.span.to}) #${expr.nodeId}
@@ -24830,12 +28197,16 @@ ${objectStr}`;
       return `${this.getIndent()}Empty #${expr.nodeId}`;
     }
     visitError(expr) {
-      const spanStr = expr.span ? ` (${expr.span.from}-${expr.span.to})` : "";
-      let result = `${this.getIndent()}Error: ${expr.message}${spanStr} #${expr.nodeId}`;
+      let result = `${this.getIndent()}Error: ${expr.message} (${expr.span.from}-${expr.span.to}) #${expr.nodeId}`;
       if (expr.expr) {
         result += `
 ${this.getIndent()}  Expr:
 ${(0, types_1.acceptExprVisitor)(expr.expr, this.child().child())}`;
+      }
+      if (expr.trailing) {
+        result += `
+${this.getIndent()}  Trailing:
+${(0, types_1.acceptExprVisitor)(expr.trailing, this.child().child())}`;
       }
       return result;
     }
@@ -24927,15 +28298,9 @@ function requireTileset() {
       typecheckResult() {
         return this.typecheckResult_;
       }
+      /** Whether this side is marked dirty: set by `markDirty`, cleared by a stored typecheck result or `markClean`. */
       isDirty() {
-        var _a, _b, _c;
-        if (this.dirty)
-          return true;
-        if ((_b = (_a = this.rule()) == null ? void 0 : _a.ancestor()) == null ? void 0 : _b.when().isDirty())
-          return true;
-        if (this.side_ === interfaces_1.RuleSide.Do && ((_c = this.rule()) == null ? void 0 : _c.when().isDirty()))
-          return true;
-        return false;
+        return this.dirty;
       }
       markDirty() {
         this.dirty = true;
@@ -25078,12 +28443,9 @@ function requireRuledef() {
     const list_1 = /* @__PURE__ */ requireList();
     const string_1 = /* @__PURE__ */ requireString();
     const task_1 = /* @__PURE__ */ requireTask();
-    const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
     const util_1 = /* @__PURE__ */ requireUtil();
-    const bitset_1 = /* @__PURE__ */ requireBitset();
     const compiler_1 = /* @__PURE__ */ requireCompiler();
     const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-    const tile_suggestions_1 = /* @__PURE__ */ requireTileSuggestions();
     const document_id_1 = /* @__PURE__ */ requireDocumentId();
     const tileset_1 = /* @__PURE__ */ requireTileset();
     exports$1.kMaxBrainRuleDepth = 20;
@@ -25228,13 +28590,13 @@ function requireRuledef() {
         return false;
       }
       /**
-       * Marks both sides of this rule, and both sides of every descendant rule, as
-       * needing recompilation. After this call `isDirty()` reads true for this rule
-       * and for the whole subtree beneath it.
+       * Marks both sides of this rule, and both sides of every rule nested under
+       * it, as needing a typecheck: marking the WHEN side carries the mark to the
+       * DO side and on to every nested rule. After this call `isDirty()` reads
+       * true for this rule and for the whole subtree beneath it.
        */
       markDirty() {
         this.when_.markDirty();
-        this.do_.markDirty();
       }
       gatherCatalogs() {
         var _a;
@@ -25244,6 +28606,15 @@ function requireRuledef() {
         }
         return brain2.deserializationCatalogs();
       }
+      /**
+       * Checks this rule, then every rule nested under it, storing each result on
+       * the rule's tile sets. A rule is checked when either side is dirty, it has
+       * no stored result, or it has gained or lost a preceding sibling, or carries
+       * a different trigger mode, since its stored result was produced; any other
+       * rule keeps its stored result. An edit of either side of a rule marks every
+       * rule nested under it dirty, so a nested rule is checked after an edit
+       * around it whether the pass starts at the page or at the nested rule.
+       */
       typecheck() {
         var _a;
         const hasPrecedingSibling = this.myIndex_() > 0;
@@ -25256,20 +28627,10 @@ function requireRuledef() {
           const typeRegistry = brain2 == null ? void 0 : brain2.servicesTypeRegistry();
           const localizer2 = brain2 == null ? void 0 : brain2.servicesLocalizer();
           if (conversions2 && typeRegistry && localizer2) {
-            const inheritedOutputKeys = new uniqueset_1.UniqueSet();
-            let inheritedCapabilities = new bitset_1.BitSet();
-            let ancestor = this.ancestor();
-            while (ancestor) {
-              (0, compiler_1.collectProvidedOutputKeys)(ancestor.when().tiles(), inheritedOutputKeys);
-              (0, compiler_1.collectProvidedOutputKeys)(ancestor.do().tiles(), inheritedOutputKeys);
-              inheritedCapabilities = (0, compiler_1.collectProvidedCapabilities)(ancestor.when().tiles(), inheritedCapabilities);
-              inheritedCapabilities = (0, compiler_1.collectProvidedCapabilities)(ancestor.do().tiles(), inheritedCapabilities);
-              ancestor = ancestor.ancestor();
-            }
-            const operatorOverloads = brain2 == null ? void 0 : brain2.servicesOperatorOverloads();
+            const ancestors = (0, compiler_1.ancestorProviderScope)(this);
             const enclosing = this.ancestor();
-            const inheritedWhenResultType = enclosing ? (0, tile_suggestions_1.getRuleWhenResultType)(enclosing, operatorOverloads, conversions2) : void 0;
-            const typecheckResult = (0, compiler_1.parseRule)(whenTiles, doTiles, catalogs, conversions2, typeRegistry, localizer2, inheritedOutputKeys, inheritedCapabilities, inheritedWhenResultType, operatorOverloads, hasPrecedingSibling, this.trigger_);
+            const inheritedWhenResultType = enclosing ? (0, compiler_1.getRuleWhenResultType)(enclosing, conversions2, typeRegistry) : void 0;
+            const typecheckResult = (0, compiler_1.parseRule)(whenTiles, doTiles, catalogs, conversions2, typeRegistry, localizer2, ancestors.outputKeys, ancestors.capabilities, inheritedWhenResultType, hasPrecedingSibling, this.trigger_);
             this.when_.setTypecheckResult(typecheckResult);
             this.do_.setTypecheckResult(typecheckResult);
             this.typecheckedWithPrecedingSibling_ = hasPrecedingSibling;
@@ -25707,11 +29068,14 @@ function requireRuledef() {
       subscribeToTileSet_(tileSet) {
         this.unsubscribeFromTileSet_(tileSet);
         const unsubTileSetChanged = tileSet.events().on("tileSet_dirtyChanged", (data) => {
-          if (data.isDirty && data.side === interfaces_1.RuleSide.When) {
-            this.do_.markDirty();
-            this.children_.forEach((child) => {
-              child.markDirty();
-            });
+          if (data.isDirty) {
+            if (data.side === interfaces_1.RuleSide.When) {
+              this.do_.markDirty();
+            } else {
+              this.children_.forEach((child) => {
+                child.when_.markDirty();
+              });
+            }
           }
           this.emitDirtyChangedDebounced_();
         });
@@ -26017,9 +29381,6 @@ function requireBraindef() {
       }
       servicesTypeRegistry() {
         return this.services_.runtime.types;
-      }
-      servicesOperatorOverloads() {
-        return this.services_.edit.operatorOverloads;
       }
       servicesLocalizer() {
         return this.services_.app.localizer;
@@ -26554,6 +29915,7 @@ function requireBrainJsonCodec() {
               return preserved;
             return this.plainMissingId(tileDef.tileId);
           }
+          case "shaper":
           case "variable":
           case "page":
           case "operator":
@@ -26914,29 +30276,29 @@ function requireBrainJsonExclude() {
       return emptiedRule(rule2);
     }
     const children = list_1.List.empty();
-    let changed = false;
+    let changed2 = false;
     for (let i = 0; i < rule2.children.size(); i++) {
       const child = rule2.children.get(i);
       const excludedChild = excludeInRule(child, excluded);
       if (excludedChild !== child) {
-        changed = true;
+        changed2 = true;
       }
       children.push(excludedChild);
     }
-    return changed ? { ...rule2, children } : rule2;
+    return changed2 ? { ...rule2, children } : rule2;
   }
   function excludeInPage(page2, excluded) {
     const rules = list_1.List.empty();
-    let changed = false;
+    let changed2 = false;
     for (let i = 0; i < page2.rules.size(); i++) {
       const rule2 = page2.rules.get(i);
       const excludedRule = excludeInRule(rule2, excluded);
       if (excludedRule !== rule2) {
-        changed = true;
+        changed2 = true;
       }
       rules.push(excludedRule);
     }
-    return changed ? { ...page2, rules } : page2;
+    return changed2 ? { ...page2, rules } : page2;
   }
   function brainJsonWithRulesEmptied(json, excludedRuleIds) {
     const excluded = list_1.List.from(excludedRuleIds);
@@ -26944,16 +30306,16 @@ function requireBrainJsonExclude() {
       return json;
     }
     const pages = list_1.List.empty();
-    let changed = false;
+    let changed2 = false;
     for (let i = 0; i < json.pages.size(); i++) {
       const page2 = json.pages.get(i);
       const excludedPage = excludeInPage(page2, excluded);
       if (excludedPage !== page2) {
-        changed = true;
+        changed2 = true;
       }
       pages.push(excludedPage);
     }
-    return changed ? { ...json, pages } : json;
+    return changed2 ? { ...json, pages } : json;
   }
   return brainJsonExclude;
 }
@@ -26981,28 +30343,28 @@ function requireBrainJsonRename() {
     return replaced === ns ? ns : replaced;
   }
   function rewriteTypeRefArray(items, rewrite) {
-    let changed = false;
+    let changed2 = false;
     const out = [];
     for (const item of items) {
-      const mapped = rewriteTypeRef(item, rewrite);
-      if (mapped !== item) {
-        changed = true;
+      const mapped2 = rewriteTypeRef(item, rewrite);
+      if (mapped2 !== item) {
+        changed2 = true;
       }
-      out.push(mapped);
+      out.push(mapped2);
     }
-    return changed ? out : items;
+    return changed2 ? out : items;
   }
   function rewriteTileRefArray(items, rewrite) {
-    let changed = false;
+    let changed2 = false;
     const out = [];
     for (const item of items) {
-      const mapped = rewriteTileRef(item, rewrite);
-      if (mapped !== item) {
-        changed = true;
+      const mapped2 = rewriteTileRef(item, rewrite);
+      if (mapped2 !== item) {
+        changed2 = true;
       }
-      out.push(mapped);
+      out.push(mapped2);
     }
-    return changed ? out : items;
+    return changed2 ? out : items;
   }
   function rewriteTypeRef(ref, rewrite) {
     if (types_1.TypeUtils.isString(ref)) {
@@ -27074,8 +30436,8 @@ function requireBrainJsonRename() {
   function rewriteCatalogEntry(entry, rewrite) {
     switch (entry.kind) {
       case "literal": {
-        const valueType = rewriteTypeRef(entry.valueType, rewrite);
-        return valueType === entry.valueType ? entry : { ...entry, valueType };
+        const valueType2 = rewriteTypeRef(entry.valueType, rewrite);
+        return valueType2 === entry.valueType ? entry : { ...entry, valueType: valueType2 };
       }
       case "variable": {
         const varType = rewriteTypeRef(entry.varType, rewrite);
@@ -27094,16 +30456,16 @@ function requireBrainJsonRename() {
     }
   }
   function rewriteRuleArray(items, rewrite) {
-    let changed = false;
+    let changed2 = false;
     const out = [];
     for (const item of items) {
-      const mapped = rewriteRule(item, rewrite);
-      if (mapped !== item) {
-        changed = true;
+      const mapped2 = rewriteRule(item, rewrite);
+      if (mapped2 !== item) {
+        changed2 = true;
       }
-      out.push(mapped);
+      out.push(mapped2);
     }
-    return changed ? out : items;
+    return changed2 ? out : items;
   }
   function rewriteRule(rule2, rewrite) {
     const when = rewriteTileRefArray(rule2.when, rewrite);
@@ -27122,32 +30484,32 @@ function requireBrainJsonRename() {
     const brain2 = plain;
     const catalog2 = brain2.catalog ? rewriteCatalogArray(brain2.catalog, rewrite) : brain2.catalog;
     const pages = brain2.pages ? rewritePageArray(brain2.pages, rewrite) : brain2.pages;
-    const changed = catalog2 !== brain2.catalog || pages !== brain2.pages;
-    return { brain: changed ? { ...brain2, catalog: catalog2, pages } : brain2, changed };
+    const changed2 = catalog2 !== brain2.catalog || pages !== brain2.pages;
+    return { brain: changed2 ? { ...brain2, catalog: catalog2, pages } : brain2, changed: changed2 };
   }
   function rewriteCatalogArray(items, rewrite) {
-    let changed = false;
+    let changed2 = false;
     const out = [];
     for (const item of items) {
-      const mapped = rewriteCatalogEntry(item, rewrite);
-      if (mapped !== item) {
-        changed = true;
+      const mapped2 = rewriteCatalogEntry(item, rewrite);
+      if (mapped2 !== item) {
+        changed2 = true;
       }
-      out.push(mapped);
+      out.push(mapped2);
     }
-    return changed ? out : items;
+    return changed2 ? out : items;
   }
   function rewritePageArray(items, rewrite) {
-    let changed = false;
+    let changed2 = false;
     const out = [];
     for (const item of items) {
-      const mapped = rewritePage(item, rewrite);
-      if (mapped !== item) {
-        changed = true;
+      const mapped2 = rewritePage(item, rewrite);
+      if (mapped2 !== item) {
+        changed2 = true;
       }
-      out.push(mapped);
+      out.push(mapped2);
     }
-    return changed ? out : items;
+    return changed2 ? out : items;
   }
   return brainJsonRename;
 }
@@ -28036,9 +31398,9 @@ function requireRuleCommands() {
       this.pastedRules = list_1.List.empty();
     }
     getDescription() {
-      const count = this.pastedRules.size();
+      const count2 = this.pastedRules.size();
       const where = this.placement === "after" ? "below" : "above";
-      return count <= 1 ? `Paste rule ${where}` : `Paste ${count} rules ${where}`;
+      return count2 <= 1 ? `Paste rule ${where}` : `Paste ${count2} rules ${where}`;
     }
   }
   RuleCommands.PasteRulesCommand = PasteRulesCommand;
@@ -28351,192 +31713,6 @@ function requireServices() {
   return services;
 }
 var servicesFactory = {};
-var builder = {};
-var controlflow = {};
-var hasRequiredControlflow;
-function requireControlflow() {
-  if (hasRequiredControlflow) return controlflow;
-  hasRequiredControlflow = 1;
-  Object.defineProperty(controlflow, "__esModule", { value: true });
-  controlflow.BrainTileControlFlowDef = void 0;
-  controlflow.registerCoreControlFlowTileDefs = registerCoreControlFlowTileDefs;
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileControlFlowDef extends tiledef_1.BrainTileDefBase {
-    constructor(cfId, opts = {}) {
-      super((0, interfaces_1.mkControlFlowTileId)(cfId), opts);
-      __publicField(this, "kind", "controlFlow");
-      __publicField(this, "cfId");
-      this.cfId = cfId;
-    }
-  }
-  controlflow.BrainTileControlFlowDef = BrainTileControlFlowDef;
-  function registerCoreControlFlowTileDefs(services2) {
-    const tiles2 = services2.edit.tiles;
-    const register = (cfId, opts = {}) => {
-      const tileDef = new BrainTileControlFlowDef(cfId, opts);
-      tiles2.registerTileDef(tileDef);
-    };
-    register(interfaces_1.CoreControlFlowId.OpenParen, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "(" }
-    });
-    register(interfaces_1.CoreControlFlowId.CloseParen, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: ")" }
-    });
-  }
-  return controlflow;
-}
-var operators = {};
-var hasRequiredOperators;
-function requireOperators() {
-  if (hasRequiredOperators) return operators;
-  hasRequiredOperators = 1;
-  Object.defineProperty(operators, "__esModule", { value: true });
-  operators.BrainTileOperatorDef = void 0;
-  operators.registerCoreOperatorTileDefs = registerCoreOperatorTileDefs;
-  const error_1 = /* @__PURE__ */ requireError();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileOperatorDef extends tiledef_1.BrainTileDefBase {
-    constructor(opId, opts = {}, services2) {
-      super((0, interfaces_1.mkOperatorTileId)(opId), opts);
-      __publicField(this, "kind", "operator");
-      __publicField(this, "op");
-      this.op = services2.runtime.operatorTable.get(opId);
-      if (!this.op) {
-        throw new error_1.Error(`BrainTileOperatorDef: unknown opId ${opId}. Did you forget to register it?`);
-      }
-    }
-  }
-  operators.BrainTileOperatorDef = BrainTileOperatorDef;
-  function registerCoreOperatorTileDefs(services2) {
-    const tiles2 = services2.edit.tiles;
-    const registerCoreOperatorTileDef = (opId, opts = {}) => {
-      const tileDef = new BrainTileOperatorDef(opId, opts, services2);
-      tiles2.registerTileDef(tileDef);
-    };
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.And, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "AND", language: { form: "and" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Or, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "OR", language: { form: "or" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Not, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "NOT", language: { form: "not" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Add, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "plus" }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Subtract, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "minus" }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Multiply, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "multiplied by" }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Divide, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "divided by" }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Modulo, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "modulo" }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Negate, {
-      placement: interfaces_1.TilePlacement.EitherSide,
-      metadata: { label: "negative" }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.EqualTo, {
-      placement: interfaces_1.TilePlacement.WhenSide,
-      metadata: { label: "equal to", language: { form: "is equal to" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.NotEqualTo, {
-      placement: interfaces_1.TilePlacement.WhenSide,
-      metadata: { label: "not equal to", language: { form: "is not equal to" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.LessThan, {
-      placement: interfaces_1.TilePlacement.WhenSide,
-      metadata: { label: "less than", language: { form: "is less than" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.LessThanOrEqualTo, {
-      placement: interfaces_1.TilePlacement.WhenSide,
-      metadata: { label: "less than or equal to", language: { form: "is less than or equal to" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.GreaterThan, {
-      placement: interfaces_1.TilePlacement.WhenSide,
-      metadata: { label: "greater than", language: { form: "is greater than" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.GreaterThanOrEqualTo, {
-      placement: interfaces_1.TilePlacement.WhenSide,
-      metadata: { label: "greater than or equal to", language: { form: "is greater than or equal to" } }
-    });
-    registerCoreOperatorTileDef(runtime_1.CoreOpId.Assign, {
-      placement: interfaces_1.TilePlacement.DoSide,
-      metadata: { label: "gets" }
-    });
-  }
-  return operators;
-}
-var hasRequiredBuilder;
-function requireBuilder() {
-  if (hasRequiredBuilder) return builder;
-  hasRequiredBuilder = 1;
-  Object.defineProperty(builder, "__esModule", { value: true });
-  builder.BrainTileDefBuilder = void 0;
-  const error_1 = /* @__PURE__ */ requireError();
-  const controlflow_1 = /* @__PURE__ */ requireControlflow();
-  const literals_1 = /* @__PURE__ */ requireLiterals();
-  const operators_1 = /* @__PURE__ */ requireOperators();
-  const variables_1 = /* @__PURE__ */ requireVariables();
-  class BrainTileDefBuilder {
-    constructor() {
-      __publicField(this, "services_");
-    }
-    setServices(services2) {
-      this.services_ = services2;
-    }
-    requireServices() {
-      if (!this.services_) {
-        throw new error_1.Error("BrainTileDefBuilder: services not initialized. Call setServices() first.");
-      }
-      return this.services_;
-    }
-    // Operator Tiles
-    createOperatorTileDef(opId, opts = {}) {
-      return new operators_1.BrainTileOperatorDef(opId, opts, this.requireServices());
-    }
-    // Control Flow Tiles
-    createControlFlowTileDef(cfId, opts = {}) {
-      return new controlflow_1.BrainTileControlFlowDef(cfId, opts);
-    }
-    // Variable Tiles
-    createVariableTileDef(catalog2, tileId, varName, varType, uniqueId, opts = {}) {
-      return this.register_(catalog2, new variables_1.BrainTileVariableDef(tileId, varName, varType, uniqueId, opts));
-    }
-    // Literal Tiles
-    createLiteralTileDef(catalog2, valueType, value2, opts = {}) {
-      return this.register_(catalog2, new literals_1.BrainTileLiteralDef(valueType, value2, opts, this.requireServices()));
-    }
-    /** The def `catalog` already holds under `tileDef`'s id, registering `tileDef` under it when it holds none. */
-    register_(catalog2, tileDef) {
-      const existing = catalog2.get(tileDef.tileId);
-      if (existing)
-        return existing;
-      catalog2.registerTileDef(tileDef);
-      return tileDef;
-    }
-  }
-  builder.BrainTileDefBuilder = BrainTileDefBuilder;
-  return builder;
-}
 var hasRequiredServicesFactory;
 function requireServicesFactory() {
   if (hasRequiredServicesFactory) return servicesFactory;
@@ -28613,427 +31789,6 @@ function requireServicesFactory() {
     return services2;
   }
   return servicesFactory;
-}
-var tiles = {};
-var accessors = {};
-var hasRequiredAccessors;
-function requireAccessors() {
-  if (hasRequiredAccessors) return accessors;
-  hasRequiredAccessors = 1;
-  Object.defineProperty(accessors, "__esModule", { value: true });
-  accessors.BrainTileAccessorDef = void 0;
-  accessors.createAccessorTileDef = createAccessorTileDef;
-  accessors.isAccessorTileDef = isAccessorTileDef;
-  accessors.registerAccessorTileDef = registerAccessorTileDef;
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileAccessorDef extends tiledef_1.BrainTileDefBase {
-    constructor(structTypeId, fieldName, fieldTypeId, opts = {}) {
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.EitherSide;
-      super((0, interfaces_1.mkAccessorTileId)(structTypeId, fieldName), opts);
-      __publicField(this, "kind", "accessor");
-      __publicField(this, "fieldName");
-      __publicField(this, "structTypeId");
-      __publicField(this, "fieldTypeId");
-      __publicField(this, "readOnly");
-      /** Whether a write to the field routes through its struct type's field setter. */
-      __publicField(this, "routed");
-      this.structTypeId = structTypeId;
-      this.fieldName = fieldName;
-      this.fieldTypeId = fieldTypeId;
-      this.readOnly = opts.readOnly ?? false;
-      this.routed = opts.routed ?? false;
-    }
-  }
-  accessors.BrainTileAccessorDef = BrainTileAccessorDef;
-  function createAccessorTileDef(structTypeId, fieldName, fieldTypeId, opts) {
-    return new BrainTileAccessorDef(structTypeId, fieldName, fieldTypeId, opts);
-  }
-  function isAccessorTileDef(tileDef) {
-    return tileDef.kind === "accessor";
-  }
-  function registerAccessorTileDef(structTypeId, fieldName, fieldTypeId, opts, services2) {
-    const tileDef = createAccessorTileDef(structTypeId, fieldName, fieldTypeId, opts);
-    services2.edit.tiles.registerTileDef(tileDef);
-  }
-  return accessors;
-}
-var actuators = {};
-var hasRequiredActuators;
-function requireActuators() {
-  if (hasRequiredActuators) return actuators;
-  hasRequiredActuators = 1;
-  var __importDefault = actuators && actuators.__importDefault || function(mod) {
-    return mod && mod.__esModule ? mod : { "default": mod };
-  };
-  Object.defineProperty(actuators, "__esModule", { value: true });
-  actuators.BrainTileActuatorDef = void 0;
-  actuators.registerCoreActuatorTileDefs = registerCoreActuatorTileDefs;
-  const error_1 = /* @__PURE__ */ requireError();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const restart_page_1 = __importDefault(/* @__PURE__ */ requireRestartPage());
-  const switch_page_1 = __importDefault(/* @__PURE__ */ requireSwitchPage());
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileActuatorDef extends tiledef_1.BrainActionTileBase {
-    constructor(actuatorId, action, opts = {}) {
-      if (action.kind !== "actuator") {
-        throw new error_1.Error(`BrainTileActuatorDef: expected actuator action for ${actuatorId}`);
-      }
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.DoSide;
-      super((0, runtime_1.mkActuatorTileId)(actuatorId), action, opts);
-      __publicField(this, "kind", "actuator");
-      __publicField(this, "actuatorId");
-      /** Namespace and stable id of the compiled user action backing this tile. Absent for platform actuators. */
-      __publicField(this, "userIdentity");
-      this.actuatorId = actuatorId;
-      this.userIdentity = opts.userIdentity;
-    }
-  }
-  actuators.BrainTileActuatorDef = BrainTileActuatorDef;
-  function registerCoreActuatorTileDefs(services2) {
-    const tiles2 = services2.edit.tiles;
-    const register = (actuatorId, action, opts = {}) => {
-      const tileDef = new BrainTileActuatorDef(actuatorId, action, opts);
-      tiles2.registerTileDef(tileDef);
-    };
-    register(switch_page_1.default.key, switch_page_1.default.descriptor, {
-      metadata: { label: "go to page", language: { form: "go to" } }
-    });
-    register(restart_page_1.default.key, restart_page_1.default.descriptor, {
-      deprecated: true,
-      metadata: { label: "restart page", language: { form: "restart this page" } }
-    });
-  }
-  return actuators;
-}
-var manufacture = {};
-var hasRequiredManufacture;
-function requireManufacture() {
-  if (hasRequiredManufacture) return manufacture;
-  hasRequiredManufacture = 1;
-  Object.defineProperty(manufacture, "__esModule", { value: true });
-  manufacture.manufactureLiteralTile = manufactureLiteralTile;
-  manufacture.manufactureVariableTile = manufactureVariableTile;
-  const string_1 = /* @__PURE__ */ requireString();
-  function manufactureLiteralTile(factoryTileDef, catalog2, value2, displayFormat2, displayName) {
-    const trimmedName = displayName === void 0 ? "" : string_1.StringUtils.trim(displayName);
-    const name = trimmedName === "" ? void 0 : trimmedName;
-    const newTileDef = factoryTileDef.manufacture(factoryTileDef, { value: value2, displayFormat: displayFormat2, displayName: name });
-    if (!newTileDef)
-      return void 0;
-    const existingDef = catalog2 ? catalog2.get(newTileDef.tileId) : void 0;
-    const tileDef = existingDef ?? newTileDef;
-    if (name !== void 0 && tileDef.displayName !== name)
-      tileDef.setDisplayName(name);
-    if (catalog2 && !existingDef)
-      catalog2.registerTileDef(tileDef);
-    return tileDef;
-  }
-  function manufactureVariableTile(factoryTileDef, catalog2, varName) {
-    const name = string_1.StringUtils.trim(varName);
-    if (!name)
-      return void 0;
-    const newTileDef = factoryTileDef.manufacture(factoryTileDef, { name });
-    if (!newTileDef)
-      return void 0;
-    if (!catalog2)
-      return newTileDef;
-    const existingDef = catalog2.find((td) => {
-      if (td.kind !== "variable")
-        return false;
-      const varTileDef = td;
-      return varTileDef.varName === name && varTileDef.varType === newTileDef.varType;
-    });
-    if (existingDef)
-      return existingDef;
-    catalog2.registerTileDef(newTileDef);
-    return newTileDef;
-  }
-  return manufacture;
-}
-var modifiers$4 = {};
-var hasRequiredModifiers;
-function requireModifiers() {
-  if (hasRequiredModifiers) return modifiers$4;
-  hasRequiredModifiers = 1;
-  Object.defineProperty(modifiers$4, "__esModule", { value: true });
-  modifiers$4.BrainTileModifierDef = void 0;
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileModifierDef extends tiledef_1.BrainTileDefBase {
-    constructor(modifierId, opts = {}) {
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.EitherSide;
-      super((0, interfaces_1.mkModifierTileId)(modifierId), opts);
-      __publicField(this, "kind", "modifier");
-      __publicField(this, "modifierId");
-      /** Components of this tile's private arg id. Absent for shared and platform modifiers. */
-      __publicField(this, "userArg");
-      this.modifierId = modifierId;
-      this.userArg = opts.userArg;
-    }
-  }
-  modifiers$4.BrainTileModifierDef = BrainTileModifierDef;
-  return modifiers$4;
-}
-var outputs$1 = {};
-var hasRequiredOutputs;
-function requireOutputs() {
-  if (hasRequiredOutputs) return outputs$1;
-  hasRequiredOutputs = 1;
-  Object.defineProperty(outputs$1, "__esModule", { value: true });
-  outputs$1.BrainTileOutputDef = void 0;
-  outputs$1.buildDescriptorOutputTiles = buildDescriptorOutputTiles;
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileOutputDef extends tiledef_1.BrainTileDefBase {
-    /**
-     * @param outputType - the resolved {@link TypeId} of the output value
-     * @param outputName - the bare output name declared on the sensor
-     */
-    constructor(outputType, outputName, opts = {}) {
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.EitherSide | interfaces_1.TilePlacement.Inline;
-      const identityName = opts.namespace !== void 0 ? (0, runtime_1.mkScopedOutputName)(opts.namespace, outputName) : outputName;
-      super((0, runtime_1.mkOutputTileId)(outputType, identityName), opts);
-      __publicField(this, "kind", "output");
-      /** Bare output name as declared on the sensor. */
-      __publicField(this, "outputName");
-      /** Value type the output produces, used for editor type compatibility. */
-      __publicField(this, "outputType");
-      /**
-       * Namespace of the project declaring the output. Present exactly for
-       * user-declared outputs, whose identity name is the declared name scoped by
-       * this namespace. Absent for platform outputs.
-       */
-      __publicField(this, "namespace");
-      /** Backing rule-variable key this tile reads, and the identity a providing sensor lists. */
-      __publicField(this, "outputKey");
-      /**
-       * When true, the output's value is a writable l-value: a field write through
-       * this tile is permitted. Defaults to false, making the value read-only.
-       */
-      __publicField(this, "writableResult");
-      this.outputName = outputName;
-      this.outputType = outputType;
-      this.namespace = opts.namespace;
-      this.outputKey = (0, runtime_1.mkOutputVarKey)(outputType, identityName);
-      this.writableResult = opts.writableResult ?? false;
-    }
-  }
-  outputs$1.BrainTileOutputDef = BrainTileOutputDef;
-  function buildDescriptorOutputTiles(outputs2) {
-    const tiles2 = [];
-    for (const output of outputs2) {
-      tiles2.push(new BrainTileOutputDef(output.type, output.name, {
-        metadata: {
-          label: output.label ?? output.name,
-          iconUrl: output.iconUrl,
-          docsMarkdown: output.docsMarkdown,
-          tags: output.tags
-        },
-        writableResult: output.writableResult
-      }));
-    }
-    return tiles2;
-  }
-  return outputs$1;
-}
-var parameters$5 = {};
-var hasRequiredParameters;
-function requireParameters() {
-  if (hasRequiredParameters) return parameters$5;
-  hasRequiredParameters = 1;
-  Object.defineProperty(parameters$5, "__esModule", { value: true });
-  parameters$5.BrainTileParameterDef = void 0;
-  parameters$5.registerCoreParameterTileDefs = registerCoreParameterTileDefs;
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileParameterDef extends tiledef_1.BrainTileDefBase {
-    constructor(parameterId, dataType, opts = {}) {
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.EitherSide;
-      super((0, runtime_1.mkParameterTileId)(parameterId), opts);
-      __publicField(this, "kind", "parameter");
-      __publicField(this, "parameterId");
-      __publicField(this, "dataType");
-      /** Components of this tile's private arg id. Absent for anonymous and platform parameters. */
-      __publicField(this, "userArg");
-      /** Type name keying this anonymous parameter tile. Absent for named and platform parameters. */
-      __publicField(this, "anonType");
-      this.parameterId = parameterId;
-      this.dataType = dataType;
-      this.userArg = opts.userArg;
-      this.anonType = opts.anonType;
-    }
-  }
-  parameters$5.BrainTileParameterDef = BrainTileParameterDef;
-  function registerCoreParameterTileDefs(services2) {
-    const tiles2 = services2.edit.tiles;
-    const register = (parameterId, dataType, opts = {}) => {
-      const tileDef = new BrainTileParameterDef(parameterId, dataType, opts);
-      tiles2.registerTileDef(tileDef);
-    };
-    register(runtime_1.CoreParameterId.AnonymousBoolean, runtime_1.CoreTypeIds.Boolean, { hidden: true });
-    register(runtime_1.CoreParameterId.AnonymousNumber, runtime_1.CoreTypeIds.Number, { hidden: true });
-    register(runtime_1.CoreParameterId.AnonymousString, runtime_1.CoreTypeIds.String, { hidden: true });
-  }
-  return parameters$5;
-}
-var sensors = {};
-var hasRequiredSensors;
-function requireSensors() {
-  if (hasRequiredSensors) return sensors;
-  hasRequiredSensors = 1;
-  var __importDefault = sensors && sensors.__importDefault || function(mod) {
-    return mod && mod.__esModule ? mod : { "default": mod };
-  };
-  Object.defineProperty(sensors, "__esModule", { value: true });
-  sensors.BrainTileSensorDef = void 0;
-  sensors.registerCoreSensorTileDefs = registerCoreSensorTileDefs;
-  const error_1 = /* @__PURE__ */ requireError();
-  const runtime_1 = /* @__PURE__ */ requireRuntime();
-  const current_page_1 = __importDefault(/* @__PURE__ */ requireCurrentPage());
-  const on_page_entered_1 = __importDefault(/* @__PURE__ */ requireOnPageEntered());
-  const previous_page_1 = __importDefault(/* @__PURE__ */ requirePreviousPage());
-  const random_1 = __importDefault(/* @__PURE__ */ requireRandom());
-  const timeout_1 = __importDefault(/* @__PURE__ */ requireTimeout());
-  const bitset_1 = /* @__PURE__ */ requireBitset();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
-  const tiledef_1 = /* @__PURE__ */ requireTiledef();
-  class BrainTileSensorDef extends tiledef_1.BrainActionTileBase {
-    /**
-     * Creates a new sensor tile definition.
-     *
-     * @param sensorId - Unique identifier for this sensor
-     * @param action - Stable action metadata for this sensor
-     * @param opts - Optional configuration for tile placement and display properties
-     */
-    constructor(sensorId, action, opts = {}) {
-      if (action.kind !== "sensor") {
-        throw new error_1.Error(`BrainTileSensorDef: expected sensor action for ${sensorId}`);
-      }
-      if (action.outputType === void 0) {
-        throw new error_1.Error(`BrainTileSensorDef: missing output type for ${sensorId}`);
-      }
-      if (opts.placement === void 0)
-        opts.placement = interfaces_1.TilePlacement.WhenSide;
-      super((0, runtime_1.mkSensorTileId)(sensorId), action, opts);
-      /** The type of brain tile - always "sensor" for sensor tiles */
-      __publicField(this, "kind", "sensor");
-      /** Unique identifier for this sensor, used to reference it in brain configurations */
-      __publicField(this, "sensorId");
-      /** The type identifier of the value this sensor outputs (e.g., "number", "boolean", "entity") */
-      __publicField(this, "outputType");
-      /**
-       * When true, the sensor's returned value is a writable l-value: a field write
-       * on its result is permitted. Defaults to false, making the result read-only.
-       */
-      __publicField(this, "writableResult");
-      /** Namespace and stable id of the compiled user action backing this tile. Absent for platform sensors. */
-      __publicField(this, "userIdentity");
-      this.sensorId = sensorId;
-      this.outputType = action.outputType;
-      this.writableResult = opts.writableResult ?? false;
-      this.userIdentity = opts.userIdentity;
-    }
-  }
-  sensors.BrainTileSensorDef = BrainTileSensorDef;
-  function registerCoreSensorTileDefs(services2) {
-    const tiles2 = services2.edit.tiles;
-    const register = (sensorId, action, opts = {}) => {
-      const tileDef = new BrainTileSensorDef(sensorId, action, opts);
-      tiles2.registerTileDef(tileDef);
-    };
-    register(random_1.default.key, random_1.default.descriptor, {
-      placement: interfaces_1.TilePlacement.EitherSide | interfaces_1.TilePlacement.Inline,
-      metadata: { label: "random number", language: { form: "a random number" } }
-    });
-    register(on_page_entered_1.default.key, on_page_entered_1.default.descriptor, {
-      metadata: { label: "this page starts", language: { form: "this page starts", frame: "event" } }
-    });
-    register(timeout_1.default.key, timeout_1.default.descriptor, {
-      metadata: { label: "timer", language: { form: "wait for", bare: "a moment" } }
-    });
-    const pageSensorCaps = new bitset_1.BitSet().set(interfaces_1.CoreCapabilityBits.PageSensor);
-    register(current_page_1.default.key, current_page_1.default.descriptor, {
-      placement: interfaces_1.TilePlacement.EitherSide | interfaces_1.TilePlacement.Inline,
-      capabilities: pageSensorCaps,
-      metadata: { label: "current page", language: { form: "the current page" } }
-    });
-    register(previous_page_1.default.key, previous_page_1.default.descriptor, {
-      placement: interfaces_1.TilePlacement.EitherSide | interfaces_1.TilePlacement.Inline,
-      capabilities: pageSensorCaps,
-      metadata: { label: "previous page", language: { form: "the previous page" } }
-    });
-  }
-  return sensors;
-}
-var hasRequiredTiles;
-function requireTiles() {
-  if (hasRequiredTiles) return tiles;
-  hasRequiredTiles = 1;
-  (function(exports$1) {
-    var __createBinding = tiles && tiles.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __exportStar = tiles && tiles.__exportStar || function(m, exports$12) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports$12, p)) __createBinding(exports$12, m, p);
-    };
-    Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.registerCoreTileComponents = registerCoreTileComponents;
-    __exportStar(/* @__PURE__ */ requireTypeSystem(), exports$1);
-    __exportStar(/* @__PURE__ */ requireAccessors(), exports$1);
-    __exportStar(/* @__PURE__ */ requireActuators(), exports$1);
-    __exportStar(/* @__PURE__ */ requireBuilder(), exports$1);
-    __exportStar(/* @__PURE__ */ requireCatalog(), exports$1);
-    __exportStar(/* @__PURE__ */ requireControlflow(), exports$1);
-    __exportStar(/* @__PURE__ */ requireDisplayFormat(), exports$1);
-    __exportStar(/* @__PURE__ */ requireFactories(), exports$1);
-    __exportStar(/* @__PURE__ */ requireLiterals(), exports$1);
-    __exportStar(/* @__PURE__ */ requireManufacture(), exports$1);
-    __exportStar(/* @__PURE__ */ requireMissing(), exports$1);
-    __exportStar(/* @__PURE__ */ requireModifiers(), exports$1);
-    __exportStar(/* @__PURE__ */ requireOperators(), exports$1);
-    __exportStar(/* @__PURE__ */ requireOutputs(), exports$1);
-    __exportStar(/* @__PURE__ */ requirePagetiles(), exports$1);
-    __exportStar(/* @__PURE__ */ requireParameters(), exports$1);
-    __exportStar(/* @__PURE__ */ requireParameters(), exports$1);
-    __exportStar(/* @__PURE__ */ requireSensors(), exports$1);
-    __exportStar(/* @__PURE__ */ requireVariables(), exports$1);
-    const actuators_1 = /* @__PURE__ */ requireActuators();
-    const controlflow_1 = /* @__PURE__ */ requireControlflow();
-    const literals_1 = /* @__PURE__ */ requireLiterals();
-    const operators_1 = /* @__PURE__ */ requireOperators();
-    const parameters_1 = /* @__PURE__ */ requireParameters();
-    const sensors_1 = /* @__PURE__ */ requireSensors();
-    const variables_1 = /* @__PURE__ */ requireVariables();
-    function registerCoreTileComponents(services2) {
-      (0, operators_1.registerCoreOperatorTileDefs)(services2);
-      (0, controlflow_1.registerCoreControlFlowTileDefs)(services2);
-      (0, variables_1.registerCoreVariableFactoryTileDefs)(services2);
-      (0, literals_1.registerCoreLiteralFactoryTileDefs)(services2);
-      (0, parameters_1.registerCoreParameterTileDefs)(services2);
-      (0, actuators_1.registerCoreActuatorTileDefs)(services2);
-      (0, sensors_1.registerCoreSensorTileDefs)(services2);
-    }
-  })(tiles);
-  return tiles;
 }
 var hasRequiredBrain;
 function requireBrain() {
@@ -29152,7 +31907,6 @@ function requireWendoo() {
   wendoo.withWendooEnvironmentServices = withWendooEnvironmentServices;
   const brain_1 = /* @__PURE__ */ requireBrain();
   const compiler_1 = /* @__PURE__ */ requireCompiler();
-  const interfaces_1 = /* @__PURE__ */ requireInterfaces();
   const model_1 = /* @__PURE__ */ requireModel();
   const services_factory_1 = /* @__PURE__ */ requireServicesFactory();
   const accessors_1 = /* @__PURE__ */ requireAccessors();
@@ -29186,9 +31940,6 @@ function requireWendoo() {
   }
   function createHostSensor(options) {
     const isAsync = options.isAsync ?? false;
-    if (options.inline && options.callDef.argSlots.size() > 0) {
-      throw new error_1.Error(`Inline sensor '${options.key}' takes no arguments; remove the args or 'inline: true'`);
-    }
     const descriptor = {
       key: options.key,
       kind: "sensor",
@@ -29208,7 +31959,7 @@ function requireWendoo() {
         capabilities: options.capabilities,
         consumesWhenResult: options.consumesWhenResult,
         writableResult: options.writableResult,
-        placement: options.inline ? interfaces_1.TilePlacement.EitherSide | interfaces_1.TilePlacement.Inline : void 0
+        headOnly: options.headOnly
       })
     };
   }
@@ -29407,14 +32158,14 @@ function requireWendoo() {
     };
   }
   function collectChangedActionKeys(previous, nextActions) {
-    const changed = new dict_1.Dict();
+    const changed2 = new dict_1.Dict();
     const previousKeys = previous.keys();
     for (let i = 0; i < previousKeys.size(); i++) {
       const key = previousKeys.get(i);
       const prevArtifact = previous.get(key);
       const nextArtifact = nextActions.get(key);
       if (!nextArtifact || nextArtifact.revisionId !== prevArtifact.revisionId) {
-        changed.set(key, true);
+        changed2.set(key, true);
       }
     }
     const nextKeys = nextActions.keys();
@@ -29423,10 +32174,10 @@ function requireWendoo() {
       const prevArtifact = previous.get(key);
       const nextArtifact = nextActions.get(key);
       if (!prevArtifact || prevArtifact.revisionId !== nextArtifact.revisionId) {
-        changed.set(key, true);
+        changed2.set(key, true);
       }
     }
-    return changed.keys().toArray();
+    return changed2.keys().toArray();
   }
   function toActionKeySet(keys) {
     const set = new dict_1.Dict();
@@ -29505,7 +32256,7 @@ function requireWendoo() {
     }
     registerModifiers(defs) {
       for (const def of defs) {
-        const metadata = { label: def.label, iconUrl: def.iconUrl, language: def.language };
+        const metadata = { label: def.label, iconUrl: def.iconUrl };
         this.brainServices.edit.tiles.registerTileDef(new modifiers_1.BrainTileModifierDef(def.id, { metadata }));
       }
     }
@@ -30109,9 +32860,9 @@ function requireApp() {
   hasRequiredApp = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.CoreTypeIds = exports$1.CoreOpId = exports$1.CoreVariableFactoryId = exports$1.CoreParameterId = exports$1.CoreLiteralFactoryId = exports$1.CoreControlFlowId = exports$1.mkVariableFactoryTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkPageTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkOperatorTileId = exports$1.mkModifierTileId = exports$1.mkLiteralTileId = exports$1.mkLiteralFactoryTileId = exports$1.mkControlFlowTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.mkAccessorTileId = exports$1.getCatalogFallbackLabel = exports$1.createVariableFactoryTileDef = exports$1.createAccessorTileDef = exports$1.buildDescriptorOutputTiles = exports$1.BrainTileVariableDef = exports$1.BrainTileSensorDef = exports$1.BrainTileParameterDef = exports$1.BrainTileOutputDef = exports$1.BrainTileModifierDef = exports$1.BrainTileLiteralDef = exports$1.BrainTileActuatorDef = exports$1.BrainTileAccessorDef = exports$1.repeated = exports$1.param = exports$1.optional = exports$1.mod = exports$1.mkCallDef = exports$1.conditional = exports$1.choice = exports$1.bag = exports$1.renameBrainNamespaces = exports$1.encodePersistedBrainJson = exports$1.deserializePersistedBrainJson = exports$1.decodePersistedBrainJson = exports$1.brainJsonFromPlain = exports$1.BrainDef = exports$1.createWendooEnvironment = exports$1.createHostSensor = exports$1.createHostActuator = exports$1.coreModule = void 0;
-    exports$1.NIL_VALUE = exports$1.mkStringValue = exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.getPresenceSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = void 0;
-    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = exports$1.TRUE_VALUE = void 0;
+    exports$1.CoreVariableFactoryId = exports$1.CoreParameterId = exports$1.CoreLiteralFactoryId = exports$1.CoreControlFlowId = exports$1.mkVariableFactoryTileId = exports$1.mkShaperTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkPageTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkOperatorTileId = exports$1.mkModifierTileId = exports$1.mkLiteralTileId = exports$1.mkLiteralFactoryTileId = exports$1.mkControlFlowTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.mkAccessorTileId = exports$1.getCatalogFallbackLabel = exports$1.createVariableFactoryTileDef = exports$1.createAccessorTileDef = exports$1.buildDescriptorOutputTiles = exports$1.BrainTileVariableDef = exports$1.BrainTileShaperDef = exports$1.BrainTileSensorDef = exports$1.BrainTileParameterDef = exports$1.BrainTileOutputDef = exports$1.BrainTileModifierDef = exports$1.BrainTileLiteralDef = exports$1.BrainTileActuatorDef = exports$1.BrainTileAccessorDef = exports$1.repeated = exports$1.param = exports$1.optional = exports$1.mod = exports$1.mkCallDef = exports$1.conditional = exports$1.choice = exports$1.bag = exports$1.renameBrainNamespaces = exports$1.encodePersistedBrainJson = exports$1.deserializePersistedBrainJson = exports$1.decodePersistedBrainJson = exports$1.brainJsonFromPlain = exports$1.BrainDef = exports$1.createWendooEnvironment = exports$1.createHostSensor = exports$1.createHostActuator = exports$1.coreModule = void 0;
+    exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.getPresenceSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = exports$1.CoreTypeIds = exports$1.CoreOpId = void 0;
+    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = exports$1.TRUE_VALUE = exports$1.NIL_VALUE = exports$1.mkStringValue = void 0;
     var wendoo_1 = /* @__PURE__ */ requireWendoo();
     Object.defineProperty(exports$1, "coreModule", { enumerable: true, get: function() {
       return wendoo_1.coreModule;
@@ -30191,6 +32942,9 @@ function requireApp() {
     Object.defineProperty(exports$1, "BrainTileSensorDef", { enumerable: true, get: function() {
       return tiles_1.BrainTileSensorDef;
     } });
+    Object.defineProperty(exports$1, "BrainTileShaperDef", { enumerable: true, get: function() {
+      return tiles_1.BrainTileShaperDef;
+    } });
     Object.defineProperty(exports$1, "BrainTileVariableDef", { enumerable: true, get: function() {
       return tiles_1.BrainTileVariableDef;
     } });
@@ -30245,6 +32999,9 @@ function requireApp() {
     } });
     Object.defineProperty(exports$1, "mkSensorTileId", { enumerable: true, get: function() {
       return interfaces_1.mkSensorTileId;
+    } });
+    Object.defineProperty(exports$1, "mkShaperTileId", { enumerable: true, get: function() {
+      return interfaces_1.mkShaperTileId;
     } });
     Object.defineProperty(exports$1, "mkVariableFactoryTileId", { enumerable: true, get: function() {
       return interfaces_1.mkVariableFactoryTileId;
@@ -30516,7 +33273,7 @@ function ruleIdsByPath(brainDef) {
     byPath.set(located.rulePath, located.ruleId);
   return byPath;
 }
-var languageServiceExports = /* @__PURE__ */ requireLanguageService();
+var tilesExports = /* @__PURE__ */ requireTiles();
 const maxLength = 48;
 const namesNothing = () => void 0;
 function bound(text) {
@@ -30617,13 +33374,13 @@ function createValueLabeler(catalogsOf, numberText, localizer2) {
             continue;
           if (baked.t === appExports.NativeType.Struct && baked.native !== void 0) {
             if (!byHostObject.has(baked.native))
-              byHostObject.set(baked.native, languageServiceExports.tileSentenceWord(literal, localizer2));
+              byHostObject.set(baked.native, tilesExports.tileLabel(literal, localizer2));
             continue;
           }
           const contents2 = render(baked, numberText, namesNothing);
           if (contents2.opaque || byContents.has(contents2.text))
             continue;
-          byContents.set(contents2.text, languageServiceExports.tileSentenceWord(literal, localizer2));
+          byContents.set(contents2.text, tilesExports.tileLabel(literal, localizer2));
         }
       }
     }
@@ -30641,7 +33398,7 @@ function createTileNamer(catalogsOf, localizer2) {
       for (const catalog2 of catalogsOf()) {
         catalog2.getAll().forEach((tile) => {
           if (!(names == null ? void 0 : names.has(tile.tileId)))
-            names == null ? void 0 : names.set(tile.tileId, languageServiceExports.tileSentenceWord(tile, localizer2));
+            names == null ? void 0 : names.set(tile.tileId, tilesExports.tileLabel(tile, localizer2));
         });
       }
     }
@@ -30655,9 +33412,14 @@ function renderArgs(slots, args, nameOf, numberText, labelOf) {
   const rendered = [];
   for (let i = 0; i < slots.size(); i++) {
     const slot = slots.get(i);
+    const value2 = args.at(i);
+    if (slot.kind === "signal") {
+      if (value2 !== void 0)
+        rendered.push(`signal=${renderValue(value2, numberText, labelOf)}`);
+      continue;
+    }
     if (!runtimeExports.isDeclaredArgSlot(slot))
       continue;
-    const value2 = args.at(i);
     if (value2 === void 0 || isUnfilled(value2))
       continue;
     const argSpec = slot.argSpec;
@@ -30775,7 +33537,10 @@ class SubjectRecorder {
     __publicField(this, "calls", /* @__PURE__ */ new Map());
     /** The rule parked on each handle, for the handles a rule is parked on. */
     __publicField(this, "parkedOn", /* @__PURE__ */ new Map());
-    /** The call awaiting its return report, with the output name the action declares. */
+    /**
+     * The call awaiting its return report, with the name its result is recorded
+     * under: the first output the action declares, or `produced` for a shaper.
+     */
     __publicField(this, "returning");
     /** `false` once the participant under study is gone, after which nothing is recorded. */
     __publicField(this, "recording", false);
@@ -30829,7 +33594,8 @@ class SubjectRecorder {
         ...ruleId ? { ruleId } : {}
       };
       this.dispatches.push(dispatch);
-      this.returning = { dispatch, outputName: (_b = (_a = descriptor.outputs) == null ? void 0 : _a[0]) == null ? void 0 : _b.name };
+      const outputName = descriptor.kind === "shaper" ? "produced" : (_b = (_a = descriptor.outputs) == null ? void 0 : _a[0]) == null ? void 0 : _b.name;
+      this.returning = { dispatch, outputName };
       if (handleId !== void 0)
         this.calls.set(handleId, { dispatch, think: this.think, settled: false });
     });
@@ -31050,8 +33816,8 @@ async function rehearse(options, runId, request) {
     world: { initialPopulation, finalPopulation, brainsExecuted }
   };
 }
-function runIdOf(count) {
-  return `run-${count}`;
+function runIdOf(count2) {
+  return `run-${count2}`;
 }
 function createRehearsalAdapter(options) {
   let runs = 0;
@@ -31906,6 +34672,7 @@ const fnBump = {
   },
   isAsync: false,
   outputType: appExports.CoreTypeIds.Boolean,
+  headOnly: true,
   metadata: { label: "bump", iconUrl: `${ICON_BASE}/bump.svg` },
   capabilities: TargetActorCapabilityBitSet
 };
@@ -31913,20 +34680,17 @@ const modifiers$3 = [
   {
     id: TileIds.Modifier.ActorKindCarnivore,
     label: "carnivore",
-    iconUrl: `${ICON_BASE}/carnivore.svg`,
-    language: { form: "a carnivore" }
+    iconUrl: `${ICON_BASE}/carnivore.svg`
   },
   {
     id: TileIds.Modifier.ActorKindHerbivore,
     label: "herbivore",
-    iconUrl: `${ICON_BASE}/herbivore.svg`,
-    language: { form: "a herbivore" }
+    iconUrl: `${ICON_BASE}/herbivore.svg`
   },
   {
     id: TileIds.Modifier.ActorKindPlant,
     label: "plant",
-    iconUrl: `${ICON_BASE}/plant.svg`,
-    language: { form: "a plant" }
+    iconUrl: `${ICON_BASE}/plant.svg`
   }
 ];
 const AnonActorRef$3 = appExports.param(TileIds.Parameter.AnonymousActorRef, {
@@ -32399,16 +35163,16 @@ function resolveAwayFromTarget(ctx, args) {
       }
     });
     let sum = new appExports.Vector2(0, 0);
-    let count = 0;
+    let count2 = 0;
     if (best1Idx >= 0) {
       sum = sum.add(allPositions.get(best1Idx));
-      count++;
+      count2++;
     }
     if (best2Idx >= 0) {
       sum = sum.add(allPositions.get(best2Idx));
-      count++;
+      count2++;
     }
-    if (count > 0) return sum.mul(1 / count);
+    if (count2 > 0) return sum.mul(1 / count2);
   }
   return resolveTargetPosition(ctx, args);
 }
@@ -32477,14 +35241,12 @@ const modifiers$2 = [
   {
     id: TileIds.Modifier.MovementAvoid,
     label: "avoid",
-    iconUrl: `${ICON_BASE}/avoid.svg`,
-    language: { form: "avoiding" }
+    iconUrl: `${ICON_BASE}/avoid.svg`
   },
   {
     id: TileIds.Modifier.MovementWander,
     label: "wander",
-    iconUrl: `${ICON_BASE}/wander.svg`,
-    language: { form: "wandering" }
+    iconUrl: `${ICON_BASE}/wander.svg`
   },
   { id: TileIds.Modifier.Quickly, label: "quickly", iconUrl: `${ICON_BASE}/quickly.svg` },
   { id: TileIds.Modifier.Slowly, label: "slowly", iconUrl: `${ICON_BASE}/slowly.svg` }
@@ -32659,6 +35421,7 @@ const fnSee = {
   },
   isAsync: false,
   outputType: appExports.CoreTypeIds.Boolean,
+  headOnly: true,
   metadata: { label: "see", iconUrl: `${ICON_BASE}/see.svg` },
   capabilities: SeeSensorCapabilityBitSet
 };
@@ -32666,20 +35429,17 @@ const modifiers$1 = [
   {
     id: TileIds.Modifier.ActorKindCarnivore,
     label: "carnivore",
-    iconUrl: `${ICON_BASE}/carnivore.svg`,
-    language: { form: "a carnivore" }
+    iconUrl: `${ICON_BASE}/carnivore.svg`
   },
   {
     id: TileIds.Modifier.ActorKindHerbivore,
     label: "herbivore",
-    iconUrl: `${ICON_BASE}/herbivore.svg`,
-    language: { form: "a herbivore" }
+    iconUrl: `${ICON_BASE}/herbivore.svg`
   },
   {
     id: TileIds.Modifier.ActorKindPlant,
     label: "plant",
-    iconUrl: `${ICON_BASE}/plant.svg`,
-    language: { form: "a plant" }
+    iconUrl: `${ICON_BASE}/plant.svg`
   },
   { id: TileIds.Modifier.DistanceNearby, label: "nearby", iconUrl: `${ICON_BASE}/nearby.svg` },
   { id: TileIds.Modifier.DistanceFarAway, label: "far away", iconUrl: `${ICON_BASE}/faraway.svg` }
@@ -32725,10 +35485,10 @@ function launchBlip(ctx, args) {
     const now = self2.engine.simTime;
     const state = appExports.getCallSiteState(ctx);
     if (now < state.nextShootTime) return false;
-    let cooldown = 1e3 / DEFAULT_SHOOT_RATE;
+    let cooldown2 = 1e3 / DEFAULT_SHOOT_RATE;
     const rateValue = args.at(kRateSlotId);
     if (rateValue && appExports.isNumberValue(rateValue)) {
-      cooldown = 1e3 / clampShootRate(rateValue.v);
+      cooldown2 = 1e3 / clampShootRate(rateValue.v);
     }
     const target = resolveTargetActor(ctx, args, kAnonActorRefSlotId$1);
     if (self2.energy < SHOOT_ENERGY_COST) return false;
@@ -32760,7 +35520,7 @@ function launchBlip(ctx, args) {
         self2.sprite.setVelocity(body.velocity.x + kickX, body.velocity.y + kickY);
       }
     }
-    state.nextShootTime = now + cooldown;
+    state.nextShootTime = now + cooldown2;
     return true;
   } catch (error2) {
     appExports.logger.error("Error executing shoot action:", error2);
@@ -33388,7 +36148,7 @@ const appTileDocs = [
   }
 ];
 var define_SHIPPED_BRAIN_DEFS_default = { carnivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJDYXJuaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJjaG9tcCEiLAogICAgICAidmFsdWVMYWJlbCI6ICJjaG9tcCEiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAicGFnZSIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJsYWJlbCI6ICJIdW50IgogICAgfQogIF0sCiAgInBhZ2VzIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJuYW1lIjogIkh1bnQiLAogICAgICAicnVsZXMiOiBbCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLmJ1bXAiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5jaG9tcCEiLAogICAgICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIuZHVyYXRpb24iLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+bnVtYmVyOjxudW1iZXI+LT4wLjVbdGltZV9zZWNvbmRzXSIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICJjb21tZW50IjogIlNheSBcImNob21wIVwiIGJyaWVmbHkiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJXaGVuIEkgYnVtcCBhIGhlcmJpdm9yZSwgZWF0IGl0LiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5zZWUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IubW92ZSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIKICAgICAgICAgIF0sCiAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAiZG8iOiBbCiAgICAgICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+c3dpdGNoLXBhZ2UiLAogICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5hbmQgc3RvcCBleGVjdXRpbmcgcnVsZXMuIHJlc3RhcnQgYXQgdGhlIHRvcCBvZiB0aGUgcGFnZSBpbiB0aGUgbmV4dCBmcmFtZSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBzZWUgYSBoZXJiaXZvcmUsIG1vdmUgdG93YXJkIGl0IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", herbivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJIZXJiaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJub20hIiwKICAgICAgInZhbHVlTGFiZWwiOiAibm9tISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogIm51bWJlcjo8bnVtYmVyPiIsCiAgICAgICJ2YWx1ZSI6IDAuNzUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNzUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJwZXJjZW50IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAic3RyaW5nOjxzdHJpbmc+IiwKICAgICAgInZhbHVlIjogInlpa2VzISIsCiAgICAgICJ2YWx1ZUxhYmVsIjogInlpa2VzISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogInBhZ2UiLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibGFiZWwiOiAiRm9yYWdlICYgU3Vydml2ZSIKICAgIH0KICBdLAogICJwYWdlcyI6IFsKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibmFtZSI6ICJGb3JhZ2UgJiBTdXJ2aXZlIiwKICAgICAgInJ1bGVzIjogWwogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQucGxhbnQiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5ub20hIiwKICAgICAgICAgICAgICAgICJ0aWxlLnBhcmFtZXRlci0+cGFyYW1ldGVyLmR1cmF0aW9uIiwKICAgICAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41W3RpbWVfc2Vjb25kc10iCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5zYXkgXCJub20hXCIgYnJpZWZseSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBidW1wIGEgcGxhbnQsIHRha2UgYSBiaXRlLiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQuYXdheWZyb20iLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5xdWlja2x5IiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnF1aWNrbHkiCiAgICAgICAgICBdLAogICAgICAgICAgImNoaWxkcmVuIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNheSIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5zdHJpbmc6PHN0cmluZz4tPnlpa2VzISIsCiAgICAgICAgICAgICAgICAidGlsZS5wYXJhbWV0ZXItPnBhcmFtZXRlci5kdXJhdGlvbiIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5udW1iZXI6PG51bWJlcj4tPjAuNVt0aW1lX3NlY29uZHNdIgogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNoaWxkcmVuIjogW10sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiLi4uYW5kIHNheSBcInlpa2VzIVwiIgogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgImNvbW1lbnQiOiAiSWYgYSBjYXJuaXZvcmUgYnVtcHMgbWUsIGZsZWUhIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPnN0cnVjdDo8QWN0b3JSZWY+LT5tZSIsCiAgICAgICAgICAgICJ0aWxlLmFjY2Vzc29yLT5zdHJ1Y3Q6PEFjdG9yUmVmPi0+ZW5lcmd5IHBjdCIsCiAgICAgICAgICAgICJ0aWxlLm9wLT5sdCIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC43NVtwZXJjZW50XSIKICAgICAgICAgIF0sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLnNlZSIsCiAgICAgICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5wbGFudCIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5tb3ZlIiwKICAgICAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5zd2l0Y2gtcGFnZSIsCiAgICAgICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICAgICAiY29tbWVudCI6ICJpZiBpIHNhdyBhIHBsYW50LCB0aGVuIEknbSBtb3ZpbmcgdG93YXJkIGl0LCBzbyBkb24ndCBydW4gYW55IG1vcmUgcnVsZXMuIgogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiaWYgaSBzZWUgYSBwbGFudCwgbW92ZSB0b3dhcmQgaXQiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJpZiBteSBlbmVyZ3kgaXMgYmVsb3cgNzUlLCBydW4gdGhlIGNoaWxkIHJ1bGVzIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnNsb3dseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5zbG93bHkiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuc2xvd2x5IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIHZlcnkgc2xvd2x5IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", plant: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJQbGFudCBCcmFpbiIsCiAgImNhdGFsb2ciOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAibnVtYmVyOjxudW1iZXI+IiwKICAgICAgInZhbHVlIjogMC41LAogICAgICAidmFsdWVMYWJlbCI6ICIwLjUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJwYWdlIiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgImxhYmVsIjogIlByb3RlY3QiCiAgICB9CiAgXSwKICAicGFnZXMiOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgIm5hbWUiOiAiUHJvdGVjdCIsCiAgICAgICJydWxlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5zZW5zb3Iuc2VlIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNob290IiwKICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIucmF0ZSIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiU2hvb3QgY2Fybml2b3Jlcy4gV2UgZG9uJ3QgbGlrZSB0aGVtISIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXQp9" };
-var define_TILE_DOC_CONTENT_default = { bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nFires when this actor collides with another actor.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` on the **WHEN** side of a rule to detect contact with other actors. Add entity type modifiers to filter to specific kinds of actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "If a carnivore bumps me, flee!"\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->yikes!",\n      "valueType": "string:<string>",\n      "value": "yikes!",\n      "valueLabel": "yikes!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## Modifiers\n\n| Modifier | Description |\n|------|------|\n|`tile:tile.modifier->modifier.actor_kind.plant` | Only fire if bumping a plant|\n|`tile:tile.modifier->modifier.actor_kind.herbivore` | Only fire if bumping a herbivore|\n|`tile:tile.modifier->modifier.actor_kind.carnivore` | Only fire if bumping a carnivore|\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.say`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nConsume energy from the target actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the DO side to take a bite of another actor. This action consumes some of the target actor\'s energy. If the target\'s energy goes to zero, they will die.\n\n**Eat** has a cooldown period. An actor won\'t be able to continuously eat every frame.\n\nCarnivores may eat only herbivores; herbivores may eat only plants.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nFilters detection to carnivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.carnivore` to a sensor or actuator\nto restrict it to carnivores. Carnivores are predator actors that eat herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "Flee from visible carnivores."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '# Far Away\n\nFilters a sensor down to creatures AT LEAST a distance away and drops every creature closer in. It is a hard cut, not a preference: when nothing is out that far, the sensor does not fire at all. One far away keeps creatures at least 300 pixels out, two at least about 424, three at least about 520 -- each extra tile multiplies the squared distance, so the distance itself grows by the square root of the count. Three is the most you can stack, and sight stops at 600 pixels, so three leaves only a thin band to look in.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.faraway` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are off in the distance.\n\n## It is a filter, not a preference\n\nFar away does not mean "pick the most distant one you can find". It draws a line and throws away\neverything nearer than it. If the only carnivore around is 200 pixels away and you asked for far\naway, the rule does not fire -- nothing is out past 300 pixels for it to fire about.\n\nAmong the creatures that do get through, the target is still the **nearest** of them: the nearest\ncreature that is far enough away.\n\n## Stacking is not linear\n\n| Far away tiles | Keeps creatures at least | Which leaves a band of |\n| -------------- | ------------------------ | ---------------------- |\n| 1              | 300 px                   | 300 to 600 px          |\n| 2              | about 424 px             | 424 to 600 px          |\n| 3              | about 520 px             | 520 to 600 px          |\n\nA second far away does not double 300 to 600. The tile works on the **squared** distance and\nmultiplies that by the number of tiles, so the distance you actually get is 300 times the square\nroot of the count: 300, then 300 * sqrt(2) = 424.3, then 300 * sqrt(3) = 519.6.\n\nSight itself reaches only 600 pixels, so each extra tile narrows the band a creature can be spotted\nin rather than reaching further out.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore shows up in the distance, run the other way while there is still time."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nFilters detection to herbivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.herbivore` to a sensor or actuator\nto restrict it to herbivores. Herbivores eat plants and are eaten by carnivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a distant herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-nearby": '# Nearby\n\nFilters a sensor down to creatures WITHIN a distance and drops every creature farther out. It is a hard cut, not a preference: when nothing is inside the distance, the sensor does not fire at all. One nearby keeps creatures within 100 pixels, two within about 71, three within about 58 -- each extra tile divides the squared distance, so the distance itself shrinks by the square root of the count. Three is the most you can stack.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.nearby` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are close by.\n\n## It is a filter, not a preference\n\nNearby does not mean "pick the closest one you can find". It draws a line and throws away\neverything past it. If the nearest carnivore is 150 pixels away and you asked for nearby, the rule\ndoes not fire -- there is nothing within 100 pixels for it to fire about.\n\nAmong the creatures that do get through, the target is the nearest of them.\n\n## Stacking is not linear\n\n| Nearby tiles | Keeps creatures within |\n| ------------ | ---------------------- |\n| 1            | 100 px                 |\n| 2            | about 71 px            |\n| 3            | about 58 px            |\n\nA second nearby does not halve 100 to 50. The tile works on the **squared** distance and divides\nthat by the number of tiles, so the distance you actually get is 100 divided by the square root of\nthe count: 100, then 100 / sqrt(2) = 70.7, then 100 / sqrt(3) = 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is close by, walk over to it -- lunch within reach."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nFilters detection to plant actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.plant` to a sensor or actuator\nto restrict it to plants. Plants are stationary and are eaten by herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nTells the actor to move.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule to make the actor move.\nCombine with modifiers to move toward or away from other actors, or move in a specific direction.\n\nWithout modifiers, the actor moves forward in the direction it is facing.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward the seen plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                           |\n| ------------------------------------------------ | ------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Move forward                                                                          |\n| `tile:tile.modifier->modifier.movement.toward`   | Move toward the target                                                                |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Move away from the target                                                             |\n| `tile:tile.modifier->modifier.movement.avoid`    | Move to avoid the target                                                              |\n| `tile:tile.modifier->modifier.movement.wander`   | Wander around the map                                                                 |\n| `tile:tile.modifier->modifier.quickly`           | Move quickly. Up to three instances of this tile may be added, to increase the effect |\n| `tile:tile.modifier->modifier.slowly`            | Move slowly. Up to three instances of this tile may be added, to increase the effect  |\n\n| Parameter                                 | Type     | Description                                                                                                                                                 |\n| ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to move toward or away from. If not provided, the best target will be inferred from context. Default: `tile:tile.literal->struct:<actorRef>->it` |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                                                                               |\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.sensor->sensor.see`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The shot fired\n\nTrue when the `shoot` call just made actually launched a blip, and false when it\nlaunched nothing because the rate cooldown was still running, the shooter could\nnot pay the energy, or the world had no blip to give.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` in the rule that shoots or in\nany rule below it. Every `shoot` call sets it, so a creature can count the blips\nit really sent instead of the times it tried.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.actuator->actuator.turn",\n            "tile.modifier->modifier.turn.around"\n          ],\n          "children": [],\n          "comment": "Turn around, but only on the thinks a blip really went out."\n        }\n      ],\n      "comment": "Shoot at every carnivore in sight."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nDisplays a text bubble above the actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule to show a message to show a speech bubble. If you omit something to say, any existing speech bubble will be closed.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "Say \\"Bumped!\\" when bumping another actor."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                          |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------ |\n| (anonymous)                               | `Text`   | The text to show in the speech bubble. If omitted, closes the current speech bubble. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the speech bubble should show, in seconds. Default: `5`                     |\n\n## See Also\n\n`tile:tile.lit.factory->string`\n`tile:tile.var.factory->string`\n`tile:tile.parameter->parameter.duration`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nFires when this creature can see another one. Sight is a cone pointing wherever the creature faces, reaching 600 pixels: carnivores and herbivores see 234 degrees wide, plants see all the way around. When several creatures pass the modifiers, the target is the nearest of them. Sight refreshes every third tick, so the answer can be up to two ticks old. In the game world crates block the view; boundary walls never do, and a rehearsal arena holds no crates at all.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` on the **WHEN** side of a rule to detect other actors in visible range.\nCombine with modifier tiles like `tile:tile.modifier->modifier.actor_kind.carnivore` or\n`tile:tile.modifier->modifier.actor_kind.plant` to filter what is detected.\n\n## What a creature can see\n\nSight is a cone, not a circle. The cone points wherever the creature is facing, and it stops at\n600 pixels -- a bit over half the width of the 1024-pixel-wide world.\n\n| Creature  | How wide the cone is    | How far it reaches |\n| --------- | ----------------------- | ------------------ |\n| carnivore | 234 degrees             | 600 px             |\n| herbivore | 234 degrees             | 600 px             |\n| plant     | all around, 360 degrees | 600 px             |\n\nSo a creature can be standing very close and still be invisible, if it is behind you.\n\n## Only one target, and it is the nearest\n\nSeveral creatures can pass the modifiers at the same time. `tile:tile.sensor->sensor.see` picks the\n**nearest** of them as the target, and that is the one\n`tile:tile.modifier->modifier.movement.toward` steers at. The others are not thrown away:\n`tile:tile.actuator->actuator.move` with `tile:tile.modifier->modifier.movement.awayfrom` backs off\nfrom the middle of the two nearest instead of just the one.\n\n## Crates block the view\n\nIn the game world, crates block line of sight. A creature standing behind a crate is not seen, even\nwhen it is well inside the cone and well inside 600 pixels. The boundary walls around the edge of\nthe world never block sight.\n\nA rehearsal arena holds no crates. If a rehearsal sees nothing, the reason is distance or facing --\nnever a crate.\n\n## Sight refreshes every third tick\n\nA creature re-checks what it can see on every third tick, and reuses the last answer in between.\nA creature that dies in between drops out of that answer at once, so see never targets one that is\ngone. Right at the edge of a distance filter, that can make a rule look like it fires only some of the\ntime. That is the refresh cadence showing through, not chance.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a nearby herbivore in vision range."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers\n\n| Tile                                                | Description                                                                                              |\n| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only see carnivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only see herbivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only see plants                                                                                          |\n| `tile:tile.modifier->modifier.distance.nearby`      | Keep only creatures within 100 px. Add up to three to tighten it: 100 px, then about 71, then about 58.   |\n| `tile:tile.modifier->modifier.distance.faraway`     | Keep only creatures at least 300 px out. Add up to three to push it out: 300 px, then about 424, then about 520. |\n\nYou may stack nearby or far away, but not both on the same `tile:tile.sensor->sensor.see`.\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.shoot`\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nLaunch a blip projectile.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule to launch blips. Launching blips consumes energy. If the actor doesn\'t have enough energy, it will not be able to shoot.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "Shoot blips at the nearby carnivore at a rate of 3 per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                             | Type   | Description                                              |\n| ------------------------------------- | ------ | -------------------------------------------------------- |\n| `tile:tile.parameter->parameter.rate` | Number | The per-second rate of fire. Maximum: `5`. Default: `2`. |\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nChanges the actor\'s facing direction.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule to change facing direction.\nWithout modifiers, the actor turns continuously around. Combine with modifiers to turn\ntoward or away from specific actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Turns toward the detected carnivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                            |\n| ------------------------------------------------ | -------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turn toward the target                                                                 |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turn away from the target                                                              |\n| `tile:tile.modifier->modifier.turn.around`       | Turn around                                                                            |\n| `tile:tile.modifier->modifier.turn.left`         | Turn left                                                                              |\n| `tile:tile.modifier->modifier.turn.right`        | Turn right                                                                             |\n| `tile:tile.modifier->modifier.direction.north`   | Turn north (screen up)                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turn south (screen down)                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turn north (screen right)                                                              |\n| `tile:tile.modifier->modifier.direction.west`    | Turn north (screen left)                                                               |\n| `tile:tile.modifier->modifier.quickly`           | Turn quickly. Up to three instances of this tile may be added, to increase the effect. |\n| `tile:tile.modifier->modifier.slowly`            | Turn slowly. Up to three instances of this tile may be added, to increase the effect.  |\n\n| Parameter                                 | Type     | Description                                                                                             |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to turn toward or away from. If not provided, the best target will be inferred from context. |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                           |\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.sensor->sensor.see`\n' };
+var define_TILE_DOC_CONTENT_default = { bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nFires when this actor collides with another actor.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` on the **WHEN** side of a rule to detect contact with other actors. Add entity type modifiers to filter to specific kinds of actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "If a carnivore bumps me, flee!"\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->yikes!",\n      "valueType": "string:<string>",\n      "value": "yikes!",\n      "valueLabel": "yikes!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## Modifiers\n\n| Modifier | Description |\n|------|------|\n|`tile:tile.modifier->modifier.actor_kind.plant` | Only fire if bumping a plant|\n|`tile:tile.modifier->modifier.actor_kind.herbivore` | Only fire if bumping a herbivore|\n|`tile:tile.modifier->modifier.actor_kind.carnivore` | Only fire if bumping a carnivore|\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.say`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nConsume energy from the target actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the DO side to take a bite of another actor. This action consumes some of the target actor\'s energy. If the target\'s energy goes to zero, they will die.\n\n**Eat** has a cooldown period. An actor won\'t be able to continuously eat every frame.\n\nCarnivores may eat only herbivores; herbivores may eat only plants.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nFilters detection to carnivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.carnivore` to a sensor or actuator\nto restrict it to carnivores. Carnivores are predator actors that eat herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "Flee from visible carnivores."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '# Far Away\n\nLimits a sensor to creatures AT LEAST a distance away and ignores every creature closer than that. It is a cutoff: when no creature is at least that far away, the sensor does not fire at all. One far away keeps creatures at least 300 pixels away, two at least about 424, three at least about 520 -- each extra tile multiplies the squared distance, so the distance itself grows by the square root of the count. Three is the most you can add, and sight reaches only 600 pixels, so with three, only creatures from about 520 to 600 pixels away can be seen.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.faraway` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are off in the distance.\n\n## It is a cutoff\n\nFar away does not mean "pick the most distant one you can find". It is a cutoff: creatures closer\nthan the distance are ignored. If the only carnivore around is 200 pixels away and you added far\naway, the rule does not fire, because no carnivore is at least 300 pixels away.\n\nAmong the creatures far enough away, the target is still the **nearest** of them: the nearest\ncreature that is far enough away.\n\n## Adding more than one\n\n| Far away tiles | Keeps creatures at least | Visible distances      |\n| -------------- | ------------------------ | ---------------------- |\n| 1              | 300 px                   | 300 to 600 px          |\n| 2              | about 424 px             | 424 to 600 px          |\n| 3              | about 520 px             | 520 to 600 px          |\n\nA second far away does not double 300 to 600. The tile works on the **squared** distance and\nmultiplies that by the number of tiles, so the distance you actually get is 300 times the square\nroot of the count: 300, then 300 * sqrt(2) = 424.3, then 300 * sqrt(3) = 519.6.\n\nSight itself reaches only 600 pixels, so each extra tile narrows the range of distances at which a\ncreature can be seen, instead of extending it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is seen far away, move away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nFilters detection to herbivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.herbivore` to a sensor or actuator\nto restrict it to herbivores. Herbivores eat plants and are eaten by carnivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a distant herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-nearby": '# Nearby\n\nLimits a sensor to creatures WITHIN a distance and ignores every creature farther away. It is a cutoff: when no creature is within the distance, the sensor does not fire at all. One nearby keeps creatures within 100 pixels, two within about 71, three within about 58 -- each extra tile divides the squared distance, so the distance itself shrinks by the square root of the count. Three is the most you can add.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.nearby` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are close by.\n\n## It is a cutoff\n\nNearby does not mean "pick the closest one you can find". It is a cutoff: creatures farther than\nthe distance are ignored. If the nearest carnivore is 150 pixels away and you added nearby, the\nrule does not fire, because no carnivore is within 100 pixels.\n\nAmong the creatures within the distance, the target is the nearest of them.\n\n## Adding more than one\n\n| Nearby tiles | Keeps creatures within |\n| ------------ | ---------------------- |\n| 1            | 100 px                 |\n| 2            | about 71 px            |\n| 3            | about 58 px            |\n\nA second nearby does not halve 100 to 50. The tile works on the **squared** distance and divides\nthat by the number of tiles, so the distance you actually get is 100 divided by the square root of\nthe count: 100, then 100 / sqrt(2) = 70.7, then 100 / sqrt(3) = 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is close by, move toward it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nFilters detection to plant actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.plant` to a sensor or actuator\nto restrict it to plants. Plants are stationary and are eaten by herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nTells the actor to move.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule to make the actor move.\nCombine with modifiers to move toward or away from other actors, or move in a specific direction.\n\nWithout modifiers, the actor moves forward in the direction it is facing.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward the seen plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                           |\n| ------------------------------------------------ | ------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Move forward                                                                          |\n| `tile:tile.modifier->modifier.movement.toward`   | Move toward the target                                                                |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Move away from the target                                                             |\n| `tile:tile.modifier->modifier.movement.avoid`    | Move to avoid the target                                                              |\n| `tile:tile.modifier->modifier.movement.wander`   | Wander around the map                                                                 |\n| `tile:tile.modifier->modifier.quickly`           | Move quickly. Up to three instances of this tile may be added, to increase the effect |\n| `tile:tile.modifier->modifier.slowly`            | Move slowly. Up to three instances of this tile may be added, to increase the effect  |\n\n| Parameter                                 | Type     | Description                                                                                                                                                 |\n| ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to move toward or away from. If not provided, the best target will be inferred from context. Default: `tile:tile.literal->struct:<actorRef>->it` |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                                                                               |\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.sensor->sensor.see`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The shot fired\n\nTrue when the `shoot` call just made actually launched a blip, and false when it\nlaunched nothing because the rate cooldown was still running, the shooter could\nnot pay the energy, or no blip was available.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` after the `shoot` call on the DO\nside of the rule that shoots, or anywhere in a rule nested under that rule, as in the\nexample below. Every `shoot`\ncall sets it, so a creature can count the blips it really sent instead of the times\nit tried.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.actuator->actuator.turn",\n            "tile.modifier->modifier.turn.around"\n          ],\n          "children": [],\n          "comment": "Turn around, but only on the frames where a blip was actually launched."\n        }\n      ],\n      "comment": "Shoot at every carnivore in sight."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nDisplays a text bubble above the actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule to show a message to show a speech bubble. If you omit something to say, any existing speech bubble will be closed.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "Say \\"Bumped!\\" when bumping another actor."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                          |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------ |\n| (anonymous)                               | `Text`   | The text to show in the speech bubble. If omitted, closes the current speech bubble. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the speech bubble should show, in seconds. Default: `5`                     |\n\n## See Also\n\n`tile:tile.lit.factory->string`\n`tile:tile.var.factory->string`\n`tile:tile.parameter->parameter.duration`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nFires when this creature can see another one. Sight is a cone pointing wherever the creature faces, reaching 600 pixels: carnivores and herbivores see 234 degrees wide, plants see all the way around. When several creatures pass the modifiers, the target is the nearest of them. What a creature sees is updated every third frame, so the result can be up to two frames old. In the game world crates block the view; boundary walls never do, and a rehearsal arena holds no crates at all.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` on the **WHEN** side of a rule to detect other actors in visible range.\nCombine with modifier tiles like `tile:tile.modifier->modifier.actor_kind.carnivore` or\n`tile:tile.modifier->modifier.actor_kind.plant` to filter what is detected.\n\n## What a creature can see\n\nSight is a cone, not a circle. The cone points wherever the creature is facing, and it stops at\n600 pixels -- a bit over half the width of the 1024-pixel-wide world.\n\n| Creature  | How wide the cone is    | How far it reaches |\n| --------- | ----------------------- | ------------------ |\n| carnivore | 234 degrees             | 600 px             |\n| herbivore | 234 degrees             | 600 px             |\n| plant     | all around, 360 degrees | 600 px             |\n\nSo a creature can be standing very close and still be invisible, if it is behind you.\n\n## Only one target, and it is the nearest\n\nSeveral creatures can pass the modifiers at the same time. `tile:tile.sensor->sensor.see` picks the\n**nearest** of them as the target, and that is the one\n`tile:tile.modifier->modifier.movement.toward` steers at. The others are still used:\n`tile:tile.actuator->actuator.move` with `tile:tile.modifier->modifier.movement.awayfrom` backs off\nfrom the middle of the two nearest instead of just the one.\n\n## Crates block the view\n\nIn the game world, crates block line of sight. A creature standing behind a crate is not seen, even\nwhen it is well inside the cone and well inside 600 pixels. The boundary walls around the edge of\nthe world never block sight.\n\nA rehearsal arena holds no crates. If a rehearsal sees nothing, the reason is distance or facing --\nnever a crate.\n\n## Sight updates every third frame\n\nA creature updates what it can see every third frame, and uses the last result in between. A\ncreature that dies in between is removed from that result at once, so see never targets one that is\ngone. For a creature right at the edge of a distance cutoff, this can make a rule seem to fire only\nsome of the time. The cause is the update every third frame, not chance.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a nearby herbivore in vision range."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers\n\n| Tile                                                | Description                                                                                              |\n| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only see carnivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only see herbivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only see plants                                                                                          |\n| `tile:tile.modifier->modifier.distance.nearby`      | Keep only creatures within 100 px. Add up to three to shorten the distance: 100 px, then about 71, then about 58. |\n| `tile:tile.modifier->modifier.distance.faraway`     | Keep only creatures at least 300 px away. Add up to three to lengthen the distance: 300 px, then about 424, then about 520. |\n\nYou may add more than one nearby or more than one far away, but not both on the same `tile:tile.sensor->sensor.see`.\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.shoot`\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nLaunch a blip projectile.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule to launch blips. Launching blips consumes energy. If the actor doesn\'t have enough energy, it will not be able to shoot.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "Shoot blips at the nearby carnivore at a rate of 3 per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                             | Type   | Description                                              |\n| ------------------------------------- | ------ | -------------------------------------------------------- |\n| `tile:tile.parameter->parameter.rate` | Number | The per-second rate of fire. Maximum: `5`. Default: `2`. |\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nChanges the actor\'s facing direction.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule to change facing direction.\nWithout modifiers, the actor turns continuously around. Combine with modifiers to turn\ntoward or away from specific actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Turns toward the detected carnivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                            |\n| ------------------------------------------------ | -------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turn toward the target                                                                 |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turn away from the target                                                              |\n| `tile:tile.modifier->modifier.turn.around`       | Turn around                                                                            |\n| `tile:tile.modifier->modifier.turn.left`         | Turn left                                                                              |\n| `tile:tile.modifier->modifier.turn.right`        | Turn right                                                                             |\n| `tile:tile.modifier->modifier.direction.north`   | Turn north (screen up)                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turn south (screen down)                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turn north (screen right)                                                              |\n| `tile:tile.modifier->modifier.direction.west`    | Turn north (screen left)                                                               |\n| `tile:tile.modifier->modifier.quickly`           | Turn quickly. Up to three instances of this tile may be added, to increase the effect. |\n| `tile:tile.modifier->modifier.slowly`            | Turn slowly. Up to three instances of this tile may be added, to increase the effect.  |\n\n| Parameter                                 | Type     | Description                                                                                             |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to turn toward or away from. If not provided, the best target will be inferred from context. |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                           |\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.sensor->sensor.see`\n' };
 function injectedContent() {
   if (typeof define_TILE_DOC_CONTENT_default !== "object" || typeof define_SHIPPED_BRAIN_DEFS_default !== "object") {
     throw new Error(
@@ -33686,11 +36446,11 @@ function requireCommon() {
       if (list2.map) {
         return list2.map(func);
       }
-      var mapped = [];
+      var mapped2 = [];
       for (var i = 0; i < list2.length; i += 1) {
-        mapped.push(func(list2[i]));
+        mapped2.push(func(list2[i]));
       }
-      return mapped;
+      return mapped2;
     };
     Common.topologicalSort = function(graph) {
       var result = [], visited = [], temp = [];
@@ -38503,8 +41263,8 @@ function queryVisibleActors(self2, grid, range, halfAngle, allObstacles, out) {
       const ody = obs.cy - oy;
       const distSq = odx * odx + ody * ody;
       const cullRadius = Math.sqrt(obs.cullRadiusSq);
-      const threshold = range + cullRadius;
-      if (distSq <= threshold * threshold) {
+      const threshold2 = range + cullRadius;
+      if (distSq <= threshold2 * threshold2) {
         nearObstacles.push(obs);
       }
     }
@@ -38857,8 +41617,8 @@ const _Engine = class _Engine {
     return query ? query.entities : [];
   }
   /** Set the desired population target for an archetype (0-100). */
-  setDesiredCount(archetype, count) {
-    this.desiredCounts[archetype] = Math.max(0, Math.min(100, Math.round(count)));
+  setDesiredCount(archetype, count2) {
+    this.desiredCounts[archetype] = Math.max(0, Math.min(100, Math.round(count2)));
   }
   /** Get the current desired population target for an archetype. */
   getDesiredCount(archetype) {
@@ -38952,9 +41712,9 @@ const _Engine = class _Engine {
       const y = row * cellSize;
       const rowOff = row * numCols;
       for (let col = 0; col < numCols; col++) {
-        const count = cells[col + rowOff].length;
-        if (count === 0) continue;
-        const color = heatColor(count / maxCount);
+        const count2 = cells[col + rowOff].length;
+        if (count2 === 0) continue;
+        const color = heatColor(count2 / maxCount);
         const x = col * cellSize;
         gfx.fillStyle(color, 0.15);
         gfx.fillRect(x, y, cellSize, cellSize);
@@ -39571,7 +42331,7 @@ async function createRehearsalWorld(options) {
     shutdown: () => engine.shutdown()
   };
 }
-var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "529d4af052c4810cd0eaf17e3ecdd8e61efaf3a0c3dd7239d7d3c0e2f0e60d35" };
+var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "615ffa0e1734bb7fe23c38be0ae082afd75af3f802234642b3c9f1d1605c9dd8" };
 const buildStamp = typeof define_BUILD_STAMP_default === "object" ? define_BUILD_STAMP_default : void 0;
 const MANIFEST = {
   target: "ecosim, a top-down world of creatures",
