@@ -619,6 +619,7 @@ function requireAbiIds() {
     CoreFuncId2[CoreFuncId2["ShaperChanged"] = 120] = "ShaperChanged";
     CoreFuncId2[CoreFuncId2["ShaperSmoothed"] = 121] = "ShaperSmoothed";
     CoreFuncId2[CoreFuncId2["ShaperRamp"] = 122] = "ShaperRamp";
+    CoreFuncId2[CoreFuncId2["ConvEnumToValue"] = 123] = "ConvEnumToValue";
   })(CoreFuncId || (abiIds.CoreFuncId = CoreFuncId = {}));
   abiIds.CoreHostActions = {
     SwitchPage: { key: "switch-page", actionId: 0, fnId: CoreFuncId.ActuatorSwitchPage },
@@ -649,15 +650,15 @@ function requireAbiIds() {
   return abiIds;
 }
 var actionRegistry = {};
-var error = {};
+var error$1 = {};
 var hasRequiredError;
 function requireError() {
-  if (hasRequiredError) return error;
+  if (hasRequiredError) return error$1;
   hasRequiredError = 1;
-  Object.defineProperty(error, "__esModule", { value: true });
-  error.Error = void 0;
-  error.Error = globalThis.Error;
-  return error;
+  Object.defineProperty(error$1, "__esModule", { value: true });
+  error$1.Error = void 0;
+  error$1.Error = globalThis.Error;
+  return error$1;
 }
 var math = {};
 var hasRequiredMath;
@@ -1246,28 +1247,28 @@ function requireStream() {
         this.readChunkStack = state.chunkStack;
       }
       // ---- Chunk support ----
-      pushChunk(tag, version) {
+      pushChunk(tag, version2) {
         const chunkStream = new MemoryStream();
-        this.chunkStack.push({ tag, version, stream: chunkStream });
+        this.chunkStack.push({ tag, version: version2, stream: chunkStream });
       }
       popChunk() {
         if (this.chunkStack.length === 0) {
           throw new error_1.Error("popChunk called without matching pushChunk");
         }
-        const { tag, version, stream: chunkStream } = this.chunkStack.pop();
+        const { tag, version: version2, stream: chunkStream } = this.chunkStack.pop();
         const chunkBytes = chunkStream.toBytes();
         const src = MemoryStream.toU8(chunkBytes);
         if (this.chunkStack.length > 0) {
           const parentStream = this.chunkStack[this.chunkStack.length - 1].stream;
           parentStream.writeDataTypeDirect(stream_types_1.DataType.Chunk);
           parentStream.writeRawU32Direct(tag);
-          parentStream.writeRawU32Direct(version);
+          parentStream.writeRawU32Direct(version2);
           parentStream.writeRawU32Direct(src.length);
           parentStream.writeRawBytesDirect(src, src.length);
         } else {
           this.writeDataTypeDirect(stream_types_1.DataType.Chunk);
           this.writeRawU32Direct(tag);
-          this.writeRawU32Direct(version);
+          this.writeRawU32Direct(version2);
           this.writeRawU32Direct(src.length);
           this.writeRawBytesDirect(src, src.length);
         }
@@ -1278,14 +1279,14 @@ function requireStream() {
         if (t !== tag) {
           throw new error_1.Error(`Chunk tag mismatch: expected ${(0, primitives_1.fromFourCC)(tag)}, got ${(0, primitives_1.fromFourCC)(t)}`);
         }
-        const version = this.readRawU32();
+        const version2 = this.readRawU32();
         const len = this.readRawU32();
         const endPos = this.rpos + len;
         if (endPos > this.wpos) {
           throw new error_1.Error(`Chunk extends beyond buffer: endPos=${endPos}, wpos=${this.wpos}`);
         }
-        this.readChunkStack.push({ tag, version, endPos });
-        return version;
+        this.readChunkStack.push({ tag, version: version2, endPos });
+        return version2;
       }
       leaveChunk() {
         if (this.readChunkStack.length === 0) {
@@ -1463,13 +1464,13 @@ function requireStream() {
   })(stream);
   return stream;
 }
-var string = {};
+var string$1 = {};
 var hasRequiredString;
 function requireString() {
-  if (hasRequiredString) return string;
+  if (hasRequiredString) return string$1;
   hasRequiredString = 1;
-  Object.defineProperty(string, "__esModule", { value: true });
-  string.StringUtils = void 0;
+  Object.defineProperty(string$1, "__esModule", { value: true });
+  string$1.StringUtils = void 0;
   var StringUtils;
   (function(StringUtils2) {
     function startsWith(str, searchString, position = 0) {
@@ -1575,8 +1576,8 @@ function requireString() {
       return Math.abs(hash2);
     }
     StringUtils2.hash = hash;
-  })(StringUtils || (string.StringUtils = StringUtils = {}));
-  return string;
+  })(StringUtils || (string$1.StringUtils = StringUtils = {}));
+  return string$1;
 }
 var types$1 = {};
 var hasRequiredTypes$1;
@@ -1603,10 +1604,10 @@ function requireTypes$1() {
       return typeof value2 === "function";
     }
     TypeUtils2.isFunction = isFunction;
-    function isObject(value2) {
+    function isObject2(value2) {
       return typeof value2 === "object" && value2 !== null;
     }
-    TypeUtils2.isObject = isObject;
+    TypeUtils2.isObject = isObject2;
     function isArray(value2) {
       return Array.isArray(value2);
     }
@@ -1923,6 +1924,8 @@ function requireTileIds() {
         return mkSensorTileId(actionId);
       case "actuator":
         return mkActuatorTileId(actionId);
+      case "shaper":
+        return mkShaperTileId(actionId);
       default:
         return (0, assert_1.assertUnreachable)(kind);
     }
@@ -1969,6 +1972,8 @@ function requireValue() {
     exports$1.mkClosedStructValue = mkClosedStructValue;
     exports$1.mkClosedStructValueByName = mkClosedStructValueByName;
     exports$1.getClosedStructFieldByName = getClosedStructFieldByName;
+    exports$1.getAddedField = getAddedField;
+    exports$1.setAddedField = setAddedField;
     exports$1.mkNativeStructValue = mkNativeStructValue;
     exports$1.mkListValue = mkListValue;
     exports$1.mkFunctionValue = mkFunctionValue;
@@ -2115,9 +2120,28 @@ function requireValue() {
       return mkClosedStructValue(typeDef.typeId, fieldsByIndex);
     }
     function getClosedStructFieldByName(typeDef, source, fieldName) {
-      var _a;
+      var _a2;
       const fieldIndex = typeDef.fieldIndexByName.get(fieldName);
-      return fieldIndex === void 0 ? void 0 : (_a = source.v) == null ? void 0 : _a.at(fieldIndex);
+      return fieldIndex === void 0 ? void 0 : (_a2 = source.v) == null ? void 0 : _a2.at(fieldIndex);
+    }
+    function findAddedField(source, name) {
+      var _a2;
+      return (_a2 = source.added) == null ? void 0 : _a2.find((field) => field.name === name);
+    }
+    function getAddedField(source, name) {
+      var _a2;
+      return (_a2 = findAddedField(source, name)) == null ? void 0 : _a2.value;
+    }
+    function setAddedField(target, name, value2) {
+      const field = findAddedField(target, name);
+      if (field !== void 0) {
+        field.value = value2;
+        return;
+      }
+      if (target.added === void 0) {
+        target.added = list_1.List.empty();
+      }
+      target.added.push({ name, value: value2 });
     }
     function mkNativeStructValue(typeId, native) {
       return { t: type_defs_1.NativeType.Struct, typeId, v: list_1.List.empty(), native };
@@ -2252,32 +2276,29 @@ function requireValue() {
       return (v == null ? void 0 : v.t) === "err";
     }
     function forEachValueTypeId(value2, cb) {
-      var _a;
-      switch (value2.t) {
-        case type_defs_1.NativeType.Enum:
-          cb(value2.typeId);
+      const entered = new dict_1.Dict();
+      const visit = (item) => {
+        var _a2, _b;
+        if (item.t === type_defs_1.NativeType.Enum) {
+          cb(item.typeId);
           return;
-        case type_defs_1.NativeType.List:
-          cb(value2.typeId);
-          value2.v.forEach((item) => {
-            forEachValueTypeId(item, cb);
+        }
+        if (item.t !== type_defs_1.NativeType.List && item.t !== type_defs_1.NativeType.Map && item.t !== type_defs_1.NativeType.Struct) {
+          return;
+        }
+        if (entered.has(item)) {
+          return;
+        }
+        entered.set(item, true);
+        cb(item.typeId);
+        (_a2 = item.v) == null ? void 0 : _a2.forEach(visit);
+        if (item.t === type_defs_1.NativeType.Struct) {
+          (_b = item.added) == null ? void 0 : _b.forEach((field) => {
+            visit(field.value);
           });
-          return;
-        case type_defs_1.NativeType.Map:
-          cb(value2.typeId);
-          value2.v.forEach((item) => {
-            forEachValueTypeId(item, cb);
-          });
-          return;
-        case type_defs_1.NativeType.Struct:
-          cb(value2.typeId);
-          (_a = value2.v) == null ? void 0 : _a.forEach((item) => {
-            forEachValueTypeId(item, cb);
-          });
-          return;
-        default:
-          return;
-      }
+        }
+      };
+      visit(value2);
     }
   })(value);
   return value;
@@ -2306,7 +2327,7 @@ function requireFunctionDefs() {
   const tile_ids_1 = /* @__PURE__ */ requireTileIds();
   const value_1 = /* @__PURE__ */ requireValue();
   function validateArgSpec(argSpec, repeated) {
-    var _a;
+    var _a2;
     const where = argSpec.name ?? argSpec.tileId;
     if (argSpec.default !== void 0 && argSpec.derived !== void 0) {
       throw new error_1.Error(`Arg ${where} declares both a default and derived; an empty slot means one or the other`);
@@ -2318,7 +2339,7 @@ function requireFunctionDefs() {
       if (argSpec.anonymous === true) {
         throw new error_1.Error(`Arg ${argSpec.tileId} declares optionalValue on an anonymous slot; an anonymous slot has no word`);
       }
-      if (((_a = (0, tile_ids_1.parseTileId)(argSpec.tileId)) == null ? void 0 : _a.area) === "modifier") {
+      if (((_a2 = (0, tile_ids_1.parseTileId)(argSpec.tileId)) == null ? void 0 : _a2.area) === "modifier") {
         throw new error_1.Error(`Arg ${argSpec.tileId} declares optionalValue on a modifier; a modifier has no value`);
       }
       if (repeated === true) {
@@ -2414,29 +2435,29 @@ function requireFunctionDefs() {
   }
   function anonymousArgsWithin(spec) {
     const out = [];
-    const visit = (node) => {
-      switch (node.type) {
+    const visit = (node2) => {
+      switch (node2.type) {
         case "arg":
-          if (node.anonymous === true)
-            out.push(node);
+          if (node2.anonymous === true)
+            out.push(node2);
           return;
         case "seq":
         case "bag":
-          for (const item of node.items)
+          for (const item of node2.items)
             visit(item);
           return;
         case "choice":
-          for (const option of node.options)
+          for (const option of node2.options)
             visit(option);
           return;
         case "optional":
         case "repeat":
-          visit(node.item);
+          visit(node2.item);
           return;
         case "conditional":
-          visit(node.then);
-          if (node.else)
-            visit(node.else);
+          visit(node2.then);
+          if (node2.else)
+            visit(node2.else);
           return;
         default: {
           return;
@@ -2447,35 +2468,35 @@ function requireFunctionDefs() {
     return out;
   }
   function outermostChoiceHolding(callSpec2, arg) {
-    const holds = (node) => {
-      switch (node.type) {
+    const holds = (node2) => {
+      switch (node2.type) {
         case "arg":
-          return node === arg;
+          return node2 === arg;
         case "seq":
         case "bag":
-          return node.items.some(holds);
+          return node2.items.some(holds);
         case "choice":
-          return node.options.some(holds);
+          return node2.options.some(holds);
         case "optional":
         case "repeat":
-          return holds(node.item);
+          return holds(node2.item);
         case "conditional":
-          return holds(node.then) || node.else !== void 0 && holds(node.else);
+          return holds(node2.then) || node2.else !== void 0 && holds(node2.else);
         default: {
-          const _exhaustive = node;
+          const _exhaustive = node2;
           return _exhaustive;
         }
       }
     };
-    const find = (node) => {
-      switch (node.type) {
+    const find = (node2) => {
+      switch (node2.type) {
         case "arg":
           return void 0;
         case "choice":
-          return holds(node) ? node : void 0;
+          return holds(node2) ? node2 : void 0;
         case "seq":
         case "bag":
-          for (const item of node.items) {
+          for (const item of node2.items) {
             const found = find(item);
             if (found)
               return found;
@@ -2483,11 +2504,11 @@ function requireFunctionDefs() {
           return void 0;
         case "optional":
         case "repeat":
-          return find(node.item);
+          return find(node2.item);
         case "conditional":
-          return find(node.then) ?? (node.else ? find(node.else) : void 0);
+          return find(node2.then) ?? (node2.else ? find(node2.else) : void 0);
         default: {
-          const _exhaustive = node;
+          const _exhaustive = node2;
           return _exhaustive;
         }
       }
@@ -2898,6 +2919,9 @@ function requireBrainProgramCodec() {
       if (json.injectCtxTypeIdx !== void 0) {
         fn.injectCtxTypeIdx = json.injectCtxTypeIdx;
       }
+      if (json.takesReceiver) {
+        fn.takesReceiver = true;
+      }
       return fn;
     }
     function typeEntryFromJson(json) {
@@ -3036,7 +3060,8 @@ function requireBrainProgramCodec() {
         code: (0, json_container_codec_1.listToJson)(fn.code, instructionToJson),
         numParams: fn.numParams,
         ...fn.numLocals !== void 0 ? { numLocals: fn.numLocals } : {},
-        ...fn.injectCtxTypeIdx !== void 0 ? { injectCtxTypeIdx: fn.injectCtxTypeIdx } : {}
+        ...fn.injectCtxTypeIdx !== void 0 ? { injectCtxTypeIdx: fn.injectCtxTypeIdx } : {},
+        ...fn.takesReceiver ? { takesReceiver: true } : {}
       };
     }
     function instructionToJson(instruction) {
@@ -3089,6 +3114,8 @@ function requireBytecode() {
     Object.defineProperty(exports$1, "__esModule", { value: true });
     exports$1.OPERAND_SCHEMA = exports$1.BYTECODE_VERSION = exports$1.Op = void 0;
     exports$1.instrOperandMismatch = instrOperandMismatch;
+    exports$1.isCallInstruction = isCallInstruction;
+    exports$1.callSiteCount = callSiteCount;
     var Op;
     (function(Op2) {
       Op2[Op2["PUSH_CONST_VAL"] = 0] = "PUSH_CONST_VAL";
@@ -3143,7 +3170,7 @@ function requireBytecode() {
       Op2[Op2["RESERVED_111"] = 111] = "RESERVED_111";
       Op2[Op2["RESERVED_112"] = 112] = "RESERVED_112";
       Op2[Op2["STRUCT_COPY_EXCEPT"] = 113] = "STRUCT_COPY_EXCEPT";
-      Op2[Op2["STRUCT_GET_FIELD"] = 114] = "STRUCT_GET_FIELD";
+      Op2[Op2["RESERVED_114"] = 114] = "RESERVED_114";
       Op2[Op2["STRUCT_SET_FIELD"] = 115] = "STRUCT_SET_FIELD";
       Op2[Op2["STRUCT_DEEP_COPY"] = 116] = "STRUCT_DEEP_COPY";
       Op2[Op2["GET_FIELD"] = 120] = "GET_FIELD";
@@ -3156,6 +3183,7 @@ function requireBytecode() {
       Op2[Op2["INSTANCE_OF"] = 151] = "INSTANCE_OF";
       Op2[Op2["CALL_INDIRECT"] = 160] = "CALL_INDIRECT";
       Op2[Op2["CALL_INDIRECT_ARGS"] = 161] = "CALL_INDIRECT_ARGS";
+      Op2[Op2["CALL_MEMBER_ARGS"] = 162] = "CALL_MEMBER_ARGS";
       Op2[Op2["MAKE_CLOSURE"] = 170] = "MAKE_CLOSURE";
       Op2[Op2["LOAD_CAPTURE"] = 171] = "LOAD_CAPTURE";
       Op2[Op2["WHEN_END_CHAIN"] = 172] = "WHEN_END_CHAIN";
@@ -3220,8 +3248,8 @@ function requireBytecode() {
       // Reserved (see Op enum).
       [Op.RESERVED_111]: [],
       [Op.RESERVED_112]: [],
+      [Op.RESERVED_114]: [],
       [Op.STRUCT_COPY_EXCEPT]: [UVAR, UVAR_OPT],
-      [Op.STRUCT_GET_FIELD]: [UVAR],
       [Op.STRUCT_SET_FIELD]: [UVAR],
       [Op.STRUCT_DEEP_COPY]: [],
       [Op.GET_FIELD]: [],
@@ -3234,6 +3262,7 @@ function requireBytecode() {
       [Op.INSTANCE_OF]: [UVAR],
       [Op.CALL_INDIRECT]: [UVAR],
       [Op.CALL_INDIRECT_ARGS]: [UVAR],
+      [Op.CALL_MEMBER_ARGS]: [UVAR],
       [Op.MAKE_CLOSURE]: [UVAR, UVAR],
       [Op.LOAD_CAPTURE]: [UVAR]
     };
@@ -3257,17 +3286,36 @@ function requireBytecode() {
         defined = instr.c === void 0 ? 2 : 3;
       }
       let total = 0;
-      let required = 0;
+      let required2 = 0;
       for (const spec of schema) {
         total += 1;
         if (!spec.optional) {
-          required += 1;
+          required2 += 1;
         }
       }
-      if (defined < required || defined > total) {
-        return `opcode ${instr.op} expects ${required}..${total} operands, got ${defined}`;
+      if (defined < required2 || defined > total) {
+        return `opcode ${instr.op} expects ${required2}..${total} operands, got ${defined}`;
       }
       return void 0;
+    }
+    function isCallInstruction(op) {
+      return op === Op.HOST_CALL || op === Op.HOST_CALL_ASYNC || op === Op.ACTION_CALL || op === Op.ACTION_CALL_ASYNC || op === Op.HOST_ACTION_CALL || op === Op.HOST_ACTION_CALL_ASYNC;
+    }
+    function callSiteCount(functions2) {
+      let count2 = 0;
+      for (let i = 0; i < functions2.size(); i++) {
+        const code = functions2.get(i).code;
+        for (let j = 0; j < code.size(); j++) {
+          const instr = code.get(j);
+          if (isCallInstruction(instr.op)) {
+            const instrCount = (instr.c ?? 0) + 1;
+            if (instrCount > count2) {
+              count2 = instrCount;
+            }
+          }
+        }
+      }
+      return count2;
     }
   })(bytecode);
   return bytecode;
@@ -3309,13 +3357,13 @@ function requireProgram() {
         }
         case "union": {
           let changed2 = false;
-          const members = entry.members.map((m) => {
+          const members2 = entry.members.map((m) => {
             const mapped2 = mapIdx(m);
             if (mapped2 !== m)
               changed2 = true;
             return mapped2;
           });
-          return changed2 ? { ...entry, members } : entry;
+          return changed2 ? { ...entry, members: members2 } : entry;
         }
         case "function": {
           let changed2 = false;
@@ -3421,9 +3469,11 @@ function requireBrainProgramBinaryCodec() {
       /** A TYPS atom entry's atomId is not registered in the decoding runtime. */
       UNKNOWN_TYPE_ATOM: "WENDOO_BINARY_CODEC_UNKNOWN_TYPE_ATOM",
       /** A TYPS enum entry's value-kind byte is not `0` (number) or `1` (string). */
-      INVALID_ENUM_VALUE_KIND: "WENDOO_BINARY_CODEC_INVALID_ENUM_VALUE_KIND"
+      INVALID_ENUM_VALUE_KIND: "WENDOO_BINARY_CODEC_INVALID_ENUM_VALUE_KIND",
+      /** A FUNC record's flags hold a bit other than the receiver bit. */
+      INVALID_FUNCTION_FLAGS: "WENDOO_BINARY_CODEC_INVALID_FUNCTION_FLAGS"
     };
-    exports$1.BINARY_PROGRAM_FORMAT_VERSION = 4;
+    exports$1.BINARY_PROGRAM_FORMAT_VERSION = 5;
     const MAGIC = list_1.List.from(program_image_1.WENDOO_BINARY_PROGRAM_IMAGE_MAGIC);
     const I32_MIN = -2147483648;
     const I32_MAX = 2147483647;
@@ -3434,6 +3484,7 @@ function requireBrainProgramBinaryCodec() {
     const MAP_KEY_TAG_STRING = 1;
     const CALL_SITE_BINDING_HOST = 0;
     const CALL_SITE_BINDING_BYTECODE = 1;
+    const FUNCTION_FLAG_TAKES_RECEIVER = 1;
     const TYPE_ENTRY_TAG_ATOM = 0;
     const TYPE_ENTRY_TAG_LIST = 1;
     const TYPE_ENTRY_TAG_MAP = 2;
@@ -3600,7 +3651,7 @@ function requireBrainProgramBinaryCodec() {
       writePageSection(s, program2.pages, interner);
       return s.toBytes();
     }
-    function buildProgramTypeIndex(types2, registry) {
+    function buildProgramTypeIndex(types2, registry2) {
       const indexByTypeId = new dict_1.Dict();
       for (let i = 0; i < types2.size(); i++) {
         indexByTypeId.set(types2.get(i).typeId, i);
@@ -3625,7 +3676,7 @@ function requireBrainProgramBinaryCodec() {
             throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.UNENCODABLE_VALUE, `enum value ${typeId}:${key} has no symbol in its type-table entry`);
           }
           if ((entry == null ? void 0 : entry.tag) === "atom") {
-            const def = registry == null ? void 0 : registry.get(typeId);
+            const def = registry2 == null ? void 0 : registry2.get(typeId);
             if (!def || def.coreType !== type_defs_1.NativeType.Enum) {
               throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.UNENCODABLE_VALUE, `atom enum ${typeId} requires a type registry to resolve symbol ordinals`);
             }
@@ -3727,6 +3778,7 @@ function requireBrainProgramBinaryCodec() {
         }
         s.writeVarUint(extraLocals);
         s.writeVarUint(fn.injectCtxTypeIdx === void 0 ? 0 : fn.injectCtxTypeIdx + 1);
+        s.writeVarUint(fn.takesReceiver ? FUNCTION_FLAG_TAKES_RECEIVER : 0);
         const code = fn.code;
         s.writeVarUint(code.size());
         for (let j = 0; j < code.size(); j++) {
@@ -4051,6 +4103,10 @@ function requireBrainProgramBinaryCodec() {
         const numParams = s.readVarUint();
         const extraLocals = s.readVarUint();
         const injectCtxId = s.readVarUint();
+        const flags = s.readVarUint();
+        if (flags > FUNCTION_FLAG_TAKES_RECEIVER) {
+          throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.INVALID_FUNCTION_FLAGS, `function ${i} has flags ${flags}`);
+        }
         const instrCount = s.readVarUint();
         const code = [];
         for (let j = 0; j < instrCount; j++) {
@@ -4060,7 +4116,8 @@ function requireBrainProgramBinaryCodec() {
           code,
           numParams,
           numLocals: numParams + extraLocals,
-          ...injectCtxId === 0 ? {} : { injectCtxTypeIdx: injectCtxId - 1 }
+          ...injectCtxId === 0 ? {} : { injectCtxTypeIdx: injectCtxId - 1 },
+          ...flags === FUNCTION_FLAG_TAKES_RECEIVER ? { takesReceiver: true } : {}
         });
       }
       return functions2;
@@ -4068,10 +4125,10 @@ function requireBrainProgramBinaryCodec() {
     function readTypsSectionRaw(s, strings, precision) {
       const count2 = s.readVarUint();
       const entries = list_1.List.empty();
-      const child = (own) => {
+      const child = (own2) => {
         const idx = s.readVarUint();
-        if (idx >= own) {
-          throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.TYPE_FORWARD_REFERENCE, `TYPS entry ${own} references child ${idx}; children must precede their parent`);
+        if (idx >= own2) {
+          throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.TYPE_FORWARD_REFERENCE, `TYPS entry ${own2} references child ${idx}; children must precede their parent`);
         }
         return idx;
       };
@@ -4089,11 +4146,11 @@ function requireBrainProgramBinaryCodec() {
             break;
           case TYPE_ENTRY_TAG_UNION: {
             const memberCount = s.readVarUint();
-            const members = list_1.List.empty();
+            const members2 = list_1.List.empty();
             for (let j = 0; j < memberCount; j++) {
-              members.push(child(i));
+              members2.push(child(i));
             }
-            entries.push({ tag, members });
+            entries.push({ tag, members: members2 });
             break;
           }
           case TYPE_ENTRY_TAG_FUNCTION: {
@@ -4144,7 +4201,7 @@ function requireBrainProgramBinaryCodec() {
       }
       return entries;
     }
-    function resolveTypsEntries(rawEntries, registry) {
+    function resolveTypsEntries(rawEntries, registry2) {
       const entries = [];
       const typeIds = list_1.List.empty();
       const names = list_1.List.empty();
@@ -4153,8 +4210,8 @@ function requireBrainProgramBinaryCodec() {
         const raw = rawEntries.get(i);
         switch (raw.tag) {
           case TYPE_ENTRY_TAG_ATOM: {
-            const typeId = registry.resolveByAtomId(raw.atomId);
-            const def = typeId === void 0 ? void 0 : registry.get(typeId);
+            const typeId = registry2.resolveByAtomId(raw.atomId);
+            const def = typeId === void 0 ? void 0 : registry2.get(typeId);
             if (typeId === void 0 || def === void 0) {
               throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.UNKNOWN_TYPE_ATOM, `TYPS entry ${i}: type atom ${raw.atomId} is not registered in this runtime`);
             }
@@ -4259,7 +4316,7 @@ function requireBrainProgramBinaryCodec() {
             return raw.symbols.get(ordinal).key;
           }
           if (raw.tag === TYPE_ENTRY_TAG_ATOM) {
-            const def = registry.get(typeId);
+            const def = registry2.get(typeId);
             const symbol = def && def.coreType === type_defs_1.NativeType.Enum ? def.symbols.get(ordinal) : void 0;
             if (!symbol) {
               throw codecError(exports$1.BrainProgramBinaryCodecErrorCode.ENUM_ORDINAL_OUT_OF_RANGE, `enum ${typeId} ordinal ${ordinal} does not resolve to a registered symbol`);
@@ -4628,7 +4685,7 @@ function requireBrainProgramDump() {
     const bytecode_1 = /* @__PURE__ */ requireBytecode();
     const program_1 = /* @__PURE__ */ requireProgram();
     const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
-    exports$1.CANONICAL_PROGRAM_DUMP_FORMAT_VERSION = 2;
+    exports$1.CANONICAL_PROGRAM_DUMP_FORMAT_VERSION = 3;
     const HEX_DIGITS = "0123456789abcdef";
     function hexU32(value2) {
       let v = value2 < 0 ? value2 + 4294967296 : value2;
@@ -4882,8 +4939,9 @@ function requireBrainProgramDump() {
       for (let i = 0; i < functions2.size(); i++) {
         const fn = functions2.get(i);
         const ctxToken = fn.injectCtxTypeIdx === void 0 ? "-" : hexU32(fn.injectCtxTypeIdx);
+        const receiverToken = fn.takesReceiver ? "1" : "0";
         const numLocals = fn.numLocals ?? fn.numParams;
-        w.line(1, `function ${hexU32(i)} params ${hexU32(fn.numParams)} locals ${hexU32(numLocals)} ctx ${ctxToken} code ${hexU32(fn.code.size())}`);
+        w.line(1, `function ${hexU32(i)} params ${hexU32(fn.numParams)} locals ${hexU32(numLocals)} ctx ${ctxToken} receiver ${receiverToken} code ${hexU32(fn.code.size())}`);
         for (let j = 0; j < fn.code.size(); j++) {
           w.line(2, instrLine(fn.code.get(j)));
         }
@@ -4955,6 +5013,7 @@ function requireCallsiteStore() {
   Object.defineProperty(callsiteStore, "__esModule", { value: true });
   callsiteStore.createCallsiteStore = createCallsiteStore;
   const dict_1 = /* @__PURE__ */ requireDict();
+  const error_1 = /* @__PURE__ */ requireError();
   const list_1 = /* @__PURE__ */ requireList();
   const value_1 = /* @__PURE__ */ requireValue();
   function createCallsiteStore() {
@@ -4970,6 +5029,12 @@ function requireCallsiteStore() {
         return existing;
       }
       return allocate(callSiteId);
+    }
+    function boundCallSiteId(callSiteId) {
+      if (callSiteId === void 0) {
+        throw new error_1.Error("call-site host state reached with no call site bound");
+      }
+      return callSiteId;
     }
     function padSlotsTo(slots, length) {
       while (slots.size() < length) {
@@ -5000,14 +5065,14 @@ function requireCallsiteStore() {
         record.slots.set(slotIdx, value2);
       },
       getHostState(callSiteId) {
-        var _a;
-        return (_a = records.get(callSiteId)) == null ? void 0 : _a.hostState;
+        var _a2;
+        return (_a2 = records.get(boundCallSiteId(callSiteId))) == null ? void 0 : _a2.hostState;
       },
       setHostState(callSiteId, state) {
-        ensureRecord(callSiteId).hostState = state;
+        ensureRecord(boundCallSiteId(callSiteId)).hostState = state;
       },
       clearHostState(callSiteId) {
-        const record = records.get(callSiteId);
+        const record = records.get(boundCallSiteId(callSiteId));
         if (record) {
           record.hostState = void 0;
         }
@@ -5361,21 +5426,21 @@ function requireLogger() {
   }
   return logger;
 }
-var time = {};
+var time$1 = {};
 var hasRequiredTime;
 function requireTime() {
-  if (hasRequiredTime) return time;
+  if (hasRequiredTime) return time$1;
   hasRequiredTime = 1;
-  Object.defineProperty(time, "__esModule", { value: true });
-  time.Time = void 0;
+  Object.defineProperty(time$1, "__esModule", { value: true });
+  time$1.Time = void 0;
   var Time;
   (function(Time2) {
     function nowMs() {
       return Date.now();
     }
     Time2.nowMs = nowMs;
-  })(Time || (time.Time = Time = {}));
-  return time;
+  })(Time || (time$1.Time = Time = {}));
+  return time$1;
 }
 var events = {};
 var hasRequiredEvents$1;
@@ -5653,37 +5718,37 @@ function requireVm() {
         return { t: "err", e };
       }
     };
-    function deepCopyValue(v, types2, ctx, visited) {
+    function deepCopyValue(v, types2, ctx, copies) {
+      var _a2;
       if (!(0, value_1.isStructValue)(v)) {
         return v;
       }
-      if (!visited) {
-        visited = list_1.List.empty();
+      const existing = copies == null ? void 0 : copies.get(v);
+      if (existing !== void 0) {
+        return existing;
       }
-      for (let i = 0; i < visited.size(); i++) {
-        if (visited.get(i) === v) {
-          return v;
+      const entered = copies ?? new dict_1.Dict();
+      const slots = list_1.List.empty();
+      const copy = { t: type_defs_1.NativeType.Struct, typeId: v.typeId, v: slots, native: v.native };
+      entered.set(v, copy);
+      if (v.v !== void 0) {
+        for (let i = 0; i < v.v.size(); i++) {
+          slots.push(deepCopyValue(v.v.get(i), types2, ctx, entered));
         }
       }
-      visited.push(v);
-      const oldFields = v.v;
-      const newFields = list_1.List.empty();
-      if (oldFields && oldFields.size() > 0) {
-        for (let i = 0; i < oldFields.size(); i++) {
-          newFields.push(deepCopyValue(oldFields.get(i), types2, ctx, visited));
-        }
-      }
-      let nativeHandle = v.native;
-      if (nativeHandle !== void 0) {
+      if (v.native !== void 0) {
         const typeDef = types2.get(v.typeId);
         if (typeDef == null ? void 0 : typeDef.snapshotNative) {
-          nativeHandle = typeDef.snapshotNative(v, ctx);
+          copy.native = typeDef.snapshotNative(v, ctx);
         }
       }
-      return { t: type_defs_1.NativeType.Struct, typeId: v.typeId, v: newFields, native: nativeHandle };
+      (_a2 = v.added) == null ? void 0 : _a2.forEach((field) => {
+        (0, value_1.setAddedField)(copy, field.name, deepCopyValue(field.value, types2, ctx, entered));
+      });
+      return copy;
     }
     function isTruthy(v, types2, ctx) {
-      var _a;
+      var _a2;
       switch (v.t) {
         case type_defs_1.NativeType.Unknown:
         case type_defs_1.NativeType.Void:
@@ -5702,7 +5767,7 @@ function requireVm() {
         case type_defs_1.NativeType.Map:
           return v.v.size() > 0;
         case type_defs_1.NativeType.Struct: {
-          const exists = (_a = types2.get(v.typeId)) == null ? void 0 : _a.exists;
+          const exists = (_a2 = types2.get(v.typeId)) == null ? void 0 : _a2.exists;
           return exists === void 0 || exists(v, ctx);
         }
         case type_defs_1.NativeType.Function:
@@ -5729,9 +5794,12 @@ function requireVm() {
         __publicField(this, "runtime");
         __publicField(this, "events");
         __publicField(this, "nextInternalFiberId", -1);
+        /** The program's call-site count ({@link callSiteCount}), the `S` of {@link callSiteOf}. */
+        __publicField(this, "programCallSiteCount");
         __publicField(this, "handles");
         this.prog = prog;
         this.runtime = services2;
+        this.programCallSiteCount = (0, bytecode_1.callSiteCount)(prog.functions);
         const events2 = options == null ? void 0 : options.events;
         const injectedHandles = options == null ? void 0 : options.handles;
         const configOverrides = {};
@@ -5762,8 +5830,8 @@ function requireVm() {
        * every reported settle joins a dispatch report.
        */
       reportHandleSettle(handleId) {
-        var _a;
-        const listener = (_a = this.events) == null ? void 0 : _a.onHandleSettle;
+        var _a2;
+        const listener = (_a2 = this.events) == null ? void 0 : _a2.onHandleSettle;
         if (!listener)
           return;
         const handle = this.handles.get(handleId);
@@ -5822,7 +5890,7 @@ function requireVm() {
         return fiber;
       }
       runFiber(fiber, scheduler) {
-        var _a, _b;
+        var _a2, _b;
         if (fiber.state !== vm_types_1.FiberState.RUNNABLE) {
           throw new error_1.Error(`Cannot run fiber ${fiber.id} in state ${fiber.state}`);
         }
@@ -5843,7 +5911,7 @@ function requireVm() {
             if (!caught) {
               this.transitionState(fiber, vm_types_1.FiberState.FAULT);
               this.rejectAsyncActionHandle(fiber, err);
-              (_b = (_a = this.events) == null ? void 0 : _a.onFiberFault) == null ? void 0 : _b.call(_a, { fiberId: fiber.id, err });
+              (_b = (_a2 = this.events) == null ? void 0 : _a2.onFiberFault) == null ? void 0 : _b.call(_a2, { fiberId: fiber.id, err });
               return { status: vm_types_1.VmStatus.FAULT, error: err };
             }
             continue;
@@ -5978,8 +6046,6 @@ function requireVm() {
               return this.execStructNew(fiber, ins, frame);
             case bytecode_1.Op.STRUCT_COPY_EXCEPT:
               return this.execStructCopyExcept(fiber, ins, frame);
-            case bytecode_1.Op.STRUCT_GET_FIELD:
-              return this.execStructGetField(fiber, ins, frame);
             case bytecode_1.Op.STRUCT_SET_FIELD:
               return this.execStructSetField(fiber, ins, frame);
             case bytecode_1.Op.STRUCT_DEEP_COPY:
@@ -6004,6 +6070,8 @@ function requireVm() {
               return this.execCallIndirect(fiber, ins, frame);
             case bytecode_1.Op.CALL_INDIRECT_ARGS:
               return this.execCallIndirectArgs(fiber, ins, frame);
+            case bytecode_1.Op.CALL_MEMBER_ARGS:
+              return this.execCallMemberArgs(fiber, ins, frame);
             case bytecode_1.Op.MAKE_CLOSURE:
               return this.execMakeClosure(fiber, ins, frame);
             case bytecode_1.Op.LOAD_CAPTURE:
@@ -6182,10 +6250,10 @@ function requireVm() {
         return void 0;
       }
       execLoadCapture(fiber, ins, frame) {
-        var _a;
+        var _a2;
         const captureIdx = ins.a ?? 0;
         if (!frame.captures || captureIdx < 0 || captureIdx >= frame.captures.size()) {
-          throw new error_1.Error(`LOAD_CAPTURE: index ${string_1.StringUtils.toString(captureIdx)} out of bounds [0, ${string_1.StringUtils.toString(((_a = frame.captures) == null ? void 0 : _a.size()) ?? 0)})`);
+          throw new error_1.Error(`LOAD_CAPTURE: index ${string_1.StringUtils.toString(captureIdx)} out of bounds [0, ${string_1.StringUtils.toString(((_a2 = frame.captures) == null ? void 0 : _a2.size()) ?? 0)})`);
         }
         this.push(fiber, frame.captures.get(captureIdx));
         frame.pc++;
@@ -6211,50 +6279,26 @@ function requireVm() {
         return void 0;
       }
       execCallIndirect(fiber, ins, frame) {
-        const argc = ins.a ?? 0;
-        const args = list_1.List.empty();
-        for (let i = 0; i < argc; i++) {
-          args.push(V.nil());
-        }
-        for (let i = argc - 1; i >= 0; i--) {
-          args.set(i, this.pop(fiber));
-        }
+        const args = this.popArgs(fiber, ins.a ?? 0);
         const funcRef = this.pop(fiber);
-        if (!(0, value_1.isFunctionValue)(funcRef)) {
-          throw new error_1.Error(`CALL_INDIRECT: expected FunctionValue on stack, got ${string_1.StringUtils.toString(funcRef.t)}`);
-        }
-        const calleeId = funcRef.funcId;
-        if (calleeId < 0 || calleeId >= this.prog.functions.size()) {
-          throw new error_1.Error(`CALL_INDIRECT: function ${string_1.StringUtils.toString(calleeId)} out of bounds`);
-        }
-        if (fiber.frames.size() >= this.config.maxFrameDepth) {
-          (0, vm_types_1.throwOverflow)(`Stack overflow: frame depth limit ${string_1.StringUtils.toString(this.config.maxFrameDepth)} exceeded`);
-        }
-        const callee = this.prog.functions.get(calleeId);
-        if (argc !== callee.numParams) {
-          throw new error_1.Error(`CALL_INDIRECT: argc ${string_1.StringUtils.toString(argc)} != numParams ${string_1.StringUtils.toString(callee.numParams)}`);
-        }
-        this.assertLocalsCapacity(fiber, callee.numLocals ?? callee.numParams);
-        const caller = this.topFrame(fiber);
-        if (caller)
-          caller.pc++;
-        const base = fiber.vstack.size();
-        const locals = this.allocLocals(callee, args);
-        const newFrame = {
-          funcId: calleeId,
-          pc: 0,
-          base,
-          locals,
-          ruleFuncId: this.resolveCalleeRuleFuncId(fiber.executionContext, caller, calleeId)
-        };
-        if (funcRef.captures) {
-          newFrame.captures = funcRef.captures;
-        }
-        fiber.frames.push(newFrame);
+        this.callFunctionValue(fiber, "CALL_INDIRECT", funcRef, V.nil(), args, true);
         return void 0;
       }
       execCallIndirectArgs(fiber, ins, frame) {
-        const argc = ins.a ?? 0;
+        const args = this.popArgs(fiber, ins.a ?? 0);
+        const funcRef = this.pop(fiber);
+        this.callFunctionValue(fiber, "CALL_INDIRECT_ARGS", funcRef, V.nil(), args, false);
+        return void 0;
+      }
+      execCallMemberArgs(fiber, ins, frame) {
+        const args = this.popArgs(fiber, ins.a ?? 0);
+        const receiver = this.pop(fiber);
+        const funcRef = this.pop(fiber);
+        this.callFunctionValue(fiber, "CALL_MEMBER_ARGS", funcRef, receiver, args, false);
+        return void 0;
+      }
+      /** Pops `argc` arguments and returns them in the order they were pushed. */
+      popArgs(fiber, argc) {
         const args = list_1.List.empty();
         for (let i = 0; i < argc; i++) {
           args.push(V.nil());
@@ -6262,43 +6306,60 @@ function requireVm() {
         for (let i = argc - 1; i >= 0; i--) {
           args.set(i, this.pop(fiber));
         }
-        const funcRef = this.pop(fiber);
+        return args;
+      }
+      /**
+       * Pushes the frame of a call of the function value `funcRef` and advances the
+       * caller's `pc`. `receiver` becomes parameter 0 of a callee that takes a
+       * receiver and is dropped for any other. `args`, which this method changes,
+       * fill the callee's argument parameters: with `strictArity` their number must
+       * match, otherwise surplus ones are dropped and missing ones are nil. `label`
+       * names the instruction in the message of a fault.
+       */
+      callFunctionValue(fiber, label, funcRef, receiver, args, strictArity) {
         if (!(0, value_1.isFunctionValue)(funcRef)) {
-          throw new error_1.Error(`CALL_INDIRECT_ARGS: expected FunctionValue on stack, got ${string_1.StringUtils.toString(funcRef.t)}`);
+          throw new error_1.Error(`${label}: expected FunctionValue on stack, got ${string_1.StringUtils.toString(funcRef.t)}`);
         }
         const calleeId = funcRef.funcId;
         if (calleeId < 0 || calleeId >= this.prog.functions.size()) {
-          throw new error_1.Error(`CALL_INDIRECT_ARGS: function ${string_1.StringUtils.toString(calleeId)} out of bounds`);
+          throw new error_1.Error(`${label}: function ${string_1.StringUtils.toString(calleeId)} out of bounds`);
         }
         if (fiber.frames.size() >= this.config.maxFrameDepth) {
           (0, vm_types_1.throwOverflow)(`Stack overflow: frame depth limit ${string_1.StringUtils.toString(this.config.maxFrameDepth)} exceeded`);
         }
         const callee = this.prog.functions.get(calleeId);
-        const needed = callee.numParams;
-        while (args.size() > needed) {
+        const takesReceiver = callee.takesReceiver === true;
+        const argParams = takesReceiver ? callee.numParams - 1 : callee.numParams;
+        if (argParams < 0) {
+          throw new error_1.Error(`${label}: function ${string_1.StringUtils.toString(calleeId)} declares a receiver and has numParams 0`);
+        }
+        if (strictArity && args.size() !== argParams) {
+          throw new error_1.Error(`${label}: argc ${string_1.StringUtils.toString(args.size())} != argument parameters ${string_1.StringUtils.toString(argParams)}`);
+        }
+        while (args.size() > argParams) {
           args.pop();
         }
-        while (args.size() < needed) {
+        while (args.size() < argParams) {
           args.push(V.nil());
+        }
+        if (takesReceiver) {
+          args.unshift(receiver);
         }
         this.assertLocalsCapacity(fiber, callee.numLocals ?? callee.numParams);
         const caller = this.topFrame(fiber);
         if (caller)
           caller.pc++;
-        const base = fiber.vstack.size();
-        const locals = this.allocLocals(callee, args);
         const newFrame = {
           funcId: calleeId,
           pc: 0,
-          base,
-          locals,
+          base: fiber.vstack.size(),
+          locals: this.allocLocals(callee, args),
           ruleFuncId: this.resolveCalleeRuleFuncId(fiber.executionContext, caller, calleeId)
         };
         if (funcRef.captures) {
           newFrame.captures = funcRef.captures;
         }
         fiber.frames.push(newFrame);
-        return void 0;
       }
       execJmp(fiber, ins, frame) {
         const rel = (ins.a ?? 0) | 0;
@@ -6324,13 +6385,13 @@ function requireVm() {
         return void 0;
       }
       execRet(fiber, scheduler) {
-        var _a, _b;
+        var _a2, _b;
         const retv = this.pop(fiber);
         const done = this.doRet(fiber, retv);
         if (done) {
           this.transitionState(fiber, vm_types_1.FiberState.DONE);
           this.resolveAsyncActionHandle(fiber, retv);
-          (_b = (_a = this.events) == null ? void 0 : _a.onFiberDone) == null ? void 0 : _b.call(_a, { fiberId: fiber.id, retv });
+          (_b = (_a2 = this.events) == null ? void 0 : _a2.onFiberDone) == null ? void 0 : _b.call(_a2, { fiberId: fiber.id, retv });
           return { status: vm_types_1.VmStatus.DONE, result: retv };
         }
         return void 0;
@@ -6348,7 +6409,7 @@ function requireVm() {
       execHostCall(fiber, ins, frame) {
         const fnId = ins.a ?? 0;
         const argc = ins.b ?? 0;
-        const callSiteId = ins.c ?? 0;
+        const callSiteId = this.callSiteOf(fiber, ins.c ?? 0);
         const fnEntry = this.runtime.functions.getSyncById(fnId);
         if (!fnEntry) {
           throw new error_1.Error(`HOST_CALL: no sync host function registered under id ${fnId}`);
@@ -6371,13 +6432,14 @@ function requireVm() {
       /**
        * Builds the {@link AsyncHandle} handed to an async host body for `id`. Each
        * settle method is a no-op when the handle is no longer pending (already
-       * settled, cancelled with its fiber, or cleared on shutdown).
+       * settled, cancelled with its fiber, cleared on shutdown, or freed by a
+       * dispatch that faulted).
        */
       makeAsyncHandle(id3) {
         const handles = this.handles;
         const pending = () => {
-          var _a;
-          return ((_a = handles.get(id3)) == null ? void 0 : _a.state) === vm_types_1.HandleState.PENDING;
+          var _a2;
+          return ((_a2 = handles.get(id3)) == null ? void 0 : _a2.state) === vm_types_1.HandleState.PENDING;
         };
         return {
           id: id3,
@@ -6399,7 +6461,7 @@ function requireVm() {
         this.assertCanSuspend(fiber, bytecode_1.Op.HOST_CALL_ASYNC);
         const fnId = ins.a ?? 0;
         const argc = ins.b ?? 0;
-        const callSiteId = ins.c ?? 0;
+        const callSiteId = this.callSiteOf(fiber, ins.c ?? 0);
         const fnEntry = this.runtime.functions.getAsyncById(fnId);
         if (!fnEntry) {
           throw new error_1.Error(`HOST_CALL_ASYNC: no async host function registered under id ${fnId}`);
@@ -6420,9 +6482,14 @@ function requireVm() {
           fiber.vstack.pop();
         }
         const hid = this.handles.createPending();
-        this.push(fiber, V.handle(hid));
-        this.bindExecutionContext(fiber, frame, callSiteId);
-        fnEntry.fn.exec(fiber.executionContext, args, this.makeAsyncHandle(hid));
+        try {
+          this.push(fiber, V.handle(hid));
+          this.bindExecutionContext(fiber, frame, callSiteId);
+          fnEntry.fn.exec(fiber.executionContext, args, this.makeAsyncHandle(hid));
+        } catch (e) {
+          this.handles.delete(hid);
+          throw e;
+        }
         frame.pc++;
         this.syncExecutionContextFromTopFrame(fiber);
         return void 0;
@@ -6449,10 +6516,10 @@ function requireVm() {
         return actions.get(actionSlot);
       }
       execActionCall(fiber, ins, frame) {
-        var _a, _b;
+        var _a2, _b;
         const actionSlot = ins.a ?? 0;
         const argc = ins.b ?? 0;
-        const callSiteId = ins.c ?? 0;
+        const callSiteId = this.callSiteOf(fiber, ins.c ?? 0);
         const stackSize = fiber.vstack.size();
         if (argc < 0 || argc > stackSize) {
           (0, vm_types_1.throwUnderflow)(`ACTION_CALL: argc ${argc} exceeds stack size ${stackSize}`);
@@ -6463,7 +6530,7 @@ function requireVm() {
           fiber.vstack.pop();
         }
         this.enterBytecodeActionFrame(fiber, frame, action, args, callSiteId, actionSlot);
-        (_b = (_a = this.events) == null ? void 0 : _a.onHostActionDispatch) == null ? void 0 : _b.call(_a, {
+        (_b = (_a2 = this.events) == null ? void 0 : _a2.onHostActionDispatch) == null ? void 0 : _b.call(_a2, {
           descriptor: action.descriptor,
           args,
           ruleFuncId: fiber.executionContext.currentRuleFuncId
@@ -6471,11 +6538,11 @@ function requireVm() {
         return void 0;
       }
       execActionCallAsync(fiber, ins, frame, scheduler) {
-        var _a, _b, _c, _d;
+        var _a2, _b, _c, _d;
         this.assertCanSuspend(fiber, bytecode_1.Op.ACTION_CALL_ASYNC);
         const actionSlot = ins.a ?? 0;
         const argc = ins.b ?? 0;
-        const callSiteId = ins.c ?? 0;
+        const callSiteId = this.callSiteOf(fiber, ins.c ?? 0);
         const stackSize = fiber.vstack.size();
         if (argc < 0 || argc > stackSize) {
           (0, vm_types_1.throwUnderflow)(`ACTION_CALL_ASYNC: argc ${argc} exceeds stack size ${stackSize}`);
@@ -6498,13 +6565,13 @@ function requireVm() {
         childFiber.asyncResultHandleId = hid;
         try {
           scheduler.addFiber(childFiber);
-        } catch (error2) {
+        } catch (e) {
           this.handles.delete(hid);
-          throw error2;
+          throw e;
         }
         this.push(fiber, V.handle(hid));
         this.bindExecutionContext(fiber, frame, callSiteId);
-        (_b = (_a = this.events) == null ? void 0 : _a.onHostActionDispatch) == null ? void 0 : _b.call(_a, {
+        (_b = (_a2 = this.events) == null ? void 0 : _a2.onHostActionDispatch) == null ? void 0 : _b.call(_a2, {
           descriptor: action.descriptor,
           args,
           ruleFuncId: fiber.executionContext.currentRuleFuncId,
@@ -6521,12 +6588,6 @@ function requireVm() {
         this.syncExecutionContextFromTopFrame(fiber);
         return void 0;
       }
-      /**
-       * Resolve a host action by its stable registry id and validate it against the
-       * opcode. Faults (surfacing as a `ScriptError`) when no action holds the id,
-       * the resolved action is not host-backed, or its sync/async-ness does not
-       * match the opcode that issued the call.
-       */
       /**
        * Records that the dispatch at `frame.pc` found no free async handle and
        * returns the fiber's yield result. Faults `ErrorCode.StackOverflow` once the
@@ -6547,6 +6608,12 @@ function requireVm() {
         fiber.handleBackpressurePc = void 0;
         fiber.handleBackpressureRounds = 0;
       }
+      /**
+       * Resolve a host action by its stable registry id and validate it against the
+       * opcode. Faults (surfacing as a `ScriptError`) when no action holds the id,
+       * the resolved action is not host-backed, or its sync/async-ness does not
+       * match the opcode that issued the call.
+       */
       resolveHostAction(actionId, wantAsync, opName) {
         const action = this.runtime.actions.getById(actionId);
         if (!action) {
@@ -6562,10 +6629,10 @@ function requireVm() {
         return action;
       }
       execHostActionCall(fiber, ins, frame) {
-        var _a, _b, _c, _d;
+        var _a2, _b, _c, _d;
         const actionId = ins.a ?? 0;
         const argc = ins.b ?? 0;
-        const callSiteId = ins.c ?? 0;
+        const callSiteId = this.callSiteOf(fiber, ins.c ?? 0);
         const stackSize = fiber.vstack.size();
         if (argc < 0 || argc > stackSize) {
           (0, vm_types_1.throwUnderflow)(`HOST_ACTION_CALL: argc ${argc} exceeds stack size ${stackSize}`);
@@ -6576,7 +6643,7 @@ function requireVm() {
         }
         this.bindExecutionContext(fiber, frame, callSiteId);
         const args = fiber.vstack.subview(stackSize - argc, argc);
-        (_b = (_a = this.events) == null ? void 0 : _a.onHostActionDispatch) == null ? void 0 : _b.call(_a, {
+        (_b = (_a2 = this.events) == null ? void 0 : _a2.onHostActionDispatch) == null ? void 0 : _b.call(_a2, {
           descriptor: action.descriptor,
           args,
           ruleFuncId: fiber.executionContext.currentRuleFuncId
@@ -6592,11 +6659,11 @@ function requireVm() {
         return void 0;
       }
       execHostActionCallAsync(fiber, ins, frame) {
-        var _a, _b, _c, _d;
+        var _a2, _b, _c, _d;
         this.assertCanSuspend(fiber, bytecode_1.Op.HOST_ACTION_CALL_ASYNC);
         const actionId = ins.a ?? 0;
         const argc = ins.b ?? 0;
-        const callSiteId = ins.c ?? 0;
+        const callSiteId = this.callSiteOf(fiber, ins.c ?? 0);
         const stackSize = fiber.vstack.size();
         if (argc < 0 || argc > stackSize) {
           (0, vm_types_1.throwUnderflow)(`HOST_ACTION_CALL_ASYNC: argc ${argc} exceeds stack size ${stackSize}`);
@@ -6618,19 +6685,19 @@ function requireVm() {
           fiber.vstack.pop();
         }
         const hid = this.handles.createPending(action.descriptor.key, capped);
-        this.push(fiber, V.handle(hid));
-        this.bindExecutionContext(fiber, frame, callSiteId);
-        (_b = (_a = this.events) == null ? void 0 : _a.onHostActionDispatch) == null ? void 0 : _b.call(_a, {
-          descriptor: action.descriptor,
-          args,
-          ruleFuncId: fiber.executionContext.currentRuleFuncId,
-          handleId: hid
-        });
         try {
+          this.push(fiber, V.handle(hid));
+          this.bindExecutionContext(fiber, frame, callSiteId);
+          (_b = (_a2 = this.events) == null ? void 0 : _a2.onHostActionDispatch) == null ? void 0 : _b.call(_a2, {
+            descriptor: action.descriptor,
+            args,
+            ruleFuncId: fiber.executionContext.currentRuleFuncId,
+            handleId: hid
+          });
           action.execAsync(fiber.executionContext, args, this.makeAsyncHandle(hid));
-        } catch (error2) {
+        } catch (e) {
           this.handles.delete(hid);
-          throw error2;
+          throw e;
         }
         (_d = (_c = this.events) == null ? void 0 : _c.onHostActionReturn) == null ? void 0 : _d.call(_c, { binding: "host", actionId, callSiteId, args, result: void 0 });
         frame.pc++;
@@ -6638,7 +6705,7 @@ function requireVm() {
         return void 0;
       }
       execAwait(fiber, frame, scheduler) {
-        var _a, _b, _c, _d;
+        var _a2, _b, _c, _d;
         this.assertCanSuspend(fiber, bytecode_1.Op.AWAIT);
         const hv = this.pop(fiber);
         if (!(0, value_1.isHandleValue)(hv)) {
@@ -6659,7 +6726,7 @@ function requireVm() {
           if (!caught) {
             this.transitionState(fiber, vm_types_1.FiberState.FAULT);
             this.rejectAsyncActionHandle(fiber, err);
-            (_b = (_a = this.events) == null ? void 0 : _a.onFiberFault) == null ? void 0 : _b.call(_a, { fiberId: fiber.id, err });
+            (_b = (_a2 = this.events) == null ? void 0 : _a2.onFiberFault) == null ? void 0 : _b.call(_a2, { fiberId: fiber.id, err });
             return { status: vm_types_1.VmStatus.FAULT, error: err };
           }
           return void 0;
@@ -6699,7 +6766,7 @@ function requireVm() {
         return void 0;
       }
       execThrow(fiber, frame, scheduler) {
-        var _a, _b;
+        var _a2, _b;
         const v = this.pop(fiber);
         const err = (0, value_1.isErrValue)(v) ? v.e : this.makeError(value_1.ErrorCode.ScriptError, "THROW requires error value", {
           detail: v,
@@ -6709,7 +6776,7 @@ function requireVm() {
         if (!caught) {
           this.transitionState(fiber, vm_types_1.FiberState.FAULT);
           this.rejectAsyncActionHandle(fiber, err);
-          (_b = (_a = this.events) == null ? void 0 : _a.onFiberFault) == null ? void 0 : _b.call(_a, { fiberId: fiber.id, err });
+          (_b = (_a2 = this.events) == null ? void 0 : _a2.onFiberFault) == null ? void 0 : _b.call(_a2, { fiberId: fiber.id, err });
           return { status: vm_types_1.VmStatus.FAULT, error: err };
         }
         return void 0;
@@ -6717,7 +6784,9 @@ function requireVm() {
       // Boundaries
       execWhenStart(fiber, ins, frame) {
         const ruleFuncId = this.resolveFrameRuleFuncId(fiber.executionContext, frame);
-        fiber.executionContext.services.brain.ruleFiring.set(ruleFuncId, rule_services_1.RuleFiringState.EVALUATING);
+        const brain2 = fiber.executionContext.services.brain;
+        brain2.ruleFiring.set(ruleFuncId, rule_services_1.RuleFiringState.EVALUATING);
+        brain2.ruleVars.clearByName(ruleFuncId, "__whenResult");
         frame.pc++;
         return void 0;
       }
@@ -6734,14 +6803,14 @@ function requireVm() {
        *   Otherwise the record is the rule's own outcome.
        */
       execWhenGate(fiber, ins, frame, presenceGated, chained) {
-        var _a, _b;
+        var _a2, _b;
         const whenResult2 = this.pop(fiber);
         const brain2 = fiber.executionContext.services.brain;
         const ruleFuncId = this.resolveFrameRuleFuncId(fiber.executionContext, frame);
         brain2.ruleVars.setByName(ruleFuncId, "__whenResult", whenResult2);
         const fired = presenceGated ? whenResult2.t !== type_defs_1.NativeType.Nil : isTruthy(whenResult2, this.runtime.types, fiber.executionContext);
         brain2.ruleFiring.set(ruleFuncId, chained ? this.chainedFiringState(brain2, ruleFuncId, fired) : fired ? rule_services_1.RuleFiringState.DID_FIRE : rule_services_1.RuleFiringState.DID_NOT_FIRE);
-        (_b = (_a = this.events) == null ? void 0 : _a.onRuleWhenGate) == null ? void 0 : _b.call(_a, { ruleFuncId, result: whenResult2, fired });
+        (_b = (_a2 = this.events) == null ? void 0 : _a2.onRuleWhenGate) == null ? void 0 : _b.call(_a2, { ruleFuncId, result: whenResult2, fired });
         frame.pc += fired ? 1 : ins.a ?? 0;
         return void 0;
       }
@@ -6993,21 +7062,21 @@ function requireVm() {
       }
       /** Field name -> id list for `typeId`, from the runtime registry when present, else the program type table. */
       structFieldList(typeId) {
-        var _a;
+        var _a2;
         const typeDef = this.runtime.types.get(typeId);
         if (typeDef !== void 0) {
           return typeDef.fields.map((field) => ({ name: field.name, fieldIndex: field.fieldIndex }));
         }
-        return (_a = this.programStructEntry(typeId)) == null ? void 0 : _a.fields;
+        return (_a2 = this.programStructEntry(typeId)) == null ? void 0 : _a2.fields;
       }
       findStructField(typeId, fieldName) {
-        var _a;
+        var _a2;
         const typeDef = this.runtime.types.get(typeId);
         const fromRegistry = typeDef == null ? void 0 : typeDef.fieldIndexByName.get(fieldName);
         if (fromRegistry !== void 0) {
           return fromRegistry;
         }
-        const fields = (_a = this.programStructEntry(typeId)) == null ? void 0 : _a.fields;
+        const fields = (_a2 = this.programStructEntry(typeId)) == null ? void 0 : _a2.fields;
         if (fields !== void 0) {
           for (let i = 0; i < fields.size(); i++) {
             const field = fields.get(i);
@@ -7054,44 +7123,34 @@ function requireVm() {
       }
       /**
        * Read a struct field by its numeric id: dispatch to the native `fieldGetter` when
-       * one is registered, else read the indexed storage slot. Shared by `STRUCT_GET_FIELD`
-       * and the name-keyed `GET_FIELD` shim.
+       * one is registered, else read the indexed storage slot. `GET_FIELD` reads through
+       * it once it has resolved the field name to the id.
        */
       readStructFieldById(source, fieldId, fiber) {
-        var _a;
+        var _a2;
         const typeDef = this.runtime.types.get(source.typeId);
         if (typeDef == null ? void 0 : typeDef.fieldGetter) {
           return typeDef.fieldGetter(source, fieldId, fiber.executionContext) ?? V.nil();
         }
-        return ((_a = source.v) == null ? void 0 : _a.at(fieldId)) ?? V.nil();
+        return ((_a2 = source.v) == null ? void 0 : _a2.at(fieldId)) ?? V.nil();
       }
       /**
        * Write a struct field by its numeric id (a pure store -- no value copy): dispatch to
        * the native `fieldSetter` when one is registered (throwing if it rejects the write),
-       * else write the indexed storage slot. Shared by `STRUCT_SET_FIELD` and the name-keyed
-       * `SET_FIELD` shim.
+       * else write the indexed storage slot. `mnemonic` names the storing instruction in the
+       * message of a rejected write.
        */
-      writeStructFieldById(source, fieldId, value2, fiber) {
-        var _a;
+      writeStructFieldById(source, fieldId, value2, fiber, mnemonic) {
+        var _a2;
         const typeDef = this.runtime.types.get(source.typeId);
         if (typeDef == null ? void 0 : typeDef.fieldSetter) {
           const ok = typeDef.fieldSetter(source, fieldId, value2, fiber.executionContext);
           if (!ok) {
-            throw new error_1.Error(`STRUCT_SET_FIELD: cannot set field id ${fieldId} on type ${source.typeId}`);
+            throw new error_1.Error(`${mnemonic}: cannot set field id ${fieldId} on type ${source.typeId}`);
           }
           return;
         }
-        (_a = source.v) == null ? void 0 : _a.set(fieldId, value2);
-      }
-      execStructGetField(fiber, ins, frame) {
-        const fieldId = ins.a ?? 0;
-        const struct = this.pop(fiber);
-        if (!(0, value_1.isStructValue)(struct)) {
-          throw new error_1.Error("STRUCT_GET_FIELD: requires struct");
-        }
-        this.push(fiber, this.readStructFieldById(struct, fieldId, fiber));
-        frame.pc++;
-        return void 0;
+        (_a2 = source.v) == null ? void 0 : _a2.set(fieldId, value2);
       }
       execStructSetField(fiber, ins, frame) {
         const value2 = this.pop(fiber);
@@ -7099,7 +7158,7 @@ function requireVm() {
         if (!(0, value_1.isStructValue)(struct)) {
           throw new error_1.Error("STRUCT_SET_FIELD: requires struct");
         }
-        this.writeStructFieldById(struct, ins.a ?? 0, value2, fiber);
+        this.writeStructFieldById(struct, ins.a ?? 0, value2, fiber, "STRUCT_SET_FIELD");
         this.push(fiber, struct);
         frame.pc++;
         return void 0;
@@ -7110,7 +7169,12 @@ function requireVm() {
         frame.pc++;
         return void 0;
       }
+      /**
+       * Copy every field the source stores, in a slot of its type or added, whose name is not
+       * excluded: into the slot the result's type gives the name, else as an added field of the result.
+       */
       execStructCopyExcept(fiber, ins, frame) {
+        var _a2;
         const numExclude = ins.a ?? 0;
         const exclude = new dict_1.Dict();
         for (let i = 0; i < numExclude; i++) {
@@ -7138,6 +7202,7 @@ function requireVm() {
             fields.push(source.v.get(i));
           }
         }
+        const result = { t: type_defs_1.NativeType.Struct, typeId: resultTypeId, v: fields };
         if (source.v && sourceFields) {
           for (let i = 0; i < sourceFields.size(); i++) {
             const field = sourceFields.get(i);
@@ -7149,16 +7214,33 @@ function requireVm() {
               const targetFieldIndex = this.findStructField(resultTypeId, field.name);
               if (targetFieldIndex !== void 0) {
                 fields.set(targetFieldIndex, source.v.get(field.fieldIndex));
+              } else {
+                const value2 = source.v.at(field.fieldIndex);
+                if (value2 !== void 0) {
+                  (0, value_1.setAddedField)(result, field.name, value2);
+                }
               }
             }
           }
         }
-        this.push(fiber, V.struct(fields, resultTypeId));
+        (_a2 = source.added) == null ? void 0 : _a2.forEach((field) => {
+          if (exclude.has(field.name) || this.findStructField(source.typeId, field.name) !== void 0) {
+            return;
+          }
+          const targetFieldIndex = this.findStructField(resultTypeId, field.name);
+          if (targetFieldIndex !== void 0) {
+            fields.set(targetFieldIndex, field.value);
+          } else {
+            (0, value_1.setAddedField)(result, field.name, field.value);
+          }
+        });
+        this.push(fiber, result);
         frame.pc++;
         return void 0;
       }
-      // GET_FIELD is the dynamic (runtime-computed-key) struct read: resolve the field name
-      // to its numeric id, then dispatch through the same id-based path as STRUCT_GET_FIELD.
+      // GET_FIELD is the name-keyed struct read: resolve the field name to its numeric id in
+      // the value's own type, then read the field by that id.
+      // A name the type lacks reads the value's added field of that name, or nil when it has none.
       execGetField(fiber, frame) {
         const fieldName = this.pop(fiber);
         const source = this.pop(fiber);
@@ -7168,7 +7250,7 @@ function requireVm() {
         let result;
         if ((0, value_1.isStructValue)(source)) {
           const fieldId = this.findStructField(source.typeId, fieldName.v);
-          result = fieldId !== void 0 ? this.readStructFieldById(source, fieldId, fiber) : V.nil();
+          result = fieldId !== void 0 ? this.readStructFieldById(source, fieldId, fiber) : (0, value_1.getAddedField)(source, fieldName.v) ?? V.nil();
         } else {
           result = value_1.NIL_VALUE;
         }
@@ -7176,12 +7258,12 @@ function requireVm() {
         frame.pc++;
         return void 0;
       }
-      // SET_FIELD is the dynamic (runtime-computed-key) struct write: resolve the field name
-      // to its numeric id, then dispatch through the same id-based path as STRUCT_SET_FIELD.
-      // It deep-copies the value (struct value-semantics) for the name-keyed callers that
-      // still emit it; STRUCT_SET_FIELD itself is a pure store.
+      // SET_FIELD is the name-keyed struct write: resolve the field name to its numeric id in
+      // the value's own type, then dispatch through the same id-based path as STRUCT_SET_FIELD.
+      // A name the type lacks stores the value's added field of that name.
+      // Like STRUCT_SET_FIELD it is a pure store: it stores the value it pops.
       execSetField(fiber, frame) {
-        const value2 = deepCopyValue(this.pop(fiber), this.runtime.types, fiber.executionContext);
+        const value2 = this.pop(fiber);
         const fieldName = this.pop(fiber);
         const source = this.pop(fiber);
         if (!(0, value_1.isStringValue)(fieldName)) {
@@ -7192,7 +7274,9 @@ function requireVm() {
         }
         const fieldId = this.findStructField(source.typeId, fieldName.v);
         if (fieldId !== void 0) {
-          this.writeStructFieldById(source, fieldId, value2, fiber);
+          this.writeStructFieldById(source, fieldId, value2, fiber, "SET_FIELD");
+        } else {
+          (0, value_1.setAddedField)(source, fieldName.v, value2);
         }
         this.push(fiber, source);
         frame.pc++;
@@ -7232,6 +7316,7 @@ function requireVm() {
       resolveCalleeRuleFuncId(executionContext, caller, calleeId) {
         return this.resolveDirectRuleFuncId(executionContext, calleeId) ?? this.resolveFrameRuleFuncId(executionContext, caller);
       }
+      /** Binds the context for a call made from `frame`: its call site ({@link callSiteOf}) and the frame's rule. */
       bindExecutionContext(fiber, frame, callSiteId) {
         fiber.executionContext.currentCallSiteId = callSiteId;
         fiber.executionContext.currentRuleFuncId = this.resolveFrameRuleFuncId(fiber.executionContext, frame);
@@ -7246,6 +7331,16 @@ function requireVm() {
         const actionBinding = this.getCurrentActionBinding(fiber);
         fiber.executionContext.currentCallSiteId = actionBinding == null ? void 0 : actionBinding.callSiteId;
         fiber.executionContext.currentRuleFuncId = this.resolveFrameRuleFuncId(fiber.executionContext, topFrame);
+      }
+      /**
+       * The call site of a call instruction whose call-site operand is `c`: `c`
+       * when no frame of `fiber` runs an action body, else `S * (p + 1) + c`, where
+       * `p` is the call site of the innermost action body and `S` the program's
+       * call-site count. See "Callsite-id binding discipline" of the VM contract.
+       */
+      callSiteOf(fiber, c) {
+        const actionBinding = this.getCurrentActionBinding(fiber);
+        return actionBinding ? this.programCallSiteCount * (actionBinding.callSiteId + 1) + c : c;
       }
       getCurrentActionBinding(fiber) {
         for (let i = fiber.frames.size() - 1; i >= 0; i--) {
@@ -7310,13 +7405,16 @@ function requireVm() {
           }
         });
       }
+      /**
+       * Spawn the fiber that runs an asynchronous bytecode action's body. The body
+       * runs on the dispatching fiber's execution context; its entry frame carries
+       * the dispatching rule and the call site of the dispatch.
+       */
       spawnBytecodeActionFiber(parentFiber, action, args, callSiteId, actionSlot) {
-        const childContext = { ...parentFiber.executionContext };
-        const childFiber = this.spawnFiber(this.nextInternalFiberId--, action.entryFuncId, args, childContext);
-        const ruleFuncId = this.resolveFrameRuleFuncId(parentFiber.executionContext, this.topFrame(parentFiber));
+        const executionContext = parentFiber.executionContext;
+        const childFiber = this.spawnFiber(this.nextInternalFiberId--, action.entryFuncId, args, executionContext);
+        const ruleFuncId = this.resolveFrameRuleFuncId(executionContext, this.topFrame(parentFiber));
         const childFrame = this.topFrame(childFiber);
-        childContext.currentCallSiteId = callSiteId;
-        childContext.currentRuleFuncId = ruleFuncId;
         childFrame.ruleFuncId = ruleFuncId;
         childFiber.ruleFuncId = ruleFuncId;
         childFrame.actionBinding = {
@@ -7338,12 +7436,12 @@ function requireVm() {
        * args are the body's parameter slots, skipping an injected context slot.
        */
       reportBytecodeActionReturn(frame, result) {
-        var _a;
+        var _a2;
         const actionBinding = frame.actionBinding;
         if (!actionBinding || actionBinding.isAsync) {
           return;
         }
-        const listener = (_a = this.events) == null ? void 0 : _a.onHostActionReturn;
+        const listener = (_a2 = this.events) == null ? void 0 : _a2.onHostActionReturn;
         if (!listener) {
           return;
         }
@@ -7440,7 +7538,7 @@ function requireVm() {
         scheduler.enqueueRunnable(fiber.id);
       }
       cancelFiber(fiber, scheduler) {
-        var _a, _b;
+        var _a2, _b;
         if (fiber.state === vm_types_1.FiberState.DONE || fiber.state === vm_types_1.FiberState.FAULT || fiber.state === vm_types_1.FiberState.CANCELLED) {
           return;
         }
@@ -7454,7 +7552,7 @@ function requireVm() {
         this.transitionState(fiber, vm_types_1.FiberState.CANCELLED);
         fiber.lastError = this.makeError(value_1.ErrorCode.Cancelled, "Fiber cancelled");
         this.cancelAsyncActionHandle(fiber);
-        (_b = (_a = this.events) == null ? void 0 : _a.onFiberCancelled) == null ? void 0 : _b.call(_a, { fiberId: fiber.id });
+        (_b = (_a2 = this.events) == null ? void 0 : _a2.onFiberCancelled) == null ? void 0 : _b.call(_a2, { fiberId: fiber.id });
       }
       topFrame(fiber) {
         const n = fiber.frames.size();
@@ -7513,13 +7611,7 @@ function requireVm() {
           throw new error_1.Error(`CALL: argc ${argc} != numParams ${callee.numParams}`);
         }
         this.assertLocalsCapacity(fiber, callee.numLocals ?? callee.numParams);
-        const args = list_1.List.empty();
-        for (let i = 0; i < argc; i++) {
-          args.push(V.nil());
-        }
-        for (let i = argc - 1; i >= 0; i--) {
-          args.set(i, this.pop(fiber));
-        }
+        const args = this.popArgs(fiber, argc);
         const caller = this.topFrame(fiber);
         if (caller)
           caller.pc++;
@@ -7608,7 +7700,7 @@ function requireVm() {
        * Call only once `fiber.state` is terminal.
        */
       settleRuleWatchers(fiber, cause) {
-        var _a;
+        var _a2;
         const brain2 = fiber.executionContext.services.brain;
         const abandoning = cause !== vm_types_1.FiberState.DONE;
         let ruleFuncId = fiber.ruleFuncId;
@@ -7620,7 +7712,7 @@ function requireVm() {
           if (handleId !== void 0 && !brain2.ruleCompletion.hasLiveSubtree(ruleFuncId)) {
             const fired = !brain2.ruleCompletion.isAbandoned(ruleFuncId) && brain2.ruleFiring.get(ruleFuncId) === rule_services_1.RuleFiringState.DID_FIRE;
             brain2.ruleCompletion.clearWatcher(ruleFuncId);
-            if (((_a = this.handles.get(handleId)) == null ? void 0 : _a.state) === vm_types_1.HandleState.PENDING) {
+            if (((_a2 = this.handles.get(handleId)) == null ? void 0 : _a2.state) === vm_types_1.HandleState.PENDING) {
               this.handles.resolve(handleId, fired ? value_1.TRUE_VALUE : value_1.FALSE_VALUE);
             }
           }
@@ -7637,11 +7729,11 @@ function requireVm() {
         return ancestors !== void 0 ? ancestors.get(ruleFuncId) : void 0;
       }
       faultFiber(fiber, err, scheduler) {
-        var _a, _b;
+        var _a2, _b;
         fiber.lastError = err;
         this.transitionState(fiber, vm_types_1.FiberState.FAULT);
         this.rejectAsyncActionHandle(fiber, err);
-        (_b = (_a = this.events) == null ? void 0 : _a.onFiberFault) == null ? void 0 : _b.call(_a, { fiberId: fiber.id, err });
+        (_b = (_a2 = this.events) == null ? void 0 : _a2.onFiberFault) == null ? void 0 : _b.call(_a2, { fiberId: fiber.id, err });
       }
       /**
        * Construct an {@link ErrorValue} for an in-VM fault. Allocates a fresh
@@ -7664,7 +7756,7 @@ function requireVm() {
       maxFibers: 1e4
     };
     class FiberScheduler {
-      constructor(vm2, config) {
+      constructor(vm2, config2) {
         __publicField(this, "vm");
         __publicField(this, "config");
         __publicField(this, "fibers", new dict_1.Dict());
@@ -7726,7 +7818,7 @@ function requireVm() {
           this.pendingSpawns.push(fiberId);
         });
         this.vm = vm2;
-        this.config = { ...exports$1.DEFAULT_SCHEDULER_CONFIG, ...config };
+        this.config = { ...exports$1.DEFAULT_SCHEDULER_CONFIG, ...config2 };
         this.vm.handles.events.on("completed", (handleId) => this.onHandleCompleted(handleId));
       }
       spawn(funcId, args, executionContext) {
@@ -7785,15 +7877,28 @@ function requireVm() {
         return false;
       }
       /**
-       * Cancels every live child-rule fiber (those carrying a `rootRuleFuncId`). The
-       * page-scoped cancellation cascade: exactly one page is active, so every live
-       * child-rule fiber descends from one of its root rules. Cancelling marks each
-       * `CANCELLED`; `tick` skips cancelled fibers still in the run queue, so the
-       * cascade is safe mid-round.
+       * Cancels every live child-rule fiber (those carrying a `rootRuleFuncId`).
+       * Exactly one page is active, so every live child-rule fiber descends from
+       * one of its root rules. Cancelling marks each `CANCELLED`; `tick` skips
+       * cancelled fibers still in the run queue, so the call is safe mid-round.
        */
       cancelChildRuleFibers() {
         for (const [, fiber] of this.fibers.entries().toArray()) {
           if (fiber.rootRuleFuncId !== void 0 && (fiber.state === vm_types_1.FiberState.RUNNABLE || fiber.state === vm_types_1.FiberState.WAITING)) {
+            this.vm.cancelFiber(fiber, this);
+          }
+        }
+      }
+      /**
+       * Cancels every live fiber running the body of an asynchronous bytecode
+       * action (those holding an `asyncResultHandleId`), and with each its pending
+       * handle. Only a rule of the active page dispatches such a body, so every
+       * live one belongs to that page. `tick` skips a cancelled fiber still in the
+       * run queue, so the call is safe mid-round.
+       */
+      cancelActionBodyFibers() {
+        for (const [, fiber] of this.fibers.entries().toArray()) {
+          if (fiber.asyncResultHandleId !== void 0 && (fiber.state === vm_types_1.FiberState.RUNNABLE || fiber.state === vm_types_1.FiberState.WAITING)) {
             this.vm.cancelFiber(fiber, this);
           }
         }
@@ -7938,6 +8043,7 @@ function requireBrainRuntime() {
   const error_1 = /* @__PURE__ */ requireError();
   const event_emitter_1 = /* @__PURE__ */ requireEventEmitter$1();
   const list_1 = /* @__PURE__ */ requireList();
+  const math_1 = /* @__PURE__ */ requireMath();
   const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
   const callsite_store_1 = /* @__PURE__ */ requireCallsiteStore();
   const program_1 = /* @__PURE__ */ requireProgram();
@@ -8091,29 +8197,29 @@ function requireBrainRuntime() {
       const observedVmEvents = {
         ...vmEvents,
         onRuleWhenGate: (payload) => {
-          var _a;
+          var _a2;
           emitter2.emit("rule_when_evaluated", payload);
-          (_a = vmEvents == null ? void 0 : vmEvents.onRuleWhenGate) == null ? void 0 : _a.call(vmEvents, payload);
+          (_a2 = vmEvents == null ? void 0 : vmEvents.onRuleWhenGate) == null ? void 0 : _a2.call(vmEvents, payload);
         },
         onHostActionDispatch: (payload) => {
-          var _a;
+          var _a2;
           emitter2.emit("host_action_dispatched", payload);
-          (_a = vmEvents == null ? void 0 : vmEvents.onHostActionDispatch) == null ? void 0 : _a.call(vmEvents, payload);
+          (_a2 = vmEvents == null ? void 0 : vmEvents.onHostActionDispatch) == null ? void 0 : _a2.call(vmEvents, payload);
         },
         onHostActionReturn: (payload) => {
-          var _a;
+          var _a2;
           emitter2.emit("host_action_returned", payload);
-          (_a = vmEvents == null ? void 0 : vmEvents.onHostActionReturn) == null ? void 0 : _a.call(vmEvents, payload);
+          (_a2 = vmEvents == null ? void 0 : vmEvents.onHostActionReturn) == null ? void 0 : _a2.call(vmEvents, payload);
         },
         onFiberWaiting: (payload) => {
-          var _a;
+          var _a2;
           emitter2.emit("fiber_waiting", payload);
-          (_a = vmEvents == null ? void 0 : vmEvents.onFiberWaiting) == null ? void 0 : _a.call(vmEvents, payload);
+          (_a2 = vmEvents == null ? void 0 : vmEvents.onFiberWaiting) == null ? void 0 : _a2.call(vmEvents, payload);
         },
         onHandleSettle: (payload) => {
-          var _a;
+          var _a2;
           emitter2.emit("handle_settled", payload);
-          (_a = vmEvents == null ? void 0 : vmEvents.onHandleSettle) == null ? void 0 : _a.call(vmEvents, payload);
+          (_a2 = vmEvents == null ? void 0 : vmEvents.onHandleSettle) == null ? void 0 : _a2.call(vmEvents, payload);
         }
       };
       this.vm = new vm_1.VM(program2, services2.runtime, {
@@ -8462,11 +8568,12 @@ function requireBrainRuntime() {
     }
     /**
      * Request a page change by zero-based page index. If `pageIndex` equals the
-     * current page, triggers a restart instead. An index outside the brain's
-     * pages is a no-op: the current page stays active and no request is pending.
+     * current page, triggers a restart instead. An index that names no page --
+     * outside the brain's pages, or not a whole number -- is a no-op: the
+     * current page stays active and no request is pending.
      */
     requestPageChange(pageIndex) {
-      if (pageIndex < 0 || pageIndex >= this.pageMetadata.size()) {
+      if (!this.isValidPageIndex(pageIndex)) {
         return;
       }
       if (pageIndex === this.currentPageIndex) {
@@ -8516,14 +8623,18 @@ function requireBrainRuntime() {
       return meta ? meta.pageId : this.getCurrentPageId();
     }
     /**
-     * Begin execution. Activates the first page and resets all FSM state.
-     * Must be called after construction and before `think`.
+     * Begin execution. Resets all FSM state and the clock (`time`, `dt`,
+     * `currentTick`) to 0, then activates the first page. Must be called after
+     * construction and before `think`.
      */
     startup() {
       this.currentPageIndex = this.desiredPageIndex = 0;
       this.previousPageIndex = -1;
       this.restartPageRequested = false;
       this.lastThinkTime = 0;
+      this.executionContext.time = 0;
+      this.executionContext.dt = 0;
+      this.executionContext.currentTick = 0;
       this.interrupted = false;
       this.runSystemInits();
       if (this.pageMetadata.size() > 0) {
@@ -8542,13 +8653,20 @@ function requireBrainRuntime() {
       this.clearVariables();
     }
     /**
-     * Advance the brain by one tick.
+     * Advance the brain by one tick. Stamps the clock (`time`, `dt`,
+     * `currentTick`) first, then carries out a pending page change with its
+     * hooks, then runs the current page's rules; a hook and the rules of one
+     * think read the same clock.
      *
      * @param currentTime - The host's own clock in milliseconds, never decreasing from one think to the next.
      */
     think(currentTime) {
       if (!this.enabled || this.interrupted || !this.pageMetadata.size())
         return;
+      const executionContext = this.executionContext;
+      executionContext.dt = this.lastThinkTime === 0 ? 0 : currentTime - this.lastThinkTime;
+      executionContext.time = currentTime;
+      executionContext.currentTick += 1;
       if (this.restartPageRequested) {
         this.restartPageRequested = false;
       }
@@ -8561,8 +8679,7 @@ function requireBrainRuntime() {
         }
       }
       if (this.isValidPageIndex(this.currentPageIndex)) {
-        const dt = this.lastThinkTime === 0 ? 0 : currentTime - this.lastThinkTime;
-        this.thinkPage(currentTime, dt);
+        this.thinkPage();
       }
       this.lastThinkTime = currentTime;
     }
@@ -8619,8 +8736,10 @@ function requireBrainRuntime() {
       this.emitter_.emit("page_activated", { pageIndex });
     }
     /**
-     * Cancel all active fibers for the current page: every root-rule fiber and,
-     * via the cascade, every child-rule fiber spawned beneath them.
+     * Cancel all active fibers for the current page: every root-rule fiber, then
+     * every child-rule fiber spawned beneath them, then every fiber running the
+     * body of an asynchronous bytecode action those rules dispatched, whose
+     * pending handle is cancelled with it.
      */
     cancelActiveFibers() {
       for (let i = 0; i < this.activeRuleFiberIds.size(); i++) {
@@ -8630,6 +8749,7 @@ function requireBrainRuntime() {
         }
       }
       this.scheduler.cancelChildRuleFibers();
+      this.scheduler.cancelActionBodyFibers();
     }
     /**
      * Deactivate the current page by running its actions' deactivation hooks
@@ -8672,12 +8792,11 @@ function requireBrainRuntime() {
       }
     }
     /**
-     * Execute one frame of the current page's rules.
+     * Execute one frame of the current page's rules on the clock `think` has
+     * stamped: respawn each finished root rule, run one scheduler round, run the
+     * Systems' `think`, and collect finished fibers.
      */
-    thinkPage(currentTime, dt) {
-      this.executionContext.time = currentTime;
-      this.executionContext.dt = dt;
-      this.executionContext.currentTick += 1;
+    thinkPage() {
       for (let i = 0; i < this.activeRuleFiberIds.size(); i++) {
         const entry = this.activeRuleFiberIds.get(i);
         const dead = this.shouldRespawnFiber(entry.fiberId);
@@ -8755,8 +8874,9 @@ function requireBrainRuntime() {
         return true;
       return fiber.state === vm_types_1.FiberState.DONE || fiber.state === vm_types_1.FiberState.FAULT || fiber.state === vm_types_1.FiberState.CANCELLED;
     }
+    /** True when `pageIndex` names a page: a whole number inside the brain's pages. */
     isValidPageIndex(pageIndex) {
-      return pageIndex >= 0 && pageIndex < this.pageMetadata.size();
+      return pageIndex >= 0 && pageIndex < this.pageMetadata.size() && math_1.MathOps.floor(pageIndex) === pageIndex;
     }
   }
   brainRuntime.BrainRuntime = BrainRuntime;
@@ -8841,7 +8961,7 @@ function requireCallSpec() {
   callSpec.bag = bag;
   callSpec.choice = choice;
   callSpec.seq = seq;
-  callSpec.optional = optional;
+  callSpec.optional = optional2;
   callSpec.repeated = repeated;
   callSpec.conditional = conditional;
   const tile_ids_1 = /* @__PURE__ */ requireTileIds();
@@ -8863,7 +8983,7 @@ function requireCallSpec() {
   function seq(...items) {
     return { type: "seq", items };
   }
-  function optional(item) {
+  function optional2(item) {
     return { type: "optional", item };
   }
   function repeated(item, opts) {
@@ -9105,6 +9225,7 @@ function requireConversions() {
   conversions.ConversionRegistry = void 0;
   conversions.conversionFnName = conversionFnName;
   conversions.registerEnumConversions = registerEnumConversions;
+  conversions.getEnumDeclaredValue = getEnumDeclaredValue;
   conversions.registerCoreConversions = registerCoreConversions;
   const dict_1 = /* @__PURE__ */ requireDict();
   const error_1 = /* @__PURE__ */ requireError();
@@ -9132,8 +9253,8 @@ function requireConversions() {
      * @param conv - The conversion to register, defining how to convert from one type to another
      */
     register(conv) {
-      var _a;
-      if ((_a = this.conversions.get(conv.fromType)) == null ? void 0 : _a.get(conv.toType)) {
+      var _a2;
+      if ((_a2 = this.conversions.get(conv.fromType)) == null ? void 0 : _a2.get(conv.toType)) {
         throw new error_1.Error(`ConversionRegistry.register: conversion from ${conv.fromType} to ${conv.toType} already exists`);
       }
       if ((0, conversion_defs_1.isSharedHostFnConversion)(conv)) {
@@ -9271,26 +9392,32 @@ function requireConversions() {
       });
     }
   }
-  function resolveEnumSymbolValue(ctx, value2) {
-    if (value2.t !== type_defs_1.NativeType.Enum) {
-      throw new error_1.Error("Enum conversion expected an enum value");
-    }
+  function getEnumDeclaredValue(ctx, value2) {
     const symbol = ctx.services.runtime.types.getEnumSymbol(value2.typeId, value2.v);
     if (symbol) {
       return symbol.value;
     }
-    const programValue = ctx.services.brain.program.getEnumSymbolValue(value2.typeId, value2.v);
-    if (programValue === void 0) {
+    return ctx.services.brain.program.getEnumSymbolValue(value2.typeId, value2.v);
+  }
+  function resolveEnumOperand(ctx, value2) {
+    if (value2.t === type_defs_1.NativeType.Number || value2.t === type_defs_1.NativeType.String) {
+      return value2.v;
+    }
+    if (value2.t !== type_defs_1.NativeType.Enum) {
+      throw new error_1.Error("Enum conversion expected an enum value, a number, or a string");
+    }
+    const declared = getEnumDeclaredValue(ctx, value2);
+    if (declared === void 0) {
       throw new error_1.Error(`Unknown enum key ${value2.v} for type ${value2.typeId}`);
     }
-    return programValue;
+    return declared;
   }
   function registerCoreConversions(services2) {
     const conversionRegistry = services2.shared.conversions;
     const numerics = services2.app.numerics;
     services2.runtime.functions.register(abi_ids_1.CoreFuncId.ConvEnumToString, "$$conv_enum_to_string", false, {
       exec: (ctx, args) => {
-        const value2 = resolveEnumSymbolValue(ctx, args.get(0));
+        const value2 = resolveEnumOperand(ctx, args.get(0));
         return {
           t: type_defs_1.NativeType.String,
           v: types_1.TypeUtils.isString(value2) ? value2 : ctx.services.app.numerics.formatNumber(value2)
@@ -9299,14 +9426,23 @@ function requireConversions() {
     }, anonConversionCallDef);
     services2.runtime.functions.register(abi_ids_1.CoreFuncId.ConvEnumToNumber, "$$conv_enum_to_number", false, {
       exec: (ctx, args) => {
-        const value2 = resolveEnumSymbolValue(ctx, args.get(0));
+        const value2 = resolveEnumOperand(ctx, args.get(0));
         if (!types_1.TypeUtils.isNumber(value2)) {
-          throw new error_1.Error(`Enum conversion to number expected a numeric value, got key ${value2}`);
+          throw new error_1.Error(`Enum conversion to number expected a numeric value, got ${value2}`);
         }
         return {
           t: type_defs_1.NativeType.Number,
           v: ctx.services.app.numerics.round(value2)
         };
+      }
+    }, anonConversionCallDef);
+    services2.runtime.functions.register(abi_ids_1.CoreFuncId.ConvEnumToValue, "$$conv_enum_to_value", false, {
+      exec: (ctx, args) => {
+        const value2 = resolveEnumOperand(ctx, args.get(0));
+        if (types_1.TypeUtils.isString(value2)) {
+          return { t: type_defs_1.NativeType.String, v: value2 };
+        }
+        return { t: type_defs_1.NativeType.Number, v: ctx.services.app.numerics.round(value2) };
       }
     }, anonConversionCallDef);
     conversionRegistry.register({
@@ -9802,7 +9938,9 @@ function requireOperators$1() {
     const dict_1 = /* @__PURE__ */ requireDict();
     const error_1 = /* @__PURE__ */ requireError();
     const math_1 = /* @__PURE__ */ requireMath();
+    const types_1 = /* @__PURE__ */ requireTypes$1();
     const abi_ids_1 = /* @__PURE__ */ requireAbiIds();
+    const conversions_1 = /* @__PURE__ */ requireConversions();
     const core_types_1 = /* @__PURE__ */ requireCoreTypes();
     const function_defs_1 = /* @__PURE__ */ requireFunctionDefs();
     const operator_defs_1 = /* @__PURE__ */ requireOperatorDefs();
@@ -10131,6 +10269,27 @@ function requireOperators$1() {
       }
       return (0, value_1.mkBooleanValue)(cmp(a, b));
     }
+    function asEnumComparand(ctx, v) {
+      const primitive = (0, value_1.isEnumValue)(v) ? (0, conversions_1.getEnumDeclaredValue)(ctx, v) : asValidNumber(v) ?? asValidString(v);
+      if (primitive === void 0 || types_1.TypeUtils.isString(primitive)) {
+        return primitive;
+      }
+      const rounded = ctx.services.app.numerics.round(primitive);
+      return math_1.MathOps.isNaN(rounded) ? void 0 : rounded;
+    }
+    function safeEnumCompare(ctx, args, expected) {
+      const a = args.get(0);
+      const b = args.get(1);
+      if ((0, value_1.isEnumValue)(a) && (0, value_1.isEnumValue)(b)) {
+        return a.typeId === b.typeId ? (0, value_1.mkBooleanValue)(a.v === b.v === expected) : value_1.FALSE_VALUE;
+      }
+      const left = asEnumComparand(ctx, a);
+      const right = asEnumComparand(ctx, b);
+      if (left === void 0 || right === void 0) {
+        return value_1.FALSE_VALUE;
+      }
+      return (0, value_1.mkBooleanValue)(left === right === expected);
+    }
     function registerCoreOperators(services2) {
       const operatorTable = services2.runtime.operatorTable;
       const operatorOverloads = services2.edit.operatorOverloads;
@@ -10288,24 +10447,10 @@ function requireOperators$1() {
         }, false);
       }
       services2.runtime.functions.register(abi_ids_1.CoreFuncId.OpEqualToEnum, "$$op_eq_enum", false, {
-        exec: (_ctx, args) => {
-          const a = args.get(0);
-          const b = args.get(1);
-          if (!(0, value_1.isEnumValue)(a) || !(0, value_1.isEnumValue)(b) || a.typeId !== b.typeId) {
-            return value_1.FALSE_VALUE;
-          }
-          return (0, value_1.mkBooleanValue)(a.v === b.v);
-        }
+        exec: (ctx, args) => safeEnumCompare(ctx, args, true)
       }, binaryCallDef);
       services2.runtime.functions.register(abi_ids_1.CoreFuncId.OpNotEqualToEnum, "$$op_ne_enum", false, {
-        exec: (_ctx, args) => {
-          const a = args.get(0);
-          const b = args.get(1);
-          if (!(0, value_1.isEnumValue)(a) || !(0, value_1.isEnumValue)(b) || a.typeId !== b.typeId) {
-            return value_1.FALSE_VALUE;
-          }
-          return (0, value_1.mkBooleanValue)(a.v !== b.v);
-        }
+        exec: (ctx, args) => safeEnumCompare(ctx, args, false)
       }, binaryCallDef);
     }
   })(operators$1);
@@ -11246,6 +11391,7 @@ function requireProfileNumerics() {
   function createF64ProfileNumerics() {
     return {
       round: (x) => x,
+      largestBelowOne: 1 - 2 ** -53,
       pow: (base, exponent) => math_1.MathOps.pow(base, exponent),
       sin: (x) => math_1.MathOps.sin(x),
       cos: (x) => math_1.MathOps.cos(x),
@@ -11268,6 +11414,7 @@ function requireProfileNumerics() {
     const fround = math_1.MathOps.fround;
     return {
       round: (x) => fround(x),
+      largestBelowOne: 1 - 2 ** -24,
       pow: (base, exponent) => f32.pow(base, exponent),
       sin: (x) => f32.sin(x),
       cos: (x) => f32.cos(x),
@@ -11325,6 +11472,48 @@ function requireServices$1() {
   hasRequiredServices$1 = 1;
   Object.defineProperty(services$1, "__esModule", { value: true });
   return services$1;
+}
+var duration$1 = {};
+var durationMs = {};
+var hasRequiredDurationMs;
+function requireDurationMs() {
+  if (hasRequiredDurationMs) return durationMs;
+  hasRequiredDurationMs = 1;
+  Object.defineProperty(durationMs, "__esModule", { value: true });
+  durationMs.durationMs = durationMs$1;
+  function durationMs$1(numerics, seconds) {
+    return numerics.round(seconds * 1e3);
+  }
+  return durationMs;
+}
+var hasRequiredDuration;
+function requireDuration() {
+  if (hasRequiredDuration) return duration$1;
+  hasRequiredDuration = 1;
+  Object.defineProperty(duration$1, "__esModule", { value: true });
+  duration$1.timingDurationArg = timingDurationArg;
+  duration$1.timingDurationMs = timingDurationMs;
+  const math_1 = /* @__PURE__ */ requireMath();
+  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
+  const duration_ms_1 = /* @__PURE__ */ requireDurationMs();
+  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
+  const value_1 = /* @__PURE__ */ requireValue();
+  function timingDurationArg(defaultSeconds) {
+    return (0, call_spec_1.param)(tile_ids_1.CoreParameterId.AnonymousNumber, {
+      name: "seconds",
+      anonymous: true,
+      unit: "seconds",
+      default: (0, value_1.mkNumberValue)(defaultSeconds)
+    });
+  }
+  function timingDurationMs(numerics, value2, defaultSeconds) {
+    if (value2 === void 0 || (0, value_1.isNilValue)(value2))
+      return (0, duration_ms_1.durationMs)(numerics, defaultSeconds);
+    if (!(0, value_1.isNumberValue)(value2) || math_1.MathOps.isNaN(value2.v))
+      return void 0;
+    return (0, duration_ms_1.durationMs)(numerics, value2.v);
+  }
+  return duration$1;
 }
 var stringBuiltins = {};
 var hasRequiredStringBuiltins;
@@ -11473,6 +11662,8 @@ function requireTypeSystem() {
       __publicField(this, "compatCache", new dict_1.Dict());
       __publicField(this, "services_");
       __publicField(this, "owner", "target");
+      /** Ids added since the innermost open {@link getOrCreateStructType} reserved its struct. */
+      __publicField(this, "derivationLog");
     }
     setServices(services2) {
       this.services_ = services2;
@@ -11487,6 +11678,7 @@ function requireTypeSystem() {
       }
     }
     add(def) {
+      var _a2;
       if (this.defs.has(def.typeId)) {
         throw new error_1.Error(`Type with id ${def.typeId} is already registered`);
       }
@@ -11495,6 +11687,35 @@ function requireTypeSystem() {
       if (def.atomId !== void 0) {
         this.atomToId.set(def.atomId, def.typeId);
       }
+      (_a2 = this.derivationLog) == null ? void 0 : _a2.push(def.typeId);
+    }
+    /** Remove the types `typeIds` names, their enum artifacts, and every alias left resolving to nothing. */
+    removeDefs(typeIds) {
+      if (typeIds.size() === 0)
+        return;
+      typeIds.forEach((typeId) => {
+        const def = this.defs.get(typeId);
+        if (!def)
+          return;
+        if (def.coreType === type_defs_1.NativeType.Enum) {
+          this.unregisterEnumArtifacts(typeId);
+        }
+        this.nameToId.delete(def.name);
+        if (def.atomId !== void 0) {
+          this.atomToId.delete(def.atomId);
+        }
+        this.defs.delete(typeId);
+      });
+      const deadAliases = new list_1.List();
+      this.aliasToId.forEach((typeId, alias) => {
+        if (!this.defs.has(typeId)) {
+          deadAliases.push(alias);
+        }
+      });
+      deadAliases.forEach((alias) => {
+        this.aliasToId.delete(alias);
+      });
+      this.compatCache = new dict_1.Dict();
     }
     /**
      * Validate an atom id for a named registration against the active owner
@@ -11664,7 +11885,7 @@ function requireTypeSystem() {
      * (`CoreFuncId.OpEqualToEnum` / `CoreFuncId.OpNotEqualToEnum`).
      */
     registerEnumOperators(typeId) {
-      var _a, _b;
+      var _a2, _b;
       if (!this.services_)
         return;
       const def = this.get(typeId);
@@ -11681,19 +11902,19 @@ function requireTypeSystem() {
         throw new error_1.Error(`Enum type ${typeId} requires the shared enum equality host functions to be registered`);
       }
       const opTable = this.services_.edit.operatorOverloads.table();
-      (_a = opTable.get(operator_defs_1.CoreOpId.EqualTo)) == null ? void 0 : _a.add({ argTypes: [typeId, typeId], resultType: core_types_1.CoreTypeIds.Boolean, fnEntry: eqEntry });
+      (_a2 = opTable.get(operator_defs_1.CoreOpId.EqualTo)) == null ? void 0 : _a2.add({ argTypes: [typeId, typeId], resultType: core_types_1.CoreTypeIds.Boolean, fnEntry: eqEntry });
       (_b = opTable.get(operator_defs_1.CoreOpId.NotEqualTo)) == null ? void 0 : _b.add({ argTypes: [typeId, typeId], resultType: core_types_1.CoreTypeIds.Boolean, fnEntry: neEntry });
     }
     // The operator and conversion entries reference shared core host
     // functions; removing an enum type must leave those functions registered.
     unregisterEnumArtifacts(typeId) {
-      var _a, _b;
+      var _a2, _b;
       if (!this.services_)
         return;
       this.services_.shared.conversions.remove(typeId, core_types_1.CoreTypeIds.String);
       this.services_.shared.conversions.remove(typeId, core_types_1.CoreTypeIds.Number);
       const opTable = this.services_.edit.operatorOverloads.table();
-      (_a = opTable.get(operator_defs_1.CoreOpId.EqualTo)) == null ? void 0 : _a.remove([typeId, typeId]);
+      (_a2 = opTable.get(operator_defs_1.CoreOpId.EqualTo)) == null ? void 0 : _a2.remove([typeId, typeId]);
       (_b = opTable.get(operator_defs_1.CoreOpId.NotEqualTo)) == null ? void 0 : _b.remove([typeId, typeId]);
     }
     addListType(name, shape) {
@@ -12066,6 +12287,35 @@ function requireTypeSystem() {
       this.add(unionDef);
       return typeId;
     }
+    getOrCreateStructType(name, resolveShape) {
+      const typeId = (0, core_types_1.mkTypeId)(type_defs_1.NativeType.Struct, name);
+      if (this.defs.has(typeId)) {
+        return typeId;
+      }
+      const outerLog = this.derivationLog;
+      const log = new list_1.List();
+      this.derivationLog = log;
+      let finalized = false;
+      try {
+        this.reserveStructType(name);
+        this.defs.get(typeId).autoInstantiated = true;
+        const shape = resolveShape();
+        if (shape) {
+          this.finalizeStructType(typeId, shape);
+          finalized = true;
+        }
+      } finally {
+        this.derivationLog = outerLog;
+        if (finalized) {
+          log.forEach((id3) => {
+            outerLog == null ? void 0 : outerLog.push(id3);
+          });
+        } else {
+          this.removeDefs(log);
+        }
+      }
+      return finalized ? typeId : void 0;
+    }
     get(id3) {
       return this.defs.get(id3);
     }
@@ -12097,36 +12347,15 @@ function requireTypeSystem() {
           return;
         toRemove.push(def.typeId);
       });
-      toRemove.forEach((typeId) => {
-        const def = this.defs.get(typeId);
-        if ((def == null ? void 0 : def.coreType) === type_defs_1.NativeType.Enum) {
-          this.unregisterEnumArtifacts(typeId);
-        }
-        if (def) {
-          this.nameToId.delete(def.name);
-        }
-        this.defs.delete(typeId);
-      });
-      if (toRemove.size() > 0) {
-        const deadAliases = new list_1.List();
-        this.aliasToId.forEach((typeId, alias) => {
-          if (!this.defs.has(typeId)) {
-            deadAliases.push(alias);
-          }
-        });
-        deadAliases.forEach((alias) => {
-          this.aliasToId.delete(alias);
-        });
-        this.compatCache = new dict_1.Dict();
-      }
+      this.removeDefs(toRemove);
     }
     isStructurallyCompatible(sourceTypeId, targetTypeId) {
       if (sourceTypeId === targetTypeId)
         return true;
       const cacheKey = `${sourceTypeId}|${targetTypeId}`;
-      const cached = this.compatCache.get(cacheKey);
-      if (cached !== void 0)
-        return cached;
+      const cached2 = this.compatCache.get(cacheKey);
+      if (cached2 !== void 0)
+        return cached2;
       const result = this.checkStructurallyCompatible(sourceTypeId, targetTypeId);
       this.compatCache.set(cacheKey, result);
       return result;
@@ -12156,12 +12385,7 @@ function requireTypeSystem() {
       targetStruct.fields.forEach((targetField) => {
         if (!compatible)
           return;
-        const sourceFieldIndex = sourceStruct.fieldIndexByName.get(targetField.name);
-        if (sourceFieldIndex === void 0) {
-          compatible = false;
-          return;
-        }
-        const sourceField = sourceStruct.fields.at(sourceFieldIndex);
+        const sourceField = sourceStruct.fields.find((field) => field.name === targetField.name);
         if (!sourceField) {
           compatible = false;
           return;
@@ -12436,9 +12660,9 @@ function requireTypeSystem() {
       __publicField(this, "arity", 1);
       __publicField(this, "coreType", type_defs_1.NativeType.List);
     }
-    construct(registry, args) {
+    construct(registry2, args) {
       const elementTypeId = args.get(0);
-      const elementDef = registry.get(elementTypeId);
+      const elementDef = registry2.get(elementTypeId);
       if (!elementDef) {
         throw new error_1.Error(`${elementTypeId} is not a registered type`);
       }
@@ -12458,14 +12682,14 @@ function requireTypeSystem() {
       __publicField(this, "arity", 2);
       __publicField(this, "coreType", type_defs_1.NativeType.Map);
     }
-    construct(registry, args) {
+    construct(registry2, args) {
       const keyTypeId = args.get(0);
       const valueTypeId = args.get(1);
-      const keyDef = registry.get(keyTypeId);
+      const keyDef = registry2.get(keyTypeId);
       if (!keyDef) {
         throw new error_1.Error(`${keyTypeId} is not a registered type`);
       }
-      const valueDef = registry.get(valueTypeId);
+      const valueDef = registry2.get(valueTypeId);
       if (!valueDef) {
         throw new error_1.Error(`${valueTypeId} is not a registered type`);
       }
@@ -12882,8 +13106,9 @@ function requireRandom() {
     outputType: core_types_1.CoreTypeIds.Number
   };
   function fnRandom(ctx) {
-    const { app: app2 } = ctx.services;
-    return { t: type_defs_1.NativeType.Number, v: app2.numerics.round(app2.rng.next()) };
+    const { numerics, rng: rng2 } = ctx.services.app;
+    const draw = numerics.round(rng2.next());
+    return { t: type_defs_1.NativeType.Number, v: draw === 1 ? numerics.largestBelowOne : draw };
   }
   const binding = {
     binding: "host",
@@ -12965,18 +13190,6 @@ function requireRuleTrigger() {
   return ruleTrigger;
 }
 var timeout = {};
-var durationMs = {};
-var hasRequiredDurationMs;
-function requireDurationMs() {
-  if (hasRequiredDurationMs) return durationMs;
-  hasRequiredDurationMs = 1;
-  Object.defineProperty(durationMs, "__esModule", { value: true });
-  durationMs.durationMs = durationMs$1;
-  function durationMs$1(numerics, seconds) {
-    return numerics.round(seconds * 1e3);
-  }
-  return durationMs;
-}
 var hasRequiredTimeout;
 function requireTimeout() {
   if (hasRequiredTimeout) return timeout;
@@ -13188,36 +13401,6 @@ function requireChanged() {
   return changed;
 }
 var cooldown = {};
-var duration = {};
-var hasRequiredDuration;
-function requireDuration() {
-  if (hasRequiredDuration) return duration;
-  hasRequiredDuration = 1;
-  Object.defineProperty(duration, "__esModule", { value: true });
-  duration.timingDurationArg = timingDurationArg;
-  duration.timingDurationMs = timingDurationMs;
-  const math_1 = /* @__PURE__ */ requireMath();
-  const call_spec_1 = /* @__PURE__ */ requireCallSpec();
-  const duration_ms_1 = /* @__PURE__ */ requireDurationMs();
-  const tile_ids_1 = /* @__PURE__ */ requireTileIds();
-  const value_1 = /* @__PURE__ */ requireValue();
-  function timingDurationArg(defaultSeconds) {
-    return (0, call_spec_1.param)(tile_ids_1.CoreParameterId.AnonymousNumber, {
-      name: "seconds",
-      anonymous: true,
-      unit: "seconds",
-      default: (0, value_1.mkNumberValue)(defaultSeconds)
-    });
-  }
-  function timingDurationMs(numerics, value2, defaultSeconds) {
-    if (value2 === void 0 || (0, value_1.isNilValue)(value2))
-      return (0, duration_ms_1.durationMs)(numerics, defaultSeconds);
-    if (!(0, value_1.isNumberValue)(value2) || math_1.MathOps.isNaN(value2.v))
-      return void 0;
-    return (0, duration_ms_1.durationMs)(numerics, value2.v);
-  }
-  return duration;
-}
 var hasRequiredCooldown;
 function requireCooldown() {
   if (hasRequiredCooldown) return cooldown;
@@ -13347,7 +13530,7 @@ function requireInvert() {
     return (0, value_1.isBooleanValue)(signal) && signal.v ? value_1.FALSE_VALUE : value_1.TRUE_VALUE;
   }
   const fn = { exec: execInvert };
-  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Invert.fnId, name: abi_ids_1.CoreHostActions.Invert.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit", inverts: true });
+  const descriptor = (0, function_defs_1.mkShaperActionDescriptor)({ id: abi_ids_1.CoreHostActions.Invert.fnId, name: abi_ids_1.CoreHostActions.Invert.key, callDef: callDef2, isAsync: false, fn }, { reads: "bit", produces: "bit" });
   const binding = {
     binding: "host",
     descriptor,
@@ -14028,6 +14211,7 @@ function requireRuntime() {
       for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports$12, p)) __createBinding(exports$12, m, p);
     };
     Object.defineProperty(exports$1, "__esModule", { value: true });
+    exports$1.timingDurationMs = exports$1.timingDurationArg = void 0;
     exports$1.registerCoreRuntimeComponents = registerCoreRuntimeComponents;
     __exportStar(/* @__PURE__ */ requireAbiIds(), exports$1);
     __exportStar(/* @__PURE__ */ requireActionRegistry(), exports$1);
@@ -14060,6 +14244,13 @@ function requireRuntime() {
     __exportStar(/* @__PURE__ */ requireRuleServices(), exports$1);
     __exportStar(/* @__PURE__ */ requireRuntimeServices(), exports$1);
     __exportStar(/* @__PURE__ */ requireServices$1(), exports$1);
+    var duration_1 = /* @__PURE__ */ requireDuration();
+    Object.defineProperty(exports$1, "timingDurationArg", { enumerable: true, get: function() {
+      return duration_1.timingDurationArg;
+    } });
+    Object.defineProperty(exports$1, "timingDurationMs", { enumerable: true, get: function() {
+      return duration_1.timingDurationMs;
+    } });
     __exportStar(/* @__PURE__ */ requireStringBuiltins(), exports$1);
     __exportStar(/* @__PURE__ */ requireTileIds(), exports$1);
     __exportStar(/* @__PURE__ */ requireTypeDefs(), exports$1);
@@ -14464,11 +14655,11 @@ function requireTypeTableBuilder() {
   const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
   const value_1 = /* @__PURE__ */ requireValue();
   class ProgramTypeTableBuilder {
-    constructor(registry) {
+    constructor(registry2) {
       __publicField(this, "registry");
       __publicField(this, "entries", list_1.List.empty());
       __publicField(this, "indexByTypeId", dict_1.Dict.empty());
-      this.registry = registry;
+      this.registry = registry2;
     }
     /**
      * Intern `typeId` and (recursively) its structural children, returning the
@@ -14505,11 +14696,11 @@ function requireTypeTableBuilder() {
             break;
           }
           case type_defs_1.NativeType.Union: {
-            const members = list_1.List.empty();
+            const members2 = list_1.List.empty();
             def.memberTypeIds.forEach((memberTypeId) => {
-              members.push(this.intern(memberTypeId));
+              members2.push(this.intern(memberTypeId));
             });
-            entry = { tag: "union", typeId, members };
+            entry = { tag: "union", typeId, members: members2 };
             break;
           }
           case type_defs_1.NativeType.Function: {
@@ -14648,8 +14839,8 @@ function requireConstantPool() {
      * `PUSH_CONST*` operand through {@link addValue}.
      */
     addOther(value2) {
-      var _a;
-      (_a = this.typeTable) == null ? void 0 : _a.internValue(value2);
+      var _a2;
+      (_a2 = this.typeTable) == null ? void 0 : _a2.internValue(value2);
       const key = this.serializeOther(value2);
       if (key !== void 0) {
         const existing = this.valueIndex.get(key);
@@ -14693,14 +14884,14 @@ function requireConstantPool() {
     }
     /** Reset every sub-pool and the type table. */
     reset() {
-      var _a;
+      var _a2;
       this.numbers = list_1.List.empty();
       this.numberIndex = dict_1.Dict.empty();
       this.strings = list_1.List.empty();
       this.stringIndex = dict_1.Dict.empty();
       this.values = list_1.List.empty();
       this.valueIndex = dict_1.Dict.empty();
-      (_a = this.typeTable) == null ? void 0 : _a.reset();
+      (_a2 = this.typeTable) == null ? void 0 : _a2.reset();
     }
     serializeOther(value2) {
       switch (value2.t) {
@@ -14982,9 +15173,17 @@ function requireEmitter() {
     callIndirect(argc) {
       this.emit({ op: bytecode_1.Op.CALL_INDIRECT, a: argc });
     }
-    /** Call function indirectly, adapting argc to callee's numParams (truncate or pad with nil). */
+    /** Call function indirectly, adapting argc to the callee's argument parameters (truncate or pad with nil). */
     callIndirectArgs(argc) {
       this.emit({ op: bytecode_1.Op.CALL_INDIRECT_ARGS, a: argc });
+    }
+    /**
+     * Call a function value read from an object: pops argc arguments, the receiver and the
+     * FunctionValue. A callee that takes a receiver gets it as parameter 0. Surplus arguments
+     * are dropped and missing ones are nil.
+     */
+    callMemberArgs(argc) {
+      this.emit({ op: bytecode_1.Op.CALL_MEMBER_ARGS, a: argc });
     }
     /** Create a closure: pops captureCount values from the stack, creates a FunctionValue with captures. */
     makeClosure(funcId, captureCount) {
@@ -15188,10 +15387,6 @@ function requireEmitter() {
       } else {
         this.emit({ op: bytecode_1.Op.STRUCT_COPY_EXCEPT, a: numExclude, b: typeIdx });
       }
-    }
-    /** Get a closed-struct field by field index. */
-    structGetField(fieldIndex) {
-      this.emit({ op: bytecode_1.Op.STRUCT_GET_FIELD, a: fieldIndex });
     }
     /** Set a closed-struct field by field index. */
     structSetField(fieldIndex) {
@@ -16163,13 +16358,13 @@ function requirePagetiles() {
     }
     // -- JSON serialization ----------------------------------------------------
     toJson() {
-      var _a;
+      var _a2;
       return {
         version: kVersion,
         kind: "page",
         tileId: this.tileId,
         pageId: this.pageId,
-        label: (_a = this.metadata) == null ? void 0 : _a.label
+        label: (_a2 = this.metadata) == null ? void 0 : _a2.label
       };
     }
     static fromJson(json, catalog2) {
@@ -16391,6 +16586,12 @@ function requireDisplayFormat() {
   const types_1 = /* @__PURE__ */ requireTypes$1();
   const interfaces_1 = /* @__PURE__ */ requireInterfaces();
   const DOT_CHAR_CODE = 46;
+  const MINUS_CHAR_CODE = 45;
+  const PLUS_CHAR_CODE = 43;
+  const ZERO_CHAR_CODE = 48;
+  const NINE_CHAR_CODE = 57;
+  const LOWER_E_CHAR_CODE = 101;
+  const UPPER_E_CHAR_CODE = 69;
   function findDot(str) {
     const len = string_1.StringUtils.length(str);
     for (let i = 0; i < len; i++) {
@@ -16405,11 +16606,10 @@ function requireDisplayFormat() {
     }
     const parsed = (0, interfaces_1.parseDisplayFormat)(format);
     if (parsed.kind === "percent") {
-      const pctValue = value2 * 100;
       if (types_1.TypeUtils.isNumber(parsed.decimals)) {
-        return `${toFixed(pctValue, parsed.decimals)}%`;
+        return `${toFixed(value2 * 100, parsed.decimals)}%`;
       }
-      return `${string_1.StringUtils.toString(pctValue)}%`;
+      return `${shiftDecimalPoint(string_1.StringUtils.toString(value2), 2)}%`;
     }
     if (parsed.kind === "fixed") {
       const decimals = types_1.TypeUtils.isNumber(parsed.decimals) ? parsed.decimals : 0;
@@ -16432,6 +16632,66 @@ function requireDisplayFormat() {
       return `${string_1.StringUtils.toString(math_1.MathOps.round(value2 * 1e3))}ms`;
     }
     return string_1.StringUtils.toString(value2);
+  }
+  function isDigitCode(code) {
+    return code >= ZERO_CHAR_CODE && code <= NINE_CHAR_CODE;
+  }
+  function shiftDecimalPoint(str, places) {
+    const len = string_1.StringUtils.length(str);
+    let pos = 0;
+    const isNegative = len > 0 && string_1.StringUtils.charCodeAt(str, 0) === MINUS_CHAR_CODE;
+    if (isNegative)
+      pos = 1;
+    const intStart = pos;
+    while (pos < len && isDigitCode(string_1.StringUtils.charCodeAt(str, pos)))
+      pos++;
+    const intDigits = string_1.StringUtils.substring(str, intStart, pos);
+    if (intDigits === "")
+      return str;
+    let fracDigits = "";
+    if (pos < len && string_1.StringUtils.charCodeAt(str, pos) === DOT_CHAR_CODE) {
+      const fracStart = pos + 1;
+      pos = fracStart;
+      while (pos < len && isDigitCode(string_1.StringUtils.charCodeAt(str, pos)))
+        pos++;
+      fracDigits = string_1.StringUtils.substring(str, fracStart, pos);
+    }
+    const sign = isNegative ? "-" : "";
+    if (pos < len) {
+      const marker = string_1.StringUtils.charCodeAt(str, pos);
+      if (marker !== LOWER_E_CHAR_CODE && marker !== UPPER_E_CHAR_CODE)
+        return str;
+      pos++;
+      let exponentSign = 1;
+      if (pos < len && string_1.StringUtils.charCodeAt(str, pos) === MINUS_CHAR_CODE) {
+        exponentSign = -1;
+        pos++;
+      } else if (pos < len && string_1.StringUtils.charCodeAt(str, pos) === PLUS_CHAR_CODE) {
+        pos++;
+      }
+      if (pos >= len)
+        return str;
+      let exponent = 0;
+      while (pos < len) {
+        const code = string_1.StringUtils.charCodeAt(str, pos);
+        if (!isDigitCode(code))
+          return str;
+        exponent = exponent * 10 + (code - ZERO_CHAR_CODE);
+        pos++;
+      }
+      const shifted = exponentSign * exponent + places;
+      const mantissa = fracDigits === "" ? intDigits : `${intDigits}.${fracDigits}`;
+      return `${sign}${mantissa}e${shifted >= 0 ? "+" : ""}${string_1.StringUtils.toString(shifted)}`;
+    }
+    const fracLen = string_1.StringUtils.length(fracDigits);
+    const digits = fracLen < places ? intDigits + fracDigits + string_1.StringUtils.rep("0", places - fracLen) : intDigits + fracDigits;
+    const point = string_1.StringUtils.length(intDigits) + places;
+    let wholeStart = 0;
+    while (wholeStart < point - 1 && string_1.StringUtils.charCodeAt(digits, wholeStart) === ZERO_CHAR_CODE)
+      wholeStart++;
+    const whole = string_1.StringUtils.substring(digits, wholeStart, point);
+    const fraction = string_1.StringUtils.substring(digits, point);
+    return fraction === "" ? `${sign}${whole}` : `${sign}${whole}.${fraction}`;
   }
   function toFixed(value2, decimals) {
     if (decimals < 0)
@@ -16528,8 +16788,8 @@ function requireTileLabel() {
     return ownContentLabel(tileDef) ?? vocabularyTerm(tileDef);
   }
   function tileLabel$1(tileDef, localizer2) {
-    var _a;
-    const label = (_a = tileDef.metadata) == null ? void 0 : _a.label;
+    var _a2;
+    const label = (_a2 = tileDef.metadata) == null ? void 0 : _a2.label;
     if (label !== void 0 && label !== "") {
       return labelIsAuthorText(tileDef) ? label : localizer2.tr(label, void 0, catalog_1.kTileLabelContext);
     }
@@ -16743,13 +17003,13 @@ function requireValueType() {
       return best;
     }
     function typeShaperOperand(signature, operandType, operandIsNil, conversions2, types2) {
-      var _a;
+      var _a2;
       if (operandType === exports$1.kFailedType)
         return "absorbed";
       if (signature.reads === "bit" || operandIsNil)
         return { converted: void 0 };
       if (signature.inputKinds !== void 0) {
-        const kind = (_a = types2.get(operandType)) == null ? void 0 : _a.coreType;
+        const kind = (_a2 = types2.get(operandType)) == null ? void 0 : _a2.coreType;
         if (kind !== void 0 && signature.inputKinds.contains(kind))
           return { converted: void 0 };
         const converted = kindConversion(operandType, signature.inputKinds, conversions2);
@@ -17262,7 +17522,7 @@ function requireInferredTypes() {
       });
     }
     visitFieldAccess(expr) {
-      var _a, _b;
+      var _a2, _b;
       const typeInfo = this.ensureTypeInfo(expr.nodeId);
       (0, types_1.acceptExprVisitor)(expr.object, this);
       const objectTypeInfo = this.env.get(expr.object.nodeId);
@@ -17270,7 +17530,7 @@ function requireInferredTypes() {
       const typing = (0, value_type_1.resolveFieldAccess)(expr.accessor, objectTypeId, this.typeRegistry);
       if (typing.baseMismatch && objectTypeId !== void 0 && !(objectTypeInfo == null ? void 0 : objectTypeInfo.failed)) {
         const fieldLabel = (0, tile_label_1.tileLabel)(expr.accessor, this.localizer);
-        const structTypeName = ((_a = this.typeRegistry.get(expr.accessor.structTypeId)) == null ? void 0 : _a.name) ?? expr.accessor.structTypeId;
+        const structTypeName = ((_a2 = this.typeRegistry.get(expr.accessor.structTypeId)) == null ? void 0 : _a2.name) ?? expr.accessor.structTypeId;
         const baseTypeName = ((_b = this.typeRegistry.get(objectTypeId)) == null ? void 0 : _b.name) ?? objectTypeId;
         this.diags.push({
           code: diagnostics_1.TypeDiagCode.AccessorBaseTypeMismatch,
@@ -17602,6 +17862,7 @@ function requireManufacture() {
   Object.defineProperty(manufacture, "__esModule", { value: true });
   manufacture.manufactureLiteralTile = manufactureLiteralTile;
   manufacture.manufactureVariableTile = manufactureVariableTile;
+  manufacture.findVariableNamed = findVariableNamed;
   const string_1 = /* @__PURE__ */ requireString();
   function manufactureLiteralTile(factoryTileDef, catalog2, value2, displayFormat2, displayName) {
     const trimmedName = displayName === void 0 ? "" : string_1.StringUtils.trim(displayName);
@@ -17626,16 +17887,20 @@ function requireManufacture() {
       return void 0;
     if (!catalog2)
       return newTileDef;
-    const existingDef = catalog2.find((td) => {
-      if (td.kind !== "variable")
-        return false;
-      const varTileDef = td;
-      return varTileDef.varName === name && varTileDef.varType === newTileDef.varType;
-    });
+    const existingDef = findVariableNamed(catalog2, name, (variableDef) => variableDef.varType === newTileDef.varType);
     if (existingDef)
       return existingDef;
     catalog2.registerTileDef(newTileDef);
     return newTileDef;
+  }
+  function findVariableNamed(catalog2, varName, accepts) {
+    const name = string_1.StringUtils.trim(varName);
+    return catalog2.find((td) => {
+      if (td.kind !== "variable")
+        return false;
+      const variableDef = td;
+      return variableDef.varName === name && (accepts === void 0 || accepts(variableDef));
+    });
   }
   return manufacture;
 }
@@ -17896,7 +18161,7 @@ function requireShapers() {
     return signature.produces === "bit" ? interfaces_1.TilePlacement.WhenSide : interfaces_1.TilePlacement.EitherSide;
   }
   function validateShaperAction(shaperId, action) {
-    var _a;
+    var _a2;
     const where = `BrainTileShaperDef ${shaperId}`;
     if (action.kind !== "shaper")
       throw new error_1.Error(`${where}: expected a shaper action`);
@@ -17906,7 +18171,7 @@ function requireShapers() {
     if (action.outputType !== (0, runtime_1.shaperOutputType)(signature)) {
       throw new error_1.Error(`${where}: the action's output type is not the one its signature returns`);
     }
-    if (((_a = action.callDef.argSlots.at(0)) == null ? void 0 : _a.kind) !== "signal") {
+    if (((_a2 = action.callDef.argSlots.at(0)) == null ? void 0 : _a2.kind) !== "signal") {
       throw new error_1.Error(`${where}: the call definition has no signal slot; build it with mkShaperCallDef`);
     }
     return signature;
@@ -17917,7 +18182,7 @@ function requireShapers() {
      *
      * @param shaperId - Unique identifier for this shaper
      * @param action - The shaper's action descriptor (see `mkShaperActionDescriptor`)
-     * @param opts - Optional display, capability and repeat configuration
+     * @param opts - Optional display, capability, repeat and user-identity configuration
      */
     constructor(shaperId, action, opts = {}) {
       const signature = validateShaperAction(shaperId, action);
@@ -17929,9 +18194,12 @@ function requireShapers() {
       __publicField(this, "signature");
       /** Whether the tile picker offers the shaper in a run of shapers that already holds it; false by default. */
       __publicField(this, "canRepeat");
+      /** Namespace and stable id of the compiled user action backing this tile. Absent for a core or host shaper. */
+      __publicField(this, "userIdentity");
       this.shaperId = shaperId;
       this.signature = signature;
       this.canRepeat = opts.canRepeat ?? false;
+      this.userIdentity = opts.userIdentity;
     }
   }
   shapers.BrainTileShaperDef = BrainTileShaperDef;
@@ -18306,8 +18574,8 @@ function requireProviderScope() {
   }
   function hideLaterValues(call, index, hidden) {
     const starts = argumentStarts(call);
-    const own = argumentSpanAt(call, starts, index);
-    if (own === void 0)
+    const own2 = argumentSpanAt(call, starts, index);
+    if (own2 === void 0)
       return;
     const steps = (0, evaluation_order_1.argumentEvaluationOrder)(call);
     let ownRank = -1;
@@ -18315,7 +18583,7 @@ function requireProviderScope() {
     for (let s = 0; s < steps.size(); s++) {
       const values = steps.get(s).values;
       for (let v = 0; v < values.size(); v++) {
-        if (values.get(v).at === own.from)
+        if (values.get(v).at === own2.from)
           ownRank = ranks.size();
         ranks.push(values.get(v));
       }
@@ -18333,13 +18601,13 @@ function requireProviderScope() {
   function providersSeenAt(tiles2, exprs, index, surroundings) {
     const ends = new dict_1.Dict();
     const hidden = new dict_1.Dict();
-    (0, expr_mapper_1.mapExprs)(exprs).forEach((node) => {
-      if (node.kind !== "sensor" && node.kind !== "actuator" && node.kind !== "shaper")
+    (0, expr_mapper_1.mapExprs)(exprs).forEach((node2) => {
+      if (node2.kind !== "sensor" && node2.kind !== "actuator" && node2.kind !== "shaper")
         return;
-      const call = (0, types_1.callSpanOf)(node);
+      const call = (0, types_1.callSpanOf)(node2);
       ends.set(call.from, call.to);
       if (call.from < index && index < call.to)
-        hideLaterValues(node, index, hidden);
+        hideLaterValues(node2, index, hidden);
     });
     const seen = list_1.List.empty();
     for (let i = 0; i < index && i < tiles2.size(); i++) {
@@ -18410,7 +18678,7 @@ function requireParser() {
       expr.parenGroup = state;
   }
   function mkErrorExpr(nodeId, diag, expr, trailing) {
-    const node = {
+    const node2 = {
       nodeId,
       kind: "errorExpr",
       code: diag.code,
@@ -18418,12 +18686,12 @@ function requireParser() {
       span: diag.span
     };
     if (diag.params !== void 0)
-      node.params = diag.params;
+      node2.params = diag.params;
     if (expr !== void 0)
-      node.expr = expr;
+      node2.expr = expr;
     if (trailing !== void 0)
-      node.trailing = trailing;
-    return node;
+      node2.trailing = trailing;
+    return node2;
   }
   function followsInTileOrder(a, b) {
     if (a.span.from !== b.span.from)
@@ -18824,10 +19092,10 @@ function requireParser() {
       const unread = side.kind === "actuator" && surplus.kind === "shaper";
       const held = this.openEnd ? this.turnedAwayValueAt(this.i) : void 0;
       const diag = unread ? strayTileDiag(surplus, span) : followingTileDiag(surplus, span);
-      const node = mkErrorExpr(this.nextNodeId(), diag, held);
+      const node2 = mkErrorExpr(this.nextNodeId(), diag, held);
       if (held !== void 0)
-        node.turnedAway = true;
-      exprs.push(node);
+        node2.turnedAway = true;
+      exprs.push(node2);
       this.i = this.to;
     }
     /**
@@ -18839,8 +19107,8 @@ function requireParser() {
      * operator its mode leaves and no closing parenthesis its stop ends at.
      */
     turnedAwayValueAt(at) {
-      var _a;
-      for (let parsed = (_a = this.argValues) == null ? void 0 : _a.get(at); parsed !== void 0; parsed = parsed.other) {
+      var _a2;
+      for (let parsed = (_a2 = this.argValues) == null ? void 0 : _a2.get(at); parsed !== void 0; parsed = parsed.other) {
         if (parsed.turnedAway && parsed.end === this.to)
           return parsed.expr;
       }
@@ -19322,8 +19590,8 @@ function requireParser() {
      * return undefined when the side has none.
      */
     replayArgValue(stop, valueMode) {
-      var _a;
-      let parsed = (_a = this.argValues) == null ? void 0 : _a.get(this.i);
+      var _a2;
+      let parsed = (_a2 = this.argValues) == null ? void 0 : _a2.get(this.i);
       while (parsed !== void 0 && (parsed.stop !== stop || parsed.valueMode !== valueMode))
         parsed = parsed.other;
       if (parsed === void 0)
@@ -19387,11 +19655,11 @@ function requireParser() {
      * each value type's tier computed once per layout.
      */
     choiceTier(layout, typeId) {
-      var _a;
+      var _a2;
       const types2 = layout.choiceTypes;
       if (typeId === void 0)
         return kAnyTier;
-      const known = (_a = types2.tiers) == null ? void 0 : _a.get(typeId);
+      const known = (_a2 = types2.tiers) == null ? void 0 : _a2.get(typeId);
       if (known !== void 0)
         return known;
       if (types2.targets === void 0) {
@@ -19859,13 +20127,13 @@ function requireParser() {
       if (known !== void 0)
         return known;
       const names = new uniqueset_1.UniqueSet();
-      const visit = (node) => {
-        if (node.type === "arg") {
-          if (node.anonymous !== true)
-            names.add(node.tileId);
+      const visit = (node2) => {
+        if (node2.type === "arg") {
+          if (node2.anonymous !== true)
+            names.add(node2.tileId);
           return;
         }
-        for (const child of specChildren(node))
+        for (const child of specChildren(node2))
           visit(child);
       };
       visit(spec);
@@ -19912,16 +20180,16 @@ function requireParser() {
       if (this.matchedOpenParens !== void 0)
         return this.matchedOpenParens;
       const matched = new dict_1.Dict();
-      const open = list_1.List.empty();
+      const open2 = list_1.List.empty();
       for (let k = this.from; k < this.to; k++) {
         const tok = this.src.get(k);
         if (tok.kind !== "controlFlow")
           continue;
         const cfId = tok.cfId;
         if (cfId === interfaces_1.CoreControlFlowId.OpenParen)
-          open.push(k);
+          open2.push(k);
         else if (cfId === interfaces_1.CoreControlFlowId.CloseParen) {
-          const opener = open.pop();
+          const opener = open2.pop();
           if (opener !== void 0)
             matched.set(opener, k);
         }
@@ -20186,11 +20454,11 @@ function requireParser() {
   }
   function headOnlySensorsOffHead(tiles2, exprs) {
     const offHead = list_1.List.empty();
-    (0, expr_mapper_1.mapExprs)(exprs).forEach((node) => {
-      if (node.kind !== "sensor" || !(0, interfaces_1.isHeadOnlyTileDef)(node.tileDef))
+    (0, expr_mapper_1.mapExprs)(exprs).forEach((node2) => {
+      if (node2.kind !== "sensor" || !(0, interfaces_1.isHeadOnlyTileDef)(node2.tileDef))
         return;
-      if (!isSideHead(tiles2, node.span.from))
-        offHead.push(node);
+      if (!isSideHead(tiles2, node2.span.from))
+        offHead.push(node2);
     });
     return offHead;
   }
@@ -20259,21 +20527,21 @@ function requireParser() {
     return diags;
   }
   function whenResultConsumerEligible(tileDef, availableType, conversions2) {
-    const required = tileDef.consumesWhenResult();
-    if (required === void 0)
+    const required2 = tileDef.consumesWhenResult();
+    if (required2 === void 0)
       return true;
-    return availableType !== void 0 && (0, value_type_1.fitValueToTarget)(availableType, required, conversions2) !== void 0;
+    return availableType !== void 0 && (0, value_type_1.fitValueToTarget)(availableType, required2, conversions2) !== void 0;
   }
   function validateWhenResultConsumers(tiles2, availableWhenResultType, conversions2, typeRegistry, localizer2) {
-    var _a;
+    var _a2;
     const diags = list_1.List.empty();
     for (let i = 0; i < tiles2.size(); i++) {
       const tile = tiles2.get(i);
       if (whenResultConsumerEligible(tile, availableWhenResultType, conversions2))
         continue;
-      const required = tile.consumesWhenResult();
+      const required2 = tile.consumesWhenResult();
       const label = (0, tiles_1.tileLabel)(tile, localizer2);
-      const typeName = ((_a = typeRegistry.get(required)) == null ? void 0 : _a.name) ?? required;
+      const typeName = ((_a2 = typeRegistry.get(required2)) == null ? void 0 : _a2.name) ?? required2;
       diags.push({
         code: diagnostics_1.ParseDiagCode.TileWhenResultUnavailable,
         message: `Tile "${label}" requires the WHEN to produce a ${typeName} result, but no compatible WHEN result is available here`,
@@ -20281,7 +20549,7 @@ function requireParser() {
         params: {
           tileId: tile.tileId,
           tileLabel: label,
-          expectedTypeIds: list_1.List.from([required]),
+          expectedTypeIds: list_1.List.from([required2]),
           actualTypeIds: availableWhenResultType === void 0 ? void 0 : list_1.List.from([availableWhenResultType])
         }
       });
@@ -20659,9 +20927,9 @@ function requireTemplate() {
         return string_1.StringUtils.trim(string_1.StringUtils.substring(this.text, start, this.index));
       }
       /** Offset just past the `}` matching the `{` at `open`, or end of input when unclosed. */
-      matchingClose(open) {
+      matchingClose(open2) {
         let depth = 0;
-        let i = open;
+        let i = open2;
         while (i < this.length) {
           const ch = this.at(i);
           if (ch === "\\") {
@@ -20681,19 +20949,19 @@ function requireTemplate() {
         return this.length;
       }
       /** Record `code`, skip past the placeholder, and hand back its raw span as literal text. */
-      recover(open, code) {
-        this.issues.push({ code, index: open });
-        const close = this.matchingClose(open);
+      recover(open2, code) {
+        this.issues.push({ code, index: open2 });
+        const close = this.matchingClose(open2);
         this.index = close;
-        return { kind: "text", text: string_1.StringUtils.substring(this.text, open, close) };
+        return { kind: "text", text: string_1.StringUtils.substring(this.text, open2, close) };
       }
-      parseBranches(open, name, kind) {
+      parseBranches(open2, name, kind) {
         const branches = [];
         let sawOther = false;
         for (; ; ) {
           this.skipSpaces();
           if (this.index >= this.length) {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+            return this.recover(open2, exports$1.TemplateDiagCode.UnclosedPlaceholder);
           }
           if (this.at(this.index) === "}") {
             this.index += 1;
@@ -20701,16 +20969,16 @@ function requireTemplate() {
           }
           const key = this.readWord(kBranchKeyStops);
           if (key === "") {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+            return this.recover(open2, exports$1.TemplateDiagCode.UnclosedPlaceholder);
           }
           this.skipSpaces();
           if (this.index >= this.length || this.at(this.index) !== "{") {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+            return this.recover(open2, exports$1.TemplateDiagCode.UnclosedPlaceholder);
           }
           this.index += 1;
           const nodes = this.parseNodes(true);
           if (this.index >= this.length || this.at(this.index) !== "}") {
-            return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+            return this.recover(open2, exports$1.TemplateDiagCode.UnclosedPlaceholder);
           }
           this.index += 1;
           if (key === "other") {
@@ -20719,40 +20987,40 @@ function requireTemplate() {
           branches.push({ key, nodes });
         }
         if (!sawOther) {
-          return this.recover(open, exports$1.TemplateDiagCode.MissingOtherBranch);
+          return this.recover(open2, exports$1.TemplateDiagCode.MissingOtherBranch);
         }
         return kind === "plural" ? { kind: "plural", name, branches } : { kind: "select", name, branches };
       }
       /** Parse one `{...}` placeholder; the cursor sits on the opening brace. */
       parsePlaceholder() {
-        const open = this.index;
+        const open2 = this.index;
         this.index += 1;
         this.skipSpaces();
         const name = this.readWord(kHeaderStops);
         if (name === "") {
-          return this.recover(open, exports$1.TemplateDiagCode.EmptyPlaceholderName);
+          return this.recover(open2, exports$1.TemplateDiagCode.EmptyPlaceholderName);
         }
         if (this.index >= this.length) {
-          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+          return this.recover(open2, exports$1.TemplateDiagCode.UnclosedPlaceholder);
         }
         if (this.at(this.index) === "}") {
           this.index += 1;
           return { kind: "param", name };
         }
         if (this.at(this.index) !== ",") {
-          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+          return this.recover(open2, exports$1.TemplateDiagCode.UnclosedPlaceholder);
         }
         this.index += 1;
         this.skipSpaces();
         const format = this.readWord(kHeaderStops);
         if (format !== "plural" && format !== "select") {
-          return this.recover(open, exports$1.TemplateDiagCode.UnknownFormat);
+          return this.recover(open2, exports$1.TemplateDiagCode.UnknownFormat);
         }
         if (this.index >= this.length || this.at(this.index) !== ",") {
-          return this.recover(open, exports$1.TemplateDiagCode.UnclosedPlaceholder);
+          return this.recover(open2, exports$1.TemplateDiagCode.UnclosedPlaceholder);
         }
         this.index += 1;
-        return this.parseBranches(open, name, format);
+        return this.parseBranches(open2, name, format);
       }
       /**
        * Parse a run of nodes. Inside a branch body `#` becomes a count node and a
@@ -20815,21 +21083,21 @@ function requireTemplate() {
     }
     function renderNodes(nodes, params, rule2, count2) {
       let out = "";
-      for (const node of nodes) {
-        if (node.kind === "text") {
-          out += node.text;
-        } else if (node.kind === "count") {
+      for (const node2 of nodes) {
+        if (node2.kind === "text") {
+          out += node2.text;
+        } else if (node2.kind === "count") {
           out += count2;
-        } else if (node.kind === "param") {
-          out += valueText(params === void 0 ? void 0 : params[node.name], `{${node.name}}`);
-        } else if (node.kind === "plural") {
-          const raw = params === void 0 ? void 0 : params[node.name];
+        } else if (node2.kind === "param") {
+          out += valueText(params === void 0 ? void 0 : params[node2.name], `{${node2.name}}`);
+        } else if (node2.kind === "plural") {
+          const raw = params === void 0 ? void 0 : params[node2.name];
           const key = types_1.TypeUtils.isNumber(raw) ? (0, plural_1.selectPluralCategory)(rule2, raw) : "other";
-          const branch = findBranch(node.branches, key);
-          out += branch === void 0 ? "" : renderNodes(branch.nodes, params, rule2, valueText(raw, `{${node.name}}`));
+          const branch = findBranch(node2.branches, key);
+          out += branch === void 0 ? "" : renderNodes(branch.nodes, params, rule2, valueText(raw, `{${node2.name}}`));
         } else {
-          const raw = params === void 0 ? void 0 : params[node.name];
-          const branch = findBranch(node.branches, valueText(raw, "other"));
+          const raw = params === void 0 ? void 0 : params[node2.name];
+          const branch = findBranch(node2.branches, valueText(raw, "other"));
           out += branch === void 0 ? "" : renderNodes(branch.nodes, params, rule2, count2);
         }
       }
@@ -20847,19 +21115,19 @@ function requireTemplate() {
     }
     function formatTemplate(nodes) {
       let out = "";
-      for (const node of nodes) {
-        if (node.kind === "text") {
-          out += escapeLiteral(node.text);
-        } else if (node.kind === "count") {
+      for (const node2 of nodes) {
+        if (node2.kind === "text") {
+          out += escapeLiteral(node2.text);
+        } else if (node2.kind === "count") {
           out += "#";
-        } else if (node.kind === "param") {
-          out += `{${node.name}}`;
+        } else if (node2.kind === "param") {
+          out += `{${node2.name}}`;
         } else {
           let body = "";
-          for (const branch of node.branches) {
+          for (const branch of node2.branches) {
             body += ` ${branch.key} {${formatTemplate(branch.nodes)}}`;
           }
-          out += `{${node.name}, ${node.kind},${body}}`;
+          out += `{${node2.name}, ${node2.kind},${body}}`;
         }
       }
       return out;
@@ -20982,17 +21250,7 @@ function requireWhenResult() {
       signal = signal.signal;
     return signal;
   }
-  function chainInverts(expr) {
-    for (let link = expr; (0, types_1.isChainShaper)(link); link = link.signal) {
-      const signature = link.tileDef.signature;
-      if (signature.produces === "bit" && signature.inverts === true)
-        return true;
-    }
-    return false;
-  }
   function whenExprResultType(expr, conversions2, typeRegistry) {
-    if (chainInverts(expr))
-      return void 0;
     const typeId = (0, value_type_1.valueTypeOf)(chainSignalOf(expr), conversions2, typeRegistry);
     return typeId === void 0 || (0, value_type_1.isVoidType)(typeId) ? void 0 : typeId;
   }
@@ -21128,8 +21386,8 @@ function requireRuleCompiler() {
      * Stack effect: `[value] -> [converted value or NIL]`.
      */
     emitGuardedConversion(value2) {
-      var _a;
-      if (((_a = this.context.typeEnv.get(value2.nodeId)) == null ? void 0 : _a.conversion) === void 0) {
+      var _a2;
+      if (((_a2 = this.context.typeEnv.get(value2.nodeId)) == null ? void 0 : _a2.conversion) === void 0) {
         return;
       }
       const literalType = this.fixedLiteralType(value2);
@@ -21228,8 +21486,8 @@ function requireRuleCompiler() {
       this.emitter.mark(endLabel);
     }
     emitBinaryOp(typeInfo) {
-      var _a;
-      const fnEntry = (_a = typeInfo.overload) == null ? void 0 : _a.fnEntry;
+      var _a2;
+      const fnEntry = (_a2 = typeInfo.overload) == null ? void 0 : _a2.fnEntry;
       if (fnEntry) {
         if (fnEntry.isAsync) {
           this.emitter.hostCallAsync(fnEntry.id, 2, this.nextCallSiteId());
@@ -21265,8 +21523,8 @@ function requireRuleCompiler() {
       this.emitUnaryOp(typeInfo);
     }
     emitUnaryOp(typeInfo) {
-      var _a;
-      const fnEntry = (_a = typeInfo.overload) == null ? void 0 : _a.fnEntry;
+      var _a2;
+      const fnEntry = (_a2 = typeInfo.overload) == null ? void 0 : _a2.fnEntry;
       if (fnEntry) {
         if (fnEntry.isAsync) {
           this.emitter.hostCallAsync(fnEntry.id, 1, this.nextCallSiteId());
@@ -21405,8 +21663,8 @@ function requireRuleCompiler() {
      * {@link NO_VARIABLE_INIT} when the type declares none.
      */
     resolveVariableInit(varType) {
-      var _a;
-      const zero = (_a = this.context.typeRegistry.get(varType)) == null ? void 0 : _a.zero;
+      var _a2;
+      const zero = (_a2 = this.context.typeRegistry.get(varType)) == null ? void 0 : _a2.zero;
       if (zero === void 0) {
         return runtime_1.NO_VARIABLE_INIT;
       }
@@ -21441,12 +21699,10 @@ function requireRuleCompiler() {
     // Assignment
     // ==========================================
     visitAssignment(expr) {
-      var _a;
       if (expr.target.kind === "errorExpr") {
         (0, types_2.acceptExprVisitor)(expr.target, this);
       } else if (expr.target.kind === "fieldAccess") {
-        const fieldId = (_a = this.context.typeEnv.get(expr.target.nodeId)) == null ? void 0 : _a.fieldId;
-        this.emitGuardedFieldStore(expr.target, expr.value, fieldId, this.valueIsDiscarded(expr));
+        this.emitGuardedFieldStore(expr.target, expr.value, this.valueIsDiscarded(expr));
       } else {
         const varNameIdx = this.getOrCreateVariableIndex(expr.target.tileDef.varName, expr.target.tileDef.varType, expr.target.nodeId);
         (0, types_2.acceptExprVisitor)(expr.value, this);
@@ -21465,29 +21721,26 @@ function requireRuleCompiler() {
       return this.context.ruleSide === interfaces_1.RuleSide.Do && expr.nodeId === this.context.sideRootNodeId;
     }
     /**
-     * Lowers an assignment of `value` to the field of `target`'s object, by its
-     * numeric `fieldId` through a write-back cascade over the chain of id-keyed
-     * field reads the object is, or by name through `SET_FIELD` when the field
-     * has no id. The value evaluates unconditionally; a falsy terminal object
-     * stores nothing. Where the value is read (`discarded` false) the assignment
-     * evaluates to the stored value, or to NIL when nothing is stored; where it
-     * is discarded the chain's root is left in its place.
+     * Lowers an assignment of `value` to the field `target` names. The chain of
+     * declared field reads leading to the field's object is read first, then the
+     * value evaluates and is stored, then each link of the chain goes back,
+     * innermost first, through the field setter of the object it was read from,
+     * where that object's type has one. A falsy object stores nothing; the value
+     * evaluates all the same. The assignment evaluates to the stored value, or to
+     * NIL when nothing is stored; when `discarded`, it leaves the chain's root.
      *
      * Stack effect: `[] -> [stored value or NIL]`, or `[] -> [root]` when discarded.
      */
-    emitGuardedFieldStore(target, value2, fieldId, discarded) {
-      var _a;
+    emitGuardedFieldStore(target, value2, discarded) {
       const skipLabel = this.emitter.label();
       const endLabel = this.emitter.label();
       const links = list_1.List.empty();
       let root = target.object;
-      while (fieldId !== void 0 && root.kind === "fieldAccess") {
-        const linkFieldId = (_a = this.context.typeEnv.get(root.nodeId)) == null ? void 0 : _a.fieldId;
-        if (linkFieldId === void 0) {
-          break;
+      if (this.isDeclaredField(target)) {
+        while (root.kind === "fieldAccess" && this.isDeclaredField(root)) {
+          links.push(root.accessor.fieldName);
+          root = root.object;
         }
-        links.push(linkFieldId);
-        root = root.object;
       }
       if (!discarded) {
         this.pushNil();
@@ -21501,7 +21754,7 @@ function requireRuleCompiler() {
           this.emitter.dup();
           this.emitter.jmpIfFalse(fillLabel);
           this.emitter.dup();
-          this.emitter.structGetField(links.get(i));
+          this.emitFieldRead(links.get(i));
         }
         const chainEndLabel = this.emitter.label();
         this.emitter.jmp(chainEndLabel);
@@ -21521,16 +21774,10 @@ function requireRuleCompiler() {
         this.emitter.dup();
         this.emitter.stackSetRel(links.size() + 2);
       }
-      if (fieldId !== void 0) {
-        this.emitter.structDeepCopy();
-        this.emitter.structSetField(fieldId);
-      } else {
-        this.pushStringConstant(target.accessor.fieldName);
-        this.emitter.swap();
-        this.emitter.setField();
-      }
+      this.emitter.structDeepCopy();
+      this.emitFieldStore(target.accessor.fieldName);
       for (let i = 0; i < links.size(); i++) {
-        this.emitter.structSetField(links.get(i));
+        this.emitFieldStoreBack(links.get(i));
       }
       if (!discarded) {
         this.emitter.pop();
@@ -21613,9 +21860,9 @@ function requireRuleCompiler() {
      * or `[] -> [nil]` when it has the failed type.
      */
     visitShaper(expr) {
-      var _a;
+      var _a2;
       const signal = expr.signal;
-      if ((_a = this.context.typeEnv.get(expr.nodeId)) == null ? void 0 : _a.failed) {
+      if ((_a2 = this.context.typeEnv.get(expr.nodeId)) == null ? void 0 : _a2.failed) {
         (0, types_2.acceptExprVisitor)((0, types_2.isChainShaper)(expr) ? (0, when_result_1.chainSignalOf)(expr) : signal, this);
         this.emitter.pop();
         this.pushNilPlaceholder();
@@ -21701,14 +21948,14 @@ function requireRuleCompiler() {
      * Stack effect: `[value] -> [value]`.
      */
     emitNothingTest(value2, nothingLabel) {
-      var _a;
+      var _a2;
       this.emitter.dup();
       if (this.isNothingOnlyWhenNil(value2.nodeId)) {
         this.emitter.typeCheck(runtime_1.NativeType.Nil);
         this.emitter.jmpIfTrue(nothingLabel);
         return;
       }
-      const falsyTypes = this.presentFalsyTypes((_a = this.context.typeEnv.get(value2.nodeId)) == null ? void 0 : _a.inferred);
+      const falsyTypes = this.presentFalsyTypes((_a2 = this.context.typeEnv.get(value2.nodeId)) == null ? void 0 : _a2.inferred);
       if (falsyTypes.size() === 0) {
         this.emitter.jmpIfFalse(nothingLabel);
         return;
@@ -21757,9 +22004,9 @@ function requireRuleCompiler() {
         return true;
       }
       if (def.coreType === runtime_1.NativeType.Union) {
-        const members = def.memberTypeIds;
-        for (let i = 0; i < members.size(); i++) {
-          if (this.admitsNativeType(members.get(i), nativeType)) {
+        const members2 = def.memberTypeIds;
+        for (let i = 0; i < members2.size(); i++) {
+          if (this.admitsNativeType(members2.get(i), nativeType)) {
             return true;
           }
         }
@@ -21772,8 +22019,8 @@ function requireRuleCompiler() {
      * its static type is number, boolean, or string.
      */
     isNothingOnlyWhenNil(nodeId) {
-      var _a, _b;
-      const typeId = (_a = this.context.typeEnv.get(nodeId)) == null ? void 0 : _a.inferred;
+      var _a2, _b;
+      const typeId = (_a2 = this.context.typeEnv.get(nodeId)) == null ? void 0 : _a2.inferred;
       const coreType = typeId === void 0 ? void 0 : (_b = this.context.typeRegistry.get(typeId)) == null ? void 0 : _b.coreType;
       return coreType === runtime_1.NativeType.Number || coreType === runtime_1.NativeType.Boolean || coreType === runtime_1.NativeType.String;
     }
@@ -21973,10 +22220,10 @@ function requireRuleCompiler() {
      * first of `values`, the slot's gathered values, then to `Any`.
      */
     repeatedSlotListTypeIdx(argSlot, values) {
-      var _a;
+      var _a2;
       let elementTypeId = this.resolveParameterDataType(argSlot.argSpec.tileId);
       if (elementTypeId === void 0 && values.size() > 0) {
-        elementTypeId = (_a = this.context.typeEnv.get(values.get(0).expr.nodeId)) == null ? void 0 : _a.inferred;
+        elementTypeId = (_a2 = this.context.typeEnv.get(values.get(0).expr.nodeId)) == null ? void 0 : _a2.inferred;
       }
       const listTypeId = this.context.typeRegistry.instantiate("List", list_1.List.from([elementTypeId ?? runtime_1.CoreTypeIds.Any]));
       return this.context.constantPool.addType(listTypeId);
@@ -21995,56 +22242,143 @@ function requireRuleCompiler() {
     // Field Access
     // ==========================================
     /**
-     * Lowers a field read. A field whose object has a concrete struct type reads
-     * by numeric id through a nil-tolerant chain: when the object, or any object
-     * further down an unbroken chain of id-keyed reads, is falsy (nil, void,
-     * unknown, or a struct whose type's existence hook reports it gone), the
-     * whole chain yields NIL and no read after that link runs. Any other field
-     * resolves its name at runtime through `GET_FIELD`, which yields NIL for a
-     * non-struct object itself.
+     * Lowers a field read, the field found by its name in the object's own type.
+     * A field the object's static type declares reads through a nil-tolerant
+     * chain: when the object, or any object further down an unbroken chain of
+     * such reads, is falsy (nil, void, unknown, or a struct whose type's
+     * existence hook reports it gone), the whole chain yields NIL and no read
+     * after that link runs. Any other field reads with no guard.
      *
      * Stack effect: `[] -> [value]`.
      */
     visitFieldAccess(expr) {
-      var _a;
-      const fieldId = (_a = this.context.typeEnv.get(expr.nodeId)) == null ? void 0 : _a.fieldId;
-      if (fieldId === void 0) {
+      if (!this.isDeclaredField(expr)) {
         (0, types_2.acceptExprVisitor)(expr.object, this);
-        this.pushStringConstant(expr.accessor.fieldName);
-        this.emitter.getField();
+        this.emitFieldRead(expr.accessor.fieldName);
         return;
       }
       const nilLabel = this.emitter.label();
       const endLabel = this.emitter.label();
-      this.emitGuardedFieldRead(expr, fieldId, nilLabel);
+      this.emitGuardedFieldRead(expr, nilLabel);
       this.emitter.jmp(endLabel);
       this.emitter.mark(nilLabel);
       this.emitter.pop();
       this.pushNil();
       this.emitter.mark(endLabel);
     }
+    /** Whether inference found the field `expr` reads in its object's static struct type. */
+    isDeclaredField(expr) {
+      var _a2;
+      return ((_a2 = this.context.typeEnv.get(expr.nodeId)) == null ? void 0 : _a2.fieldId) !== void 0;
+    }
     /**
-     * Emits the id-keyed read of `fieldId` from `expr`'s object, jumping to
-     * `nilLabel` with the falsy object on the stack when that object is falsy. An
-     * object that is itself an id-keyed field read is lowered by this same method
-     * against the same `nilLabel`, so a falsy link anywhere in the chain skips
-     * every read after it.
+     * Emits the read of `expr`'s field by name, jumping to `nilLabel` with the
+     * falsy object on the stack when its object is falsy. An object that is
+     * itself a read of a declared field is lowered by this same method against
+     * the same `nilLabel`, so a falsy link anywhere in the chain skips every read
+     * after it.
      *
      * Stack effect: `[] -> [value]` on fall-through, `[] -> [falsy object]` at
      * `nilLabel`.
      */
-    emitGuardedFieldRead(expr, fieldId, nilLabel) {
-      var _a;
-      const object = expr.object;
-      const objectFieldId = object.kind === "fieldAccess" ? (_a = this.context.typeEnv.get(object.nodeId)) == null ? void 0 : _a.fieldId : void 0;
-      if (object.kind === "fieldAccess" && objectFieldId !== void 0) {
-        this.emitGuardedFieldRead(object, objectFieldId, nilLabel);
+    emitGuardedFieldRead(expr, nilLabel) {
+      const object2 = expr.object;
+      if (object2.kind === "fieldAccess" && this.isDeclaredField(object2)) {
+        this.emitGuardedFieldRead(object2, nilLabel);
       } else {
-        (0, types_2.acceptExprVisitor)(object, this);
+        (0, types_2.acceptExprVisitor)(object2, this);
       }
       this.emitter.dup();
       this.emitter.jmpIfFalse(nilLabel);
-      this.emitter.structGetField(fieldId);
+      this.emitFieldRead(expr.accessor.fieldName);
+    }
+    /** Emits the read of the field `fieldName`: `[object] -> [value]`, NIL for an object that is no struct. */
+    emitFieldRead(fieldName) {
+      this.pushStringConstant(fieldName);
+      this.emitter.getField();
+    }
+    /** Emits the store into the field `fieldName`: `[object, value] -> [object]`. Faults on an object that is no struct. */
+    emitFieldStore(fieldName) {
+      this.pushStringConstant(fieldName);
+      this.emitter.swap();
+      this.emitter.setField();
+    }
+    /**
+     * Emits the store of a value read from the field `fieldName` back into it:
+     * `[object, value] -> [object]`. The object is tested at run time against
+     * each type {@link typesStoringField} gives: an instance of one takes the
+     * value through its field setter, whose rejection faults, and any other
+     * object drops it. A read-only field is left as it is where the value is an
+     * instance of a type {@link heldHostObjectTypes} gives.
+     */
+    emitFieldStoreBack(fieldName) {
+      const storingTypes = this.typesStoringField(fieldName);
+      if (storingTypes.size() === 0) {
+        this.emitter.pop();
+        return;
+      }
+      const dropLabel = this.emitter.label();
+      const endLabel = this.emitter.label();
+      this.emitter.swap();
+      storingTypes.forEach((def) => {
+        const nextLabel = this.emitter.label();
+        this.emitter.dup();
+        this.emitInstanceTest(def);
+        this.emitter.jmpIfFalse(nextLabel);
+        this.emitter.swap();
+        const field = def.fields.find((f) => f.name === fieldName);
+        if (field.readOnly) {
+          this.heldHostObjectTypes(field).forEach((held) => {
+            this.emitter.dup();
+            this.emitInstanceTest(held);
+            this.emitter.jmpIfTrue(dropLabel);
+          });
+        }
+        this.emitFieldStore(fieldName);
+        this.emitter.jmp(endLabel);
+        this.emitter.mark(nextLabel);
+      });
+      this.emitter.swap();
+      this.emitter.mark(dropLabel);
+      this.emitter.pop();
+      this.emitter.mark(endLabel);
+    }
+    /** Emits the test of whether a value is a struct of the type `def`: `[value] -> [bool]`. */
+    emitInstanceTest(def) {
+      this.emitter.instanceOf(this.context.constantPool.addType(def.typeId));
+    }
+    /** The struct types of the registry that have a field setter and declare a field `fieldName`. */
+    typesStoringField(fieldName) {
+      return this.structTypesWhere((def) => def.fieldSetter !== void 0 && def.fields.some((field) => field.name === fieldName));
+    }
+    /**
+     * The struct types whose instances the read-only field `field` holds by
+     * reference, as objects of the host. They go by the field's declared type, a
+     * nullable wrapper aside: that type where it is a struct type with a field
+     * hook, none where it is another struct type, and every struct type of the
+     * registry with a field hook where it is no struct type.
+     */
+    heldHostObjectTypes(field) {
+      const isHooked = (def) => def.fieldGetter !== void 0 || def.fieldSetter !== void 0;
+      let declared = this.context.typeRegistry.get(field.typeId);
+      if (declared == null ? void 0 : declared.nullable) {
+        declared = this.context.typeRegistry.get(declared.baseTypeId);
+      }
+      if ((declared == null ? void 0 : declared.coreType) !== runtime_1.NativeType.Struct) {
+        return this.structTypesWhere(isHooked);
+      }
+      const struct = declared;
+      return isHooked(struct) ? list_1.List.from([struct]) : list_1.List.empty();
+    }
+    /** The struct types of the registry `accepts` takes, nullable wrappers left out, in the order of their type ids. */
+    structTypesWhere(accepts) {
+      const found = list_1.List.empty();
+      for (const [, def] of this.context.typeRegistry.entries()) {
+        if (def.coreType === runtime_1.NativeType.Struct && !def.nullable && accepts(def)) {
+          found.push(def);
+        }
+      }
+      return found.sort((a, b) => a.typeId < b.typeId ? -1 : 1);
     }
     // ==========================================
     // Empty Expression
@@ -22739,7 +23073,10 @@ function requireLinker() {
       captures
     };
   }
-  function remapInstruction(instr, funcOffset, constOffsets, typeOffset, variableOffset, systemSlotRemap) {
+  function remapInstruction(instr, funcOffset, constOffsets, typeOffset, variableOffset, callSiteOffset, systemSlotRemap) {
+    if ((0, bytecode_1.isCallInstruction)(instr.op)) {
+      return callSiteOffset === 0 ? instr : { ...instr, c: (instr.c ?? 0) + callSiteOffset };
+    }
     switch (instr.op) {
       case bytecode_1.Op.LOAD_SYSTEM_VAR:
       case bytecode_1.Op.STORE_SYSTEM_VAR:
@@ -22795,10 +23132,10 @@ function requireLinker() {
         return instr;
     }
   }
-  function remapInstructions(code, funcOffset, constOffsets, typeOffset, variableOffset, systemSlotRemap) {
+  function remapInstructions(code, funcOffset, constOffsets, typeOffset, variableOffset, callSiteOffset, systemSlotRemap) {
     const remapped = list_1.List.empty();
     for (let i = 0; i < code.size(); i++) {
-      remapped.push(remapInstruction(code.get(i), funcOffset, constOffsets, typeOffset, variableOffset, systemSlotRemap));
+      remapped.push(remapInstruction(code.get(i), funcOffset, constOffsets, typeOffset, variableOffset, callSiteOffset, systemSlotRemap));
     }
     return remapped;
   }
@@ -22811,6 +23148,7 @@ function requireLinker() {
     };
     const typeOffset = types2.size();
     const variableOffset = variableNames.size();
+    const callSiteOffset = (0, bytecode_1.callSiteCount)(functions2);
     const systemSlotRemap = new dict_1.Dict();
     const artifactSystems = artifact.artifactSystems;
     if (artifactSystems) {
@@ -22851,12 +23189,13 @@ function requireLinker() {
     for (let i = 0; i < artifact.functions.size(); i++) {
       const fn = artifact.functions.get(i);
       functions2.push({
-        code: remapInstructions(fn.code, funcOffset, constOffsets, typeOffset, variableOffset, systemSlotRemap),
+        code: remapInstructions(fn.code, funcOffset, constOffsets, typeOffset, variableOffset, callSiteOffset, systemSlotRemap),
         numParams: fn.numParams,
         numLocals: fn.numLocals,
         name: fn.name,
         maxStackDepth: fn.maxStackDepth,
-        ...fn.injectCtxTypeIdx === void 0 ? {} : { injectCtxTypeIdx: fn.injectCtxTypeIdx + typeOffset }
+        ...fn.injectCtxTypeIdx === void 0 ? {} : { injectCtxTypeIdx: fn.injectCtxTypeIdx + typeOffset },
+        ...fn.takesReceiver ? { takesReceiver: true } : {}
       });
     }
     return {
@@ -23495,7 +23834,7 @@ function requireTreeShaker() {
     return ins;
   }
   function treeshakeProgram(linked, pinnedTypeIndices) {
-    var _a;
+    var _a2;
     const program2 = linked.program;
     const programTypes = program2.types ?? list_1.List.empty();
     const reachableFuncs = markReachableFunctions(program2, linked.pages);
@@ -23571,7 +23910,7 @@ function requireTreeShaker() {
     };
     const varRemap = buildRemapTable(program2.variableNames.size(), reachableVars);
     const reachableSystemSlots = markReachableSystemSlots(program2, reachableFuncs);
-    const systemSlotRemap = buildRemapTable(((_a = program2.systems) == null ? void 0 : _a.size()) ?? 0, reachableSystemSlots);
+    const systemSlotRemap = buildRemapTable(((_a2 = program2.systems) == null ? void 0 : _a2.size()) ?? 0, reachableSystemSlots);
     const newFunctions = list_1.List.empty();
     for (let i = 0; i < program2.functions.size(); i++) {
       if (!reachableFuncs.has(i))
@@ -24241,8 +24580,8 @@ function requireBrain$1() {
      * Must be called before think() can execute rules.
      */
     initialize(contextData, vmEvents) {
-      var _a;
-      const previousVariables = (_a = this.runtime) == null ? void 0 : _a.snapshotVariables();
+      var _a2;
+      const previousVariables = (_a2 = this.runtime) == null ? void 0 : _a2.snapshotVariables();
       const result = (0, compiler_1.runBrainLinkPipeline)(this.brainDef, this.getLinkEnvironment(), this.services.shared.conversions);
       if (!result.program) {
         throw new compiler_1.BrainBuildError((0, compiler_1.summarizeBrainBuildDiagnostics)(result.diagnostics), result.diagnostics);
@@ -24259,12 +24598,12 @@ function requireBrain$1() {
       };
       this.runtime = new runtime_1.BrainRuntime(program2, pageMetadata, hostServices, contextData, previousVariables, vmEvents);
       this.unsubs.push(this.runtime.events().on("page_activated", ({ pageIndex }) => {
-        var _a2;
-        (_a2 = this.pages.at(pageIndex)) == null ? void 0 : _a2.activate();
+        var _a3;
+        (_a3 = this.pages.at(pageIndex)) == null ? void 0 : _a3.activate();
       }));
       this.unsubs.push(this.runtime.events().on("page_deactivated", ({ pageIndex }) => {
-        var _a2;
-        (_a2 = this.pages.at(pageIndex)) == null ? void 0 : _a2.deactivate();
+        var _a3;
+        (_a3 = this.pages.at(pageIndex)) == null ? void 0 : _a3.deactivate();
       }));
     }
     /**
@@ -24277,12 +24616,12 @@ function requireBrain$1() {
      * Get the linked executable program (for debugging/inspection).
      */
     getProgram() {
-      var _a;
-      return (_a = this.runtime) == null ? void 0 : _a.getProgram();
+      var _a2;
+      return (_a2 = this.runtime) == null ? void 0 : _a2.getProgram();
     }
     getPages() {
-      var _a;
-      return ((_a = this.runtime) == null ? void 0 : _a.getPages()) ?? list_1.List.empty();
+      var _a2;
+      return ((_a2 = this.runtime) == null ? void 0 : _a2.getPages()) ?? list_1.List.empty();
     }
     /**
      * Get a variable value by its name. The brain looks up the slot id assigned
@@ -24294,8 +24633,8 @@ function requireBrain$1() {
      * @returns The variable's current value, or undefined if not found
      */
     getVariable(varId) {
-      var _a;
-      return (_a = this.runtime) == null ? void 0 : _a.getVariable(varId);
+      var _a2;
+      return (_a2 = this.runtime) == null ? void 0 : _a2.getVariable(varId);
     }
     getVariableBySlot(slotId) {
       return this.runtime.getVariableBySlot(slotId);
@@ -24311,8 +24650,8 @@ function requireBrain$1() {
      * @param value - The value to store
      */
     setVariable(varId, value2) {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.setVariable(varId, value2);
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.setVariable(varId, value2);
     }
     /**
      * Clear a variable by its name. Resets the underlying slot to a fresh copy
@@ -24323,8 +24662,8 @@ function requireBrain$1() {
      * @param varId - Variable name
      */
     clearVariable(varId) {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.clearVariable(varId);
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.clearVariable(varId);
     }
     /**
      * Reset every slot to a fresh copy of its type's starting value, or to
@@ -24333,68 +24672,68 @@ function requireBrain$1() {
      * remain stable).
      */
     clearVariables() {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.clearVariables();
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.clearVariables();
     }
     setEnabled(enabled) {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.setEnabled(enabled);
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.setEnabled(enabled);
     }
     isEnabled() {
-      var _a;
-      return ((_a = this.runtime) == null ? void 0 : _a.isEnabled()) ?? true;
+      var _a2;
+      return ((_a2 = this.runtime) == null ? void 0 : _a2.isEnabled()) ?? true;
     }
     interrupt() {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.interrupt();
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.interrupt();
     }
     clearInterrupt() {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.clearInterrupt();
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.clearInterrupt();
     }
     isInterrupted() {
-      var _a;
-      return ((_a = this.runtime) == null ? void 0 : _a.isInterrupted()) ?? false;
+      var _a2;
+      return ((_a2 = this.runtime) == null ? void 0 : _a2.isInterrupted()) ?? false;
     }
     requestPageChange(pageIndex) {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.requestPageChange(pageIndex);
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.requestPageChange(pageIndex);
     }
     requestPageChangeByPageId(pageId) {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.requestPageChangeByPageId(pageId);
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.requestPageChangeByPageId(pageId);
     }
     requestPageChangeByName(name) {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.requestPageChangeByName(name);
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.requestPageChangeByName(name);
     }
     requestPageRestart() {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.requestPageRestart();
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.requestPageRestart();
     }
     getCurrentPageId() {
-      var _a;
-      return ((_a = this.runtime) == null ? void 0 : _a.getCurrentPageId()) ?? "";
+      var _a2;
+      return ((_a2 = this.runtime) == null ? void 0 : _a2.getCurrentPageId()) ?? "";
     }
     getPreviousPageId() {
-      var _a;
-      return ((_a = this.runtime) == null ? void 0 : _a.getPreviousPageId()) ?? "";
+      var _a2;
+      return ((_a2 = this.runtime) == null ? void 0 : _a2.getPreviousPageId()) ?? "";
     }
     startup() {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.startup();
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.startup();
     }
     shutdown() {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.shutdown();
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.shutdown();
       this.unsubs.forEach((fn) => {
         fn();
       });
       this.unsubs.clear();
     }
     think(currentTime) {
-      var _a;
-      (_a = this.runtime) == null ? void 0 : _a.think(currentTime);
+      var _a2;
+      (_a2 = this.runtime) == null ? void 0 : _a2.think(currentTime);
     }
     getLinkEnvironment() {
       if (this.linkEnvironment) {
@@ -24457,7 +24796,7 @@ function requirePlacementTrial() {
   function someNode(expr, test) {
     if (test(expr))
       return true;
-    const inner = (node) => node !== void 0 && someNode(node, test);
+    const inner = (node2) => node2 !== void 0 && someNode(node2, test);
     switch (expr.kind) {
       case "errorExpr":
         return inner(expr.expr) || inner(expr.trailing);
@@ -24578,7 +24917,7 @@ function requirePlacementTrial() {
   function treeShowsUnmendableProblem(expr, tileCount, inArgumentValue) {
     if (holdsUnmendableProblem(expr, tileCount, inArgumentValue) || holdsStrandedLoneWord(expr, tileCount))
       return true;
-    return someNode(expr, (node) => node.unclosedAtTile === true || (node.kind === "sensor" || node.kind === "actuator" || node.kind === "shaper") && node.incomplete === true && node.span.to < tileCount);
+    return someNode(expr, (node2) => node2.unclosedAtTile === true || (node2.kind === "sensor" || node2.kind === "actuator" || node2.kind === "shaper") && node2.incomplete === true && node2.span.to < tileCount);
   }
   function trialPlacement(tilesBefore, candidate, conversions2, typeRegistry, heldFrom) {
     const at = tilesBefore.size();
@@ -24603,17 +24942,17 @@ function requirePlacementTrial() {
       holdsProblem: intoHeld ? !holdsValue : showsUnmendableProblem(exprs, at + 1),
       holdsValue
     };
-    const startsAtCandidate = (node) => {
-      if (node.kind !== "sensor" && node.kind !== "actuator" && node.kind !== "shaper")
+    const startsAtCandidate = (node2) => {
+      if (node2.kind !== "sensor" && node2.kind !== "actuator" && node2.kind !== "shaper")
         return false;
-      for (const args of [node.anons, node.parameters, node.modifiers]) {
+      for (const args of [node2.anons, node2.parameters, node2.modifiers]) {
         for (let i = 0; i < args.size(); i++) {
           const slot = args.get(i);
           const valueOfWordBefore = slot.at === at - 1 && slot.expr.kind === "parameter" && slot.expr.value !== void 0;
           if (slot.at === at || valueOfWordBefore) {
-            trial.call = (0, types_1.callSpanOf)(node).from;
+            trial.call = (0, types_1.callSpanOf)(node2).from;
             trial.slotId = slot.slotId;
-            trial.callComplete = node.incomplete !== true;
+            trial.callComplete = node2.incomplete !== true;
             return true;
           }
         }
@@ -24674,10 +25013,10 @@ function requirePlacementTrial() {
       const exprs = this.parse(at, [], candidate);
       let complete = false;
       exprs.forEach((expr) => {
-        someNode(expr, (node) => {
-          if (node.kind !== "sensor" && node.kind !== "actuator" || node.span.from !== at)
+        someNode(expr, (node2) => {
+          if (node2.kind !== "sensor" && node2.kind !== "actuator" || node2.span.from !== at)
             return false;
-          complete = node.incomplete !== true;
+          complete = node2.incomplete !== true;
           return true;
         });
       });
@@ -24778,9 +25117,9 @@ function requireAppendSpine() {
     const span = extentOf(expr, at);
     return span.from === at && span.to === at;
   }
-  function infixOperatorAt(node, left) {
-    const leftSpan = extentOf(left, node.span.from);
-    return leftSpan.to + (leftSpan.from - node.span.from);
+  function infixOperatorAt(node2, left) {
+    const leftSpan = extentOf(left, node2.span.from);
+    return leftSpan.to + (leftSpan.from - node2.span.from);
   }
   function isStatementCall(root) {
     return root.parenGroup === void 0 && (root.kind === "actuator" || (0, types_1.isChainShaper)(root));
@@ -24818,48 +25157,48 @@ function requireAppendSpine() {
     };
     const finish = (leaf) => ({ levels, calls, leaf, groupBarrier });
     const walk = (start, startAt, appendAt) => {
-      let node = start;
+      let node2 = start;
       let operandAt = startAt;
       while (true) {
-        const span = extentOf(node, operandAt);
+        const span = extentOf(node2, operandAt);
         const opens = span.from - operandAt;
         const closes = appendAt - span.to;
         for (let i = closes; i < opens; i++) {
-          enter({ kind: "group", node, mode: "expression", minPrecedence: 0 });
+          enter({ kind: "group", node: node2, mode: "expression", minPrecedence: 0 });
         }
         if (closes > 0)
-          return finish({ kind: "value", level, expr: node });
-        switch (node.kind) {
+          return finish({ kind: "value", level, expr: node2 });
+        switch (node2.kind) {
           case "empty":
             return finish({ kind: "hole", level, parent: void 0 });
           case "errorExpr":
             return finish(opens > 0 ? { kind: "emptyGroup", level } : { kind: "hole", level, parent: void 0 });
           case "binaryOp":
           case "assignment": {
-            const right = node.kind === "binaryOp" ? node.right : node.value;
-            const rightAt = infixOperatorAt(node, node.kind === "binaryOp" ? node.left : node.target) + 1;
+            const right = node2.kind === "binaryOp" ? node2.right : node2.value;
+            const rightAt = infixOperatorAt(node2, node2.kind === "binaryOp" ? node2.left : node2.target) + 1;
             if (isMissingOperand(right, rightAt))
-              return finish({ kind: "hole", level, parent: node });
-            enter(operandLevel(node, right, level.mode));
-            node = right;
+              return finish({ kind: "hole", level, parent: node2 });
+            enter(operandLevel(node2, right, level.mode));
+            node2 = right;
             operandAt = rightAt;
             break;
           }
           case "unaryOp": {
             const operandStart = span.from + 1;
-            if (isMissingOperand(node.operand, operandStart))
-              return finish({ kind: "hole", level, parent: node });
-            enter(operandLevel(node, node.operand, level.mode));
-            node = node.operand;
+            if (isMissingOperand(node2.operand, operandStart))
+              return finish({ kind: "hole", level, parent: node2 });
+            enter(operandLevel(node2, node2.operand, level.mode));
+            node2 = node2.operand;
             operandAt = operandStart;
             break;
           }
           case "sensor":
           case "actuator":
           case "shaper": {
-            const call = openCallAt(node, level);
+            const call = openCallAt(node2, level);
             calls.push(call);
-            const last = lastArgument(node);
+            const last = lastArgument(node2);
             if (last === void 0 || last.expr.kind === "modifier")
               return finish({ kind: "callEnd", call, word: void 0 });
             let value2 = last.expr;
@@ -24872,11 +25211,11 @@ function requireAppendSpine() {
               operandAt = last.at + 1;
             }
             enter(argumentValueLevel(call, value2));
-            node = value2;
+            node2 = value2;
             break;
           }
           default:
-            return finish({ kind: "value", level, expr: node });
+            return finish({ kind: "value", level, expr: node2 });
         }
       }
     };
@@ -25043,13 +25382,13 @@ function requireTileSuggestions() {
     const surroundings = providerScope2.ruleSideSurroundings(context2.ruleDef, context2.ruleSide);
     const before = context2.tilesBefore ?? list_1.List.empty();
     const reachable = providerScope2.providersSeenAt(before, list_1.List.empty(), before.size(), surroundings);
-    const memo = new dict_1.Dict();
+    const memo2 = new dict_1.Dict();
     return (tileDef) => {
       if (!providerScope2.needsProvider(tileDef) || providerScope2.providersMet(tileDef, surroundings))
         return true;
       if (!providerScope2.providersMet(tileDef, reachable))
         return false;
-      const known = memo.get(tileDef.tileId);
+      const known = memo2.get(tileDef.tileId);
       if (known !== void 0)
         return known;
       const placed = list_1.List.from(before.toArray());
@@ -25058,7 +25397,7 @@ function requireTileSuggestions() {
       if (meter !== void 0)
         meter.parses++;
       const met = providerScope2.providersMet(tileDef, providerScope2.providersSeenAt(placed, exprs, before.size(), surroundings));
-      memo.set(tileDef.tileId, met);
+      memo2.set(tileDef.tileId, met);
       return met;
     };
   }
@@ -25104,14 +25443,14 @@ function requireTileSuggestions() {
       const call = reached !== void 0 ? readsCall == null ? void 0 : readsCall() : void 0;
       if (call === void 0)
         return reached;
-      const own = fitting.asIs(valueType2);
-      if (own !== void 0 && call.carried(valueType2) || call.completeAlone())
+      const own2 = fitting.asIs(valueType2);
+      if (own2 !== void 0 && call.carried(valueType2) || call.completeAlone())
         return reached;
       const fields = call.fieldCarried();
       const throughFields = fields !== void 0 ? fittingAt(target, asOperand, underPrefix, env, fields, fitting.stands).throughAccessors(valueType2) : void 0;
       if (throughFields !== void 0)
         return throughFields;
-      return call.carried(valueType2) ? own ?? carriedClass(valueType2, target, underPrefix) : void 0;
+      return call.carried(valueType2) ? own2 ?? carriedClass(valueType2, target, underPrefix) : void 0;
     };
     if (underPrefix.size() > 0) {
       if (outputType === void 0)
@@ -25207,16 +25546,16 @@ function requireTileSuggestions() {
     };
   }
   function reachThroughAccessors(fits, accessorsOf, stands) {
-    const own = remembered(fits);
-    const throughAccessors = remembered((valueType2) => cheapestReach(valueType2, own, accessorsOf, stands));
-    const firstFit = remembered((valueType2) => cheapestReach(valueType2, own, accessorsOf, stands, true));
+    const own2 = remembered(fits);
+    const throughAccessors = remembered((valueType2) => cheapestReach(valueType2, own2, accessorsOf, stands));
+    const firstFit = remembered((valueType2) => cheapestReach(valueType2, own2, accessorsOf, stands, true));
     return {
-      reaches: (valueType2) => own(valueType2) ?? throughAccessors(valueType2),
+      reaches: (valueType2) => own2(valueType2) ?? throughAccessors(valueType2),
       throughAccessors,
       readThroughAccessors: (valueType2) => firstFit(valueType2) !== void 0
     };
   }
-  function cheapestReach(start, own, accessorsOf, stands, firstFit = false) {
+  function cheapestReach(start, own2, accessorsOf, stands, firstFit = false) {
     if (stands !== void 0 && !stands(start))
       return void 0;
     const steps = new dict_1.Dict();
@@ -25232,7 +25571,7 @@ function requireTileSuggestions() {
         if (steps.has(fieldType))
           continue;
         steps.set(fieldType, step);
-        const field = own(fieldType);
+        const field = own2(fieldType);
         if (field === void 0) {
           if (stands === void 0 || stands(fieldType))
             queue.push(fieldType);
@@ -25316,24 +25655,24 @@ function requireTileSuggestions() {
     return false;
   }
   function openOperationsOf(spine) {
-    const open = list_1.List.empty();
+    const open2 = list_1.List.empty();
     for (let i = 1; i < spine.levels.size(); i++) {
       const kind = spine.levels.get(i).kind;
       if (kind === "rightOperand" || kind === "prefixOperand")
-        open.push(spine.levels.get(i - 1).node);
+        open2.push(spine.levels.get(i - 1).node);
     }
     if (spine.leaf.kind === "hole" && spine.leaf.parent !== void 0)
-      open.push(spine.leaf.parent);
-    return open.asReadonly();
+      open2.push(spine.leaf.parent);
+    return open2.asReadonly();
   }
   function openArgumentValuesOf(spine) {
-    const open = list_1.List.empty();
+    const open2 = list_1.List.empty();
     for (let i = 0; i < spine.levels.size(); i++) {
       const level = spine.levels.get(i);
       if (level.kind === "argumentValue")
-        open.push(level.node);
+        open2.push(level.node);
     }
-    return open.asReadonly();
+    return open2.asReadonly();
   }
   function declaredArgumentType(call, slotId, catalogs) {
     const slotDef = call.tileDef.action.callDef.argSlots.get(slotId);
@@ -25361,7 +25700,7 @@ function requireTileSuggestions() {
     return !(operand.kind === "literal" && operand.tileDef.valueType === runtime_1.CoreTypeIds.Nil);
   }
   function holdsUnmendableTypingProblem(expr, spine, catalogs, conversions2, types2) {
-    const open = openOperationsOf(spine);
+    const open2 = openOperationsOf(spine);
     const openValues = openArgumentValuesOf(spine);
     const typeOf = (operand) => typeRule.checkedTypeOf(operand, conversions2, types2);
     const unfitting = (call, slotId, value2) => {
@@ -25381,56 +25720,56 @@ function requireTileSuggestions() {
       const signature = shaper.tileDef.signature;
       return typeRule.typeShaperOperand(signature, operandType, operandIsNil, conversions2, types2) === "failed";
     };
-    const holds = (node) => {
-      switch (node.kind) {
+    const holds = (node2) => {
+      switch (node2.kind) {
         case "binaryOp": {
-          const op = node.operator.op;
-          const leftType = typeOf(node.left);
+          const op = node2.operator.op;
+          const leftType = typeOf(node2.left);
           if (leftType !== void 0 && !typeRule.resolvesOverLeftOperand(op, leftType, conversions2))
             return true;
-          const rightType = open.contains(node) ? void 0 : typeOf(node.right);
+          const rightType = open2.contains(node2) ? void 0 : typeOf(node2.right);
           if (leftType !== void 0 && rightType !== void 0) {
             if (typeRule.resolveBinaryOperator(op, leftType, rightType, conversions2) === void 0)
               return true;
           }
-          if (leftType !== void 0 && startsNonNilValue(node.right) && resolvesOnlyWithNil(op, leftType, conversions2)) {
+          if (leftType !== void 0 && startsNonNilValue(node2.right) && resolvesOnlyWithNil(op, leftType, conversions2)) {
             return true;
           }
-          return holds(node.left) || holds(node.right);
+          return holds(node2.left) || holds(node2.right);
         }
         case "unaryOp": {
-          const operandType = open.contains(node) ? void 0 : typeOf(node.operand);
-          if (operandType !== void 0 && typeRule.resolveUnaryOperator(node.operator.op, operandType, conversions2) === void 0) {
+          const operandType = open2.contains(node2) ? void 0 : typeOf(node2.operand);
+          if (operandType !== void 0 && typeRule.resolveUnaryOperator(node2.operator.op, operandType, conversions2) === void 0) {
             return true;
           }
-          return holds(node.operand);
+          return holds(node2.operand);
         }
         case "assignment":
-          return holds(node.target) || holds(node.value);
+          return holds(node2.target) || holds(node2.value);
         case "parameter":
-          return node.value !== void 0 && holds(node.value);
+          return node2.value !== void 0 && holds(node2.value);
         case "fieldAccess":
-          if (typeRule.resolveFieldAccess(node.accessor, typeOf(node.object), types2).baseMismatch)
+          if (typeRule.resolveFieldAccess(node2.accessor, typeOf(node2.object), types2).baseMismatch)
             return true;
-          return holds(node.object);
+          return holds(node2.object);
         case "shaper":
         case "sensor":
         case "actuator":
-          if (node.kind === "shaper" && (unreadOperand(node) || holds(node.signal)))
+          if (node2.kind === "shaper" && (unreadOperand(node2) || holds(node2.signal)))
             return true;
-          for (let i = 0; i < node.anons.size(); i++) {
-            const anon = node.anons.get(i);
-            if (unfitting(node, anon.slotId, anon.expr))
+          for (let i = 0; i < node2.anons.size(); i++) {
+            const anon = node2.anons.get(i);
+            if (unfitting(node2, anon.slotId, anon.expr))
               return true;
           }
-          for (let i = 0; i < node.parameters.size(); i++) {
-            const word = node.parameters.get(i);
+          for (let i = 0; i < node2.parameters.size(); i++) {
+            const word = node2.parameters.get(i);
             if (word.expr.kind === "parameter" && word.expr.value !== void 0) {
-              if (unfitting(node, word.slotId, word.expr.value))
+              if (unfitting(node2, word.slotId, word.expr.value))
                 return true;
             }
           }
-          for (const args of [node.anons, node.parameters, node.modifiers]) {
+          for (const args of [node2.anons, node2.parameters, node2.modifiers]) {
             for (let i = 0; i < args.size(); i++) {
               if (holds(args.get(i).expr))
                 return true;
@@ -25475,9 +25814,9 @@ function requireTileSuggestions() {
     }
     return false;
   }
-  function hasValueWaitingForReader(open, openValues, spine, env) {
-    const actionExpr = open.call;
-    const pending = (value2) => value2 !== void 0 && openValues.contains(value2) && isCompleteValueExpr(value2) && valueWaitsForReader(open, value2, spine, env);
+  function hasValueWaitingForReader(open2, openValues, spine, env) {
+    const actionExpr = open2.call;
+    const pending = (value2) => value2 !== void 0 && openValues.contains(value2) && isCompleteValueExpr(value2) && valueWaitsForReader(open2, value2, spine, env);
     for (let i = 0; i < actionExpr.parameters.size(); i++) {
       const slot = actionExpr.parameters.get(i);
       if (slot.expr.kind === "parameter" && pending(slot.expr.value))
@@ -25490,8 +25829,8 @@ function requireTileSuggestions() {
     }
     return false;
   }
-  function valueWaitsForReader(open, value2, spine, env) {
-    const targets = openValueTargets(open, value2, spine, env);
+  function valueWaitsForReader(open2, value2, spine, env) {
+    const targets = openValueTargets(open2, value2, spine, env);
     return waitsForReader(value2, { targets, asOperand: false, underPrefix: kNoPrefixOperators }, env);
   }
   const kUndeclaredType = "trial.undeclared";
@@ -25518,8 +25857,8 @@ function requireTileSuggestions() {
     const slotType = bareValueSlotType(env.trials.ofValue(start, kUndeclaredType), calls, env);
     return slotType !== void 0 && typeRule.takesEveryValue(slotType);
   }
-  function openValueTargets(open, value2, spine, env) {
-    const call = open.call;
+  function openValueTargets(open2, value2, spine, env) {
+    const call = open2.call;
     for (let i = 0; i < call.parameters.size(); i++) {
       const word = call.parameters.get(i).expr;
       if (word.kind === "parameter" && word.value === value2)
@@ -25538,7 +25877,7 @@ function requireTileSuggestions() {
           if (held === void 0)
             return void 0;
           if (!asked) {
-            types2 = readableValueTypes(open, anon.at, spine, env);
+            types2 = readableValueTypes(open2, anon.at, spine, env);
             asked = true;
           }
           return types2 === void 0 || types2(valueType2) ? held : void 0;
@@ -25547,8 +25886,8 @@ function requireTileSuggestions() {
     }
     return list_1.List.empty();
   }
-  function openValueTakesEveryValue(open, value2, spine, env) {
-    const call = open.call;
+  function openValueTakesEveryValue(open2, value2, spine, env) {
+    const call = open2.call;
     for (let i = 0; i < call.parameters.size(); i++) {
       const word = call.parameters.get(i).expr;
       if (word.kind === "parameter" && word.value === value2)
@@ -25558,7 +25897,7 @@ function requireTileSuggestions() {
       const anon = call.anons.get(i);
       if (anon.expr !== value2)
         continue;
-      return bareValueTakesEveryValue(anon.at, void 0, env) && readableValueTypes(open, anon.at, spine, env) === void 0;
+      return bareValueTakesEveryValue(anon.at, void 0, env) && readableValueTypes(open2, anon.at, spine, env) === void 0;
     }
     return false;
   }
@@ -25712,11 +26051,11 @@ function requireTileSuggestions() {
     return tileDef.kind === "literal" && tileDef.valueType === runtime_1.CoreTypeIds.Nil;
   }
   function hasPrecedingSiblingRule(ruleDef) {
-    var _a;
+    var _a2;
     if (ruleDef === void 0)
       return false;
     const ancestor = ruleDef.ancestor();
-    const siblings = ancestor ? ancestor.children() : (_a = ruleDef.page()) == null ? void 0 : _a.children();
+    const siblings = ancestor ? ancestor.children() : (_a2 = ruleDef.page()) == null ? void 0 : _a2.children();
     if (siblings === void 0)
       return false;
     return siblings.indexOf(ruleDef) > 0;
@@ -25728,7 +26067,7 @@ function requireTileSuggestions() {
     return list_1.List.from([interfaces_1.RuleTriggerMode.When, interfaces_1.RuleTriggerMode.Otherwise, interfaces_1.RuleTriggerMode.Then]);
   }
   function suggestTiles(context2, catalogs, services2, meter) {
-    var _a;
+    var _a2;
     const { conversions: conversions2 } = services2.shared;
     const { types: types2 } = services2.runtime;
     const result = {
@@ -25737,7 +26076,7 @@ function requireTileSuggestions() {
     };
     const tiles2 = context2.tilesBefore ?? list_1.List.empty();
     const readings = tiles2.size() > 0 ? liveReadings(tiles2, conversions2, types2, meter) : list_1.List.empty();
-    const heldFrom = readings.size() > 0 ? (_a = readings.get(0).turnedAway) == null ? void 0 : _a.span.from : void 0;
+    const heldFrom = readings.size() > 0 ? (_a2 = readings.get(0).turnedAway) == null ? void 0 : _a2.span.from : void 0;
     const providersSeen = providerGateAt(context2, conversions2, types2, meter);
     const env = {
       context: context2,
@@ -25830,19 +26169,19 @@ function requireTileSuggestions() {
     const spine = offeringSpine(exprs.get(0), turnedAway, env);
     if (spine === void 0 || spine.leaf.kind !== "callEnd")
       return void 0;
-    const open = spine.leaf.call;
-    if (open.call.kind === "shaper" && !joinsRun(open.call, shaper))
+    const open2 = spine.leaf.call;
+    if (open2.call.kind === "shaper" && !joinsRun(open2.call, shaper))
       return void 0;
-    const at = spine.levels.indexOf(open.enclosing);
+    const at = spine.levels.indexOf(open2.enclosing);
     if (endsIncompleteCall(spine, at))
       return void 0;
-    const wholeGroup = open.enclosing.kind === "group";
-    const completeAlone = () => open.call.incomplete !== true;
+    const wholeGroup = open2.enclosing.kind === "group";
+    const completeAlone = () => open2.call.incomplete !== true;
     const placed = {
       spine,
       at,
       standIn: void 0,
-      held: appendSpine2.argumentValueLevel(open, kUnplacedValue),
+      held: appendSpine2.argumentValueLevel(open2, kUnplacedValue),
       closedCarries: wholeGroup ? carriedAt(spine, at - 1, void 0, env) : void 0,
       completeAlone
     };
@@ -25860,11 +26199,11 @@ function requireTileSuggestions() {
     return void 0;
   }
   function endsIncompleteCall(spine, at) {
-    var _a;
+    var _a2;
     if (spine.levels.get(at).mode !== "arithmetic")
       return false;
     const value2 = appendSpine2.enclosingLevel(spine, at, kArgumentValueKinds);
-    return ((_a = value2 == null ? void 0 : value2.owner) == null ? void 0 : _a.call.incomplete) === true;
+    return ((_a2 = value2 == null ? void 0 : value2.owner) == null ? void 0 : _a2.call.incomplete) === true;
   }
   function suggestChainShapers(env) {
     const { context: context2, catalogs, result } = env;
@@ -26041,8 +26380,8 @@ function requireTileSuggestions() {
       return false;
     return isWholeValueOf(spine, spine.levels.indexOf(standing), at);
   }
-  function callIsComplete(open, awaitedWord, openValues, spine, env) {
-    return open.call.incomplete !== true && !hasParametersNeedingValues(open.call, awaitedWord) && !hasValueWaitingForReader(open, openValues, spine, env);
+  function callIsComplete(open2, awaitedWord, openValues, spine, env) {
+    return open2.call.incomplete !== true && !hasParametersNeedingValues(open2.call, awaitedWord) && !hasValueWaitingForReader(open2, openValues, spine, env);
   }
   const kNothingRestricts = { targets: void 0, asOperand: false, underPrefix: kNoPrefixOperators };
   function acceptedTypesAt(spine, from, env, inner = kNoPrefixOperators, held) {
@@ -26083,10 +26422,10 @@ function requireTileSuggestions() {
     return { targets, asOperand, underPrefix, stands: standsFrom(bareStart, env) };
   }
   function bareValueStartOf(level) {
-    var _a;
+    var _a2;
     if (level.turnedAwayAt !== void 0)
       return level.turnedAwayAt;
-    const anons = (_a = level.owner) == null ? void 0 : _a.call.anons;
+    const anons = (_a2 = level.owner) == null ? void 0 : _a2.call.anons;
     for (let i = 0; anons !== void 0 && i < anons.size(); i++) {
       if (anons.get(i).expr === level.node)
         return anons.get(i).at;
@@ -26265,7 +26604,7 @@ function requireTileSuggestions() {
     return contentType === void 0 || settles(spine, groupAt, contentType, void 0, env);
   }
   function suggestMissingOperand(spine, env) {
-    var _a;
+    var _a2;
     const leaf = spine.leaf;
     if (leaf.kind !== "hole" && leaf.kind !== "emptyGroup")
       return;
@@ -26309,7 +26648,7 @@ function requireTileSuggestions() {
     if (assigned !== void 0 && !assigned.takesSome())
       return;
     const assignedValue = appendSpine2.enclosingLevel(spine, leafAt, kAssignedValueKinds);
-    const wholeAssignedValue = leaf.kind === "hole" ? ((_a = leaf.parent) == null ? void 0 : _a.kind) === "assignment" : assignedValue !== void 0 && isWholeValueOf(spine, spine.levels.indexOf(assignedValue), leafAt);
+    const wholeAssignedValue = leaf.kind === "hole" ? ((_a2 = leaf.parent) == null ? void 0 : _a2.kind) === "assignment" : assignedValue !== void 0 && isWholeValueOf(spine, spine.levels.indexOf(assignedValue), leafAt);
     const target = (rightTarget == null ? void 0 : rightTarget.holds) ?? (assigned == null ? void 0 : assigned.holds);
     const standingType = assigned === void 0 ? context2.expectedType : void 0;
     const fittingTarget = target ?? (standingType !== void 0 ? fixedTarget(standingType) : void 0);
@@ -26336,15 +26675,15 @@ function requireTileSuggestions() {
     const word = leaf.kind === "callEnd" ? leaf.word : void 0;
     const awaitedWordOf = (call) => leaf.kind === "callEnd" && leaf.call.call === call ? word : void 0;
     const openValues = openArgumentValuesOf(spine);
-    const isComplete = (open) => callIsComplete(open, awaitedWordOf(open.call), openValues, spine, env);
-    const resultWaitsForReader = (open, held = heldAtEnd(open, awaitedWordOf(open.call), spine)) => waitsForReader(open.call, acceptedTypesAt(spine, spine.levels.indexOf(open.enclosing), env, void 0, held), env);
-    const walksPast = (open) => isComplete(open) && (!resultWaitsForReader(open) || callReadAsClosedGroup(open, spine, env));
+    const isComplete = (open2) => callIsComplete(open2, awaitedWordOf(open2.call), openValues, spine, env);
+    const resultWaitsForReader = (open2, held = heldAtEnd(open2, awaitedWordOf(open2.call), spine)) => waitsForReader(open2.call, acceptedTypesAt(spine, spine.levels.indexOf(open2.enclosing), env, void 0, held), env);
+    const walksPast = (open2) => isComplete(open2) && (!resultWaitsForReader(open2) || callReadAsClosedGroup(open2, spine, env));
     for (let i = 0; i < spine.calls.size(); i++) {
-      const open = spine.calls.get(i);
-      const readsResultNext = leaf.kind === "callEnd" && leaf.call === open && isComplete(open);
-      if (readsResultNext || !resultWaitsForReader(open))
+      const open2 = spine.calls.get(i);
+      const readsResultNext = leaf.kind === "callEnd" && leaf.call === open2 && isComplete(open2);
+      if (readsResultNext || !resultWaitsForReader(open2))
         continue;
-      if (!resultStaysReadable(open, spine, env))
+      if (!resultStaysReadable(open2, spine, env))
         return;
     }
     if (leaf.kind !== "callEnd" && leaf.kind !== "value") {
@@ -26368,8 +26707,8 @@ function requireTileSuggestions() {
       suggestAccessorTiles(env, result, primaryType, accepted, carriedAt(spine, primaryAt, void 0, env));
       const reading = infixOperatorsReading(spine, primary, primaryType, accepted, env);
       suggestInfixOperators(env, (op) => {
-        var _a;
-        return reading.contains(op) ? (_a = appendSpine2.infixBinding(spine, op)) == null ? void 0 : _a.level.node : void 0;
+        var _a2;
+        return reading.contains(op) ? (_a2 = appendSpine2.infixBinding(spine, op)) == null ? void 0 : _a2.level.node : void 0;
       });
       if (result.exact.size() + result.withConversion.size() > offeredBefore) {
         if (readsGroupAround(spine, primary, primaryType, env))
@@ -26387,10 +26726,10 @@ function requireTileSuggestions() {
       const known = keepsOf.get(callAt);
       if (known !== void 0)
         return known;
-      const open = spine.calls.find((call) => (0, types_1.callSpanOf)(call.call).from === callAt);
-      if (open === void 0 || !resultWaitsForReader(open, heldValueLevel(open, spine)))
+      const open2 = spine.calls.find((call) => (0, types_1.callSpanOf)(call.call).from === callAt);
+      if (open2 === void 0 || !resultWaitsForReader(open2, heldValueLevel(open2, spine)))
         return void 0;
-      const keeps = readableWith(open, spine, env);
+      const keeps = readableWith(open2, spine, env);
       keepsOf.set(callAt, keeps);
       return keeps;
     };
@@ -26403,27 +26742,27 @@ function requireTileSuggestions() {
     const argumentCalls = list_1.List.empty();
     const wordCalls = list_1.List.empty();
     for (let i = segment.size() - 1; i >= 0; i--) {
-      const open = segment.get(i);
-      const valuePending = hasValueWaitingForReader(open, openValues, spine, env);
-      argumentCalls.push(open);
+      const open2 = segment.get(i);
+      const valuePending = hasValueWaitingForReader(open2, openValues, spine, env);
+      argumentCalls.push(open2);
       if (!valuePending)
-        wordCalls.push(open);
-      if (valuePending || open.enclosing.kind !== "group" && resultWaitsForReader(open))
+        wordCalls.push(open2);
+      if (valuePending || open2.enclosing.kind !== "group" && resultWaitsForReader(open2))
         break;
     }
     const valueCalls = argumentCalls;
     suggestArgumentWords(wordCalls, env, (tileDef, trial) => {
-      var _a;
-      return ((_a = keepsFor(trial.call)) == null ? void 0 : _a.word(tileDef, trial)) ?? true;
+      var _a2;
+      return ((_a2 = keepsFor(trial.call)) == null ? void 0 : _a2.word(tileDef, trial)) ?? true;
     });
     if (word === void 0) {
       const keptBy = (valueType2) => keepsFor(env.trials.ofValue(env.tiles.size(), valueType2).call);
       suggestBareValueStart(valueCalls, spine, env, (valueType2) => {
-        var _a;
-        return ((_a = keptBy(valueType2)) == null ? void 0 : _a.value(valueType2)) ?? true;
+        var _a2;
+        return ((_a2 = keptBy(valueType2)) == null ? void 0 : _a2.value(valueType2)) ?? true;
       }, () => {
-        var _a;
-        return ((_a = keptBy(kUndeclaredType)) == null ? void 0 : _a.everyValue) ?? true;
+        var _a2;
+        return ((_a2 = keptBy(kUndeclaredType)) == null ? void 0 : _a2.everyValue) ?? true;
       });
     }
     const readsAsLeftOperand = (closed, left) => {
@@ -26583,17 +26922,17 @@ function requireTileSuggestions() {
     types2.push(kUndeclaredType);
     return types2.asReadonly();
   }
-  function pendingValueOf(open, spine, env) {
+  function pendingValueOf(open2, spine, env) {
     const leaf = spine.leaf;
-    if (leaf.kind === "callEnd" && leaf.call === open && leaf.word !== void 0) {
+    if (leaf.kind === "callEnd" && leaf.call === open2 && leaf.word !== void 0) {
       return { start: leaf.word.at + 1, typeId: leaf.word.expr.tileDef.dataType };
     }
-    const at = spine.levels.indexOf(open.enclosing) + 1;
+    const at = spine.levels.indexOf(open2.enclosing) + 1;
     const level = at < spine.levels.size() ? spine.levels.get(at) : void 0;
-    if (level === void 0 || level.owner !== open)
+    if (level === void 0 || level.owner !== open2)
       return void 0;
     const unfinished = !isCompleteValueExpr(level.node) || opensInsideValue(spine, at);
-    const call = open.call;
+    const call = open2.call;
     for (let i = 0; i < call.parameters.size(); i++) {
       const slot = call.parameters.get(i);
       if (slot.expr.kind === "parameter" && slot.expr.value === level.node) {
@@ -26604,7 +26943,7 @@ function requireTileSuggestions() {
       const slot = call.anons.get(i);
       if (slot.expr !== level.node)
         continue;
-      const pending = unfinished || valueWaitsForReader(open, level.node, spine, env);
+      const pending = unfinished || valueWaitsForReader(open2, level.node, spine, env);
       return pending ? { start: slot.at, typeId: void 0 } : void 0;
     }
     return void 0;
@@ -26623,9 +26962,9 @@ function requireTileSuggestions() {
       return false;
     const calls = list_1.List.empty();
     for (let i = 0; i < spine.calls.size(); i++) {
-      const open = spine.calls.get(i);
-      if (spine.levels.indexOf(open.enclosing) < groupAt)
-        calls.push(open);
+      const open2 = spine.calls.get(i);
+      if (spine.levels.indexOf(open2.enclosing) < groupAt)
+        calls.push(open2);
     }
     const closed = spineWithValueAt(spine, groupAt - 2, spine.levels.get(groupAt - 1), calls);
     const accepted = acceptedTypesAt(closed, groupAt - 1, env);
@@ -26648,38 +26987,38 @@ function requireTileSuggestions() {
       return false;
     return readsClosedGroup(spine, outer.at, outer.expr, outer.type, env);
   }
-  function callReadAsClosedGroup(open, spine, env) {
-    const resultType = typeRule.valueTypeOf(open.call, env.conversions, env.types);
+  function callReadAsClosedGroup(open2, spine, env) {
+    const resultType = typeRule.valueTypeOf(open2.call, env.conversions, env.types);
     if (resultType === void 0)
       return false;
-    return readsGroupAround(spine, open.call, resultType, env);
+    return readsGroupAround(spine, open2.call, resultType, env);
   }
-  function resultStaysReadable(open, spine, env) {
-    if (callReadAsClosedGroup(open, spine, env))
+  function resultStaysReadable(open2, spine, env) {
+    if (callReadAsClosedGroup(open2, spine, env))
       return true;
-    const pending = pendingValueOf(open, spine, env);
+    const pending = pendingValueOf(open2, spine, env);
     if (pending === void 0) {
-      const ends = takesEndingWord(callAtOf(open), (word) => env.trials.of(word), env);
-      if (ends && resultReadOnceEnded(open, spine, env))
+      const ends = takesEndingWord(callAtOf(open2), (word) => env.trials.of(word), env);
+      if (ends && resultReadOnceEnded(open2, spine, env))
         return true;
     } else if (pending.typeId !== void 0) {
       const typeId = pending.typeId;
       const trialOf = (word) => env.trials.ofAfterValue(pending.start, typeId, word);
-      if (takesEndingWord(callAtOf(open), trialOf, env) && resultReadOnceEnded(open, spine, env))
+      if (takesEndingWord(callAtOf(open2), trialOf, env) && resultReadOnceEnded(open2, spine, env))
         return true;
     } else {
-      const types2 = readableValueTypes(open, pending.start, spine, env);
-      const asked = bareValueTypes(list_1.List.from([open]), env.catalogs).toArray();
+      const types2 = readableValueTypes(open2, pending.start, spine, env);
+      const asked = bareValueTypes(list_1.List.from([open2]), env.catalogs).toArray();
       if (types2 === void 0 || asked.some((valueType2) => types2(valueType2)))
         return true;
     }
-    return callResultReaches(open, spine, env);
+    return callResultReaches(open2, spine, env);
   }
-  function resultReadOnceEnded(open, spine, env) {
-    const resultType = typeRule.valueTypeOf(open.call, env.conversions, env.types);
+  function resultReadOnceEnded(open2, spine, env) {
+    const resultType = typeRule.valueTypeOf(open2.call, env.conversions, env.types);
     if (resultType === void 0)
       return true;
-    const at = spine.levels.indexOf(open.enclosing);
+    const at = spine.levels.indexOf(open2.enclosing);
     if (reaches(spine, at, resultType, void 0, void 0, env))
       return true;
     const { targets, asOperand, underPrefix, stands } = acceptedTypesAt(spine, at, env);
@@ -26688,8 +27027,8 @@ function requireTileSuggestions() {
     const carried = carriedAt(spine, at, void 0, env);
     return targets.toArray().some((target) => fittingAt(target, asOperand, underPrefix, env, carried, stands).readThroughAccessors(resultType));
   }
-  function callAtOf(open) {
-    return { tileDef: open.call.tileDef, at: (0, types_1.callSpanOf)(open.call).from };
+  function callAtOf(open2) {
+    return { tileDef: open2.call.tileDef, at: (0, types_1.callSpanOf)(open2.call).from };
   }
   function endsCall(call, word, trial) {
     if (trial.call !== call.at || trial.holdsProblem || trial.slotId === void 0 || !trial.callComplete)
@@ -26708,11 +27047,11 @@ function requireTileSuggestions() {
     return false;
   }
   function accessorsMayRead(tileDef, env, wholeGroup, completeAlone = () => env.trials.placedCallComplete(tileDef)) {
-    var _a;
+    var _a2;
     if (wholeGroup || tileDef.kind !== "sensor" && tileDef.kind !== "shaper")
       return true;
     const outputType = getTileOutputType(tileDef);
-    if (outputType === void 0 || ((_a = env.types.get(outputType)) == null ? void 0 : _a.coreType) !== runtime_1.NativeType.Struct)
+    if (outputType === void 0 || ((_a2 = env.types.get(outputType)) == null ? void 0 : _a2.coreType) !== runtime_1.NativeType.Struct)
       return true;
     return completeAlone() || endsRightAfterTile(tileDef, env);
   }
@@ -26724,27 +27063,27 @@ function requireTileSuggestions() {
     }, env);
   }
   const kUnplacedValue = { nodeId: 0, kind: "empty" };
-  function callResultReaches(open, spine, env) {
-    const resultType = typeRule.valueTypeOf(open.call, env.conversions, env.types);
+  function callResultReaches(open2, spine, env) {
+    const resultType = typeRule.valueTypeOf(open2.call, env.conversions, env.types);
     if (resultType === void 0)
       return false;
-    const enclosingAt = spine.levels.indexOf(open.enclosing);
-    return reaches(spine, enclosingAt, resultType, void 0, void 0, env, heldValueLevel(open, spine));
+    const enclosingAt = spine.levels.indexOf(open2.enclosing);
+    return reaches(spine, enclosingAt, resultType, void 0, void 0, env, heldValueLevel(open2, spine));
   }
-  function ownedValueLevel(open, spine) {
-    const at = spine.levels.indexOf(open.enclosing) + 1;
+  function ownedValueLevel(open2, spine) {
+    const at = spine.levels.indexOf(open2.enclosing) + 1;
     const level = at < spine.levels.size() ? spine.levels.get(at) : void 0;
-    return (level == null ? void 0 : level.owner) === open ? level : void 0;
+    return (level == null ? void 0 : level.owner) === open2 ? level : void 0;
   }
-  function heldAtEnd(open, awaitedWord, spine) {
-    const owned = ownedValueLevel(open, spine);
+  function heldAtEnd(open2, awaitedWord, spine) {
+    const owned = ownedValueLevel(open2, spine);
     if (owned !== void 0)
       return owned;
-    const incomplete = open.call.incomplete === true || hasParametersNeedingValues(open.call, awaitedWord);
-    return incomplete ? appendSpine2.argumentValueLevel(open, kUnplacedValue) : void 0;
+    const incomplete = open2.call.incomplete === true || hasParametersNeedingValues(open2.call, awaitedWord);
+    return incomplete ? appendSpine2.argumentValueLevel(open2, kUnplacedValue) : void 0;
   }
-  function heldValueLevel(open, spine) {
-    return ownedValueLevel(open, spine) ?? appendSpine2.argumentValueLevel(open, kUnplacedValue);
+  function heldValueLevel(open2, spine) {
+    return ownedValueLevel(open2, spine) ?? appendSpine2.argumentValueLevel(open2, kUnplacedValue);
   }
   function spineWithValueAt(spine, at, level, calls) {
     const levels = list_1.List.from(spine.levels.slice(0, at + 1).toArray());
@@ -26759,9 +27098,9 @@ function requireTileSuggestions() {
   function missingOperandStart(spine, leaf) {
     const leafAt = spine.levels.indexOf(leaf.level);
     const parent = leaf.kind === "hole" ? leaf.parent : void 0;
-    return parent !== void 0 ? { at: leafAt, levelOf: (node) => appendSpine2.operandLevel(parent, node, leaf.level.mode), calls: spine.calls } : {
+    return parent !== void 0 ? { at: leafAt, levelOf: (node2) => appendSpine2.operandLevel(parent, node2, leaf.level.mode), calls: spine.calls } : {
       at: leafAt - 1,
-      levelOf: (node) => ({ ...leaf.level, node }),
+      levelOf: (node2) => ({ ...leaf.level, node: node2 }),
       calls: spine.calls,
       closedAt: leaf.kind === "emptyGroup" ? leafAt - 1 : void 0
     };
@@ -26769,7 +27108,7 @@ function requireTileSuggestions() {
   function argumentValueStart(spine, call) {
     return {
       at: spine.levels.indexOf(call.enclosing),
-      levelOf: (node) => appendSpine2.argumentValueLevel(call, node),
+      levelOf: (node2) => appendSpine2.argumentValueLevel(call, node2),
       calls: spine.calls.slice(0, spine.calls.indexOf(call) + 1)
     };
   }
@@ -26783,9 +27122,9 @@ function requireTileSuggestions() {
       return endsByWord;
     };
     const fieldCarried = () => {
-      var _a;
+      var _a2;
       const outputType = getTileOutputType(tileDef);
-      const struct = outputType !== void 0 && ((_a = env.types.get(outputType)) == null ? void 0 : _a.coreType) === runtime_1.NativeType.Struct;
+      const struct = outputType !== void 0 && ((_a2 = env.types.get(outputType)) == null ? void 0 : _a2.coreType) === runtime_1.NativeType.Struct;
       return !struct ? void 0 : endsRightAfter() ? carries : placed.closedCarries;
     };
     const carried = (valueType2) => reaches(spine, at, valueType2, void 0, standIn, env, held) || carries(valueType2) && endsRightAfter();
@@ -26801,7 +27140,7 @@ function requireTileSuggestions() {
       const readsCall = (tileDef) => {
         if (tileDef.kind !== "sensor")
           return void 0;
-        const node = {
+        const node2 = {
           nodeId: 0,
           kind: "sensor",
           tileDef,
@@ -26810,7 +27149,7 @@ function requireTileSuggestions() {
           modifiers: list_1.List.empty(),
           span: { from: 0, to: 0 }
         };
-        const held = appendSpine2.argumentValueLevel(appendSpine2.openCallAt(node, level), kUnplacedValue);
+        const held = appendSpine2.argumentValueLevel(appendSpine2.openCallAt(node2, level), kUnplacedValue);
         const completeAlone = () => env.trials.placedCallComplete(tileDef);
         return callReading(tileDef, { spine: placedSpine, at: start.at + 1, standIn, held, closedCarries, completeAlone }, env);
       };
@@ -26885,46 +27224,46 @@ function requireTileSuggestions() {
     return targetType !== void 0 && assignmentReadsAt(spine, assign, targetType, accepted, env);
   }
   function assignmentReadsAt(spine, assign, targetType, accepted, env) {
-    var _a;
+    var _a2;
     const leaf = spine.leaf;
-    if (leaf.kind !== "value" || ((_a = appendSpine2.infixBinding(spine, assign)) == null ? void 0 : _a.level) !== leaf.level)
+    if (leaf.kind !== "value" || ((_a2 = appendSpine2.infixBinding(spine, assign)) == null ? void 0 : _a2.level) !== leaf.level)
       return false;
     if (insideArgumentValue(spine, leaf.level))
       return false;
     const settlesAs = (valueType2) => acceptedWhereStanding(valueType2, accepted, env.conversions);
     return assignedValueTarget(targetType, settlesAs, env).takesSome();
   }
-  function suggestArgumentsBeforeReader(open, word, spine, env) {
-    if (!resultStaysReadable(open, spine, env))
+  function suggestArgumentsBeforeReader(open2, word, spine, env) {
+    if (!resultStaysReadable(open2, spine, env))
       return;
-    const keeps = readableWith(open, spine, env);
-    const calls = list_1.List.from([open]);
+    const keeps = readableWith(open2, spine, env);
+    const calls = list_1.List.from([open2]);
     suggestArgumentWords(calls, env, keeps.word);
-    const start = word !== void 0 ? wordValueStart(word, open, spine, env) : bareValueStartAt(calls, spine, env);
+    const start = word !== void 0 ? wordValueStart(word, open2, spine, env) : bareValueStartAt(calls, spine, env);
     const everyValueKept = () => word !== void 0 ? keeps.value(kUndeclaredType) : keeps.everyValue;
     if (start !== void 0)
       suggestValueStart(start, keeps.value, everyValueKept, env);
   }
-  function readableValueTypes(open, start, spine, env) {
-    const enclosingAt = spine.levels.indexOf(open.enclosing);
-    const accepted = acceptedTypesAt(spine, enclosingAt, env, void 0, heldValueLevel(open, spine));
-    if (!waitsForReader(open.call, accepted, env))
+  function readableValueTypes(open2, start, spine, env) {
+    const enclosingAt = spine.levels.indexOf(open2.enclosing);
+    const accepted = acceptedTypesAt(spine, enclosingAt, env, void 0, heldValueLevel(open2, spine));
+    if (!waitsForReader(open2.call, accepted, env))
       return void 0;
-    if (callReadAsClosedGroup(open, spine, env) || callResultReaches(open, spine, env))
+    if (callReadAsClosedGroup(open2, spine, env) || callResultReaches(open2, spine, env))
       return void 0;
-    const call = callAtOf(open);
+    const call = callAtOf(open2);
     let readOnceEnded;
     return (valueType2) => {
       if (!takesEndingWord(call, (word) => env.trials.ofAfterValue(start, valueType2, word), env))
         return false;
       if (readOnceEnded === void 0)
-        readOnceEnded = resultReadOnceEnded(open, spine, env);
+        readOnceEnded = resultReadOnceEnded(open2, spine, env);
       return readOnceEnded;
     };
   }
-  function readableWith(open, spine, env) {
-    const types2 = readableValueTypes(open, env.tiles.size(), spine, env);
-    const call = callAtOf(open);
+  function readableWith(open2, spine, env) {
+    const types2 = readableValueTypes(open2, env.tiles.size(), spine, env);
+    const call = callAtOf(open2);
     return {
       word: (tileDef, trial) => {
         if (types2 === void 0 || endsCall(call, tileDef, trial))
@@ -26937,12 +27276,12 @@ function requireTileSuggestions() {
       everyValue: types2 === void 0
     };
   }
-  function wordValueStart(word, open, spine, env) {
+  function wordValueStart(word, open2, spine, env) {
     const wordType = word.expr.tileDef.dataType;
     return {
       target: fixedTarget(wordType),
       everyValue: typeRule.takesEveryValue(wordType),
-      placed: placedValueAt(argumentValueStart(spine, open), spine, env),
+      placed: placedValueAt(argumentValueStart(spine, open2), spine, env),
       groupTypes: list_1.List.from([kUndeclaredType])
     };
   }
@@ -27173,9 +27512,9 @@ function requireTileSuggestions() {
     }
   }
   function suggestOperandStart(targets, env, options) {
-    var _a;
+    var _a2;
     const { everyValue, offerNil, asOperand = false, underPrefix = kNoPrefixOperators } = options;
-    const placed = !everyValue ? (_a = options.placed) == null ? void 0 : _a.call(options, targets) : void 0;
+    const placed = !everyValue ? (_a2 = options.placed) == null ? void 0 : _a2.call(options, targets) : void 0;
     suggestExpressionsForAnonymousSlots(everyValue ? void 0 : targets, asOperand, underPrefix, env, placed, options.wholeGroup ?? false, options.stands);
     const nilCarried = placed !== void 0 && underPrefix.size() === 0 && placed.carries(runtime_1.CoreTypeIds.Nil);
     if (offerNil || nilCarried)
@@ -27185,7 +27524,7 @@ function requireTileSuggestions() {
       suggestOpenParen(env.context.ruleSide, env.catalogs, env.result);
   }
   function suggestExpressionsForAnonymousSlots(targets, asOperand, underPrefix, env, placed, wholeGroup = false, stands) {
-    var _a;
+    var _a2;
     const { context: context2, catalogs, result, providersSeen } = env;
     const ruleSide = context2.ruleSide;
     const seen = new uniqueset_1.UniqueSet();
@@ -27215,7 +27554,7 @@ function requireTileSuggestions() {
         const outputType = getTileOutputType(tileDef);
         if (!outputType)
           continue;
-        let bestCompatibility = targets !== void 0 ? void 0 : asOperand || underPrefix.size() > 0 ? (_a = classifyTypeCompatibility(outputType, unconstrained, accessorsMayRead(tileDef, env, wholeGroup), env, placed !== void 0 ? () => placed.readsCall(tileDef) : void 0)) == null ? void 0 : _a.compatibility : TileCompatibility.Exact;
+        let bestCompatibility = targets !== void 0 ? void 0 : asOperand || underPrefix.size() > 0 ? (_a2 = classifyTypeCompatibility(outputType, unconstrained, accessorsMayRead(tileDef, env, wholeGroup), env, placed !== void 0 ? () => placed.readsCall(tileDef) : void 0)) == null ? void 0 : _a2.compatibility : TileCompatibility.Exact;
         let bestCost = 0;
         for (let ei = 0; fittings !== void 0 && ei < fittings.size(); ei++) {
           const typeResult = classifyTypeCompatibility(outputType, fittings.get(ei), accessorsMayRead(tileDef, env, wholeGroup), env, placed !== void 0 ? () => placed.readsCall(tileDef) : void 0);
@@ -27501,11 +27840,11 @@ function requireMTree() {
      * @param node The node to set as root (must not have a parent)
      * @throws Error if node has a parent
      */
-    setRoot(node) {
-      if (!node.isRoot()) {
+    setRoot(node2) {
+      if (!node2.isRoot()) {
         throw new error_1.Error("Cannot set a non-root node as tree root");
       }
-      this._root = node;
+      this._root = node2;
     }
     /**
      * Create a new root node with the given value
@@ -27513,9 +27852,9 @@ function requireMTree() {
      * @returns The newly created root node
      */
     createRoot(value2) {
-      const node = new MTreeNode(value2);
-      this._root = node;
-      return node;
+      const node2 = new MTreeNode(value2);
+      this._root = node2;
+      return node2;
     }
     /**
      * Check if the tree is empty (has no root)
@@ -27545,12 +27884,12 @@ function requireMTree() {
       }
       return this._computeHeight(this._root);
     }
-    _computeHeight(node) {
-      if (node.isLeaf()) {
+    _computeHeight(node2) {
+      if (node2.isLeaf()) {
         return 1;
       }
       let maxChildHeight = 0;
-      node.getChildren().forEach((child) => {
+      node2.getChildren().forEach((child) => {
         const childHeight = this._computeHeight(child);
         if (childHeight > maxChildHeight) {
           maxChildHeight = childHeight;
@@ -27567,9 +27906,9 @@ function requireMTree() {
       }
       return this._countNodes(this._root);
     }
-    _countNodes(node) {
+    _countNodes(node2) {
       let count2 = 1;
-      node.getChildren().forEach((child) => {
+      node2.getChildren().forEach((child) => {
         count2 += this._countNodes(child);
       });
       return count2;
@@ -27583,9 +27922,9 @@ function requireMTree() {
         this._traversePreOrder(this._root, fn);
       }
     }
-    _traversePreOrder(node, fn) {
-      fn(node);
-      node.getChildren().forEach((child) => {
+    _traversePreOrder(node2, fn) {
+      fn(node2);
+      node2.getChildren().forEach((child) => {
         this._traversePreOrder(child, fn);
       });
     }
@@ -27598,11 +27937,11 @@ function requireMTree() {
         this._traversePostOrder(this._root, fn);
       }
     }
-    _traversePostOrder(node, fn) {
-      node.getChildren().forEach((child) => {
+    _traversePostOrder(node2, fn) {
+      node2.getChildren().forEach((child) => {
         this._traversePostOrder(child, fn);
       });
-      fn(node);
+      fn(node2);
     }
     /**
      * Traverse the tree in level-order (breadth-first)
@@ -27615,11 +27954,11 @@ function requireMTree() {
       const queue = new list_1.List();
       queue.push(this._root);
       while (!queue.isEmpty()) {
-        const node = queue.shift();
-        if (node === void 0)
+        const node2 = queue.shift();
+        if (node2 === void 0)
           break;
-        fn(node);
-        node.getChildren().forEach((child) => {
+        fn(node2);
+        node2.getChildren().forEach((child) => {
           queue.push(child);
         });
       }
@@ -27635,11 +27974,11 @@ function requireMTree() {
       }
       return this._findNode(this._root, predicate);
     }
-    _findNode(node, predicate) {
-      if (predicate(node)) {
-        return node;
+    _findNode(node2, predicate) {
+      if (predicate(node2)) {
+        return node2;
       }
-      const children = node.getChildren();
+      const children = node2.getChildren();
       for (let i = 0; i < children.size(); i++) {
         const result = this._findNode(children.get(i), predicate);
         if (result !== void 0) {
@@ -27654,7 +27993,7 @@ function requireMTree() {
      * @returns The first node with matching value, or undefined if not found
      */
     findByValue(value2) {
-      return this.find((node) => node.getValue() === value2);
+      return this.find((node2) => node2.getValue() === value2);
     }
     /**
      * Collect all nodes that satisfy the predicate
@@ -27663,9 +28002,9 @@ function requireMTree() {
      */
     filter(predicate) {
       const results = new list_1.List();
-      this.traversePreOrder((node) => {
-        if (predicate(node)) {
-          results.push(node);
+      this.traversePreOrder((node2) => {
+        if (predicate(node2)) {
+          results.push(node2);
         }
       });
       return results;
@@ -27675,7 +28014,7 @@ function requireMTree() {
      * @returns List of all leaf nodes
      */
     getLeaves() {
-      return this.filter((node) => node.isLeaf());
+      return this.filter((node2) => node2.isLeaf());
     }
     /**
      * Get all nodes at a specific depth level
@@ -27683,7 +28022,7 @@ function requireMTree() {
      * @returns List of nodes at the specified depth
      */
     getNodesAtDepth(depth) {
-      return this.filter((node) => node.getDepth() === depth);
+      return this.filter((node2) => node2.getDepth() === depth);
     }
     /**
      * Convert the tree to a nested object representation
@@ -27695,13 +28034,13 @@ function requireMTree() {
       }
       return this._nodeToObject(this._root);
     }
-    _nodeToObject(node) {
+    _nodeToObject(node2) {
       const children = new list_1.List();
-      node.getChildren().forEach((child) => {
+      node2.getChildren().forEach((child) => {
         children.push(this._nodeToObject(child));
       });
       return {
-        value: node.getValue(),
+        value: node2.getValue(),
         children: children.toArray()
       };
     }
@@ -27716,10 +28055,10 @@ function requireMTree() {
       MTree._buildFromObject(root, obj);
       return tree;
     }
-    static _buildFromObject(node, obj) {
+    static _buildFromObject(node2, obj) {
       if (obj.children) {
         for (const childObj of obj.children) {
-          const child = node.addChildValue(childObj.value);
+          const child = node2.addChildValue(childObj.value);
           MTree._buildFromObject(child, childObj);
         }
       }
@@ -27857,13 +28196,13 @@ function requireMTree() {
         this._buildNodeRecursive(childBuilderNode, childTreeNode);
       });
     }
-    _cloneNode(node) {
+    _cloneNode(node2) {
       const clonedChildren = new list_1.List();
-      node.children.forEach((child) => {
+      node2.children.forEach((child) => {
         clonedChildren.push(this._cloneNode(child));
       });
       return {
-        value: node.value,
+        value: node2.value,
         children: clonedChildren
       };
     }
@@ -27922,8 +28261,8 @@ function requireTask() {
   Object.defineProperty(task, "__esModule", { value: true });
   task.task = void 0;
   const scheduler = (() => {
-    var _a;
-    const nowMs = typeof ((_a = globalThis.performance) == null ? void 0 : _a.now) === "function" ? () => globalThis.performance.now() : () => Date.now();
+    var _a2;
+    const nowMs = typeof ((_a2 = globalThis.performance) == null ? void 0 : _a2.now) === "function" ? () => globalThis.performance.now() : () => Date.now();
     const qmt = typeof globalThis.queueMicrotask === "function" ? (fn) => globalThis.queueMicrotask(fn) : (fn) => Promise.resolve().then(fn);
     return {
       nowMs,
@@ -28311,9 +28650,9 @@ function requireTileset() {
         this.emitter_.emit("tileSet_dirtyChanged", { side: this.side_, isDirty: false });
       }
       gatherCatalogs() {
-        var _a, _b;
+        var _a2, _b;
         const catalogs = list_1.List.empty();
-        const brain2 = (_b = (_a = this.rule_) == null ? void 0 : _a.page()) == null ? void 0 : _b.brain();
+        const brain2 = (_b = (_a2 = this.rule_) == null ? void 0 : _a2.page()) == null ? void 0 : _b.brain();
         if (brain2) {
           catalogs.push(brain2.servicesTiles());
         }
@@ -28357,10 +28696,10 @@ ${(0, expr_printer_1.printExpr)(this.typecheckResult_.parseResult.exprs)}`);
        * the brain's catalog before placing it.
        */
       requireDocumentCatalogEntry_(tileDef) {
-        var _a, _b;
+        var _a2, _b;
         if (!tileDef.persist)
           return;
-        const brain2 = (_b = (_a = this.rule_) == null ? void 0 : _a.page()) == null ? void 0 : _b.brain();
+        const brain2 = (_b = (_a2 = this.rule_) == null ? void 0 : _a2.page()) == null ? void 0 : _b.brain();
         if (!brain2 || brain2.catalog().has(tileDef.tileId))
           return;
         throw new error_1.Error(`${exports$1.UnregisteredTileErrorCode.NotInDocumentCatalog}: tile '${tileDef.tileId}' is not registered in the brain's catalog`);
@@ -28471,7 +28810,6 @@ function requireRuledef() {
         __publicField(this, "do_");
         __publicField(this, "comment_");
         __publicField(this, "trigger_", interfaces_1.RuleTriggerMode.When);
-        __publicField(this, "tileSetSubscriptions_", new dict_1.Dict());
         __publicField(this, "childRuleSubscriptions_", new dict_1.Dict());
         __publicField(this, "dirtyChangedDebounceThread_");
         /**
@@ -28510,20 +28848,6 @@ function requireRuledef() {
         this.ruleId_ = (0, document_id_1.mintDocumentId)(this.rng_);
         this.children_.forEach((child) => {
           child.mintNewRuleIds();
-        });
-      }
-      /**
-       * Clean up all subscriptions. Called when rule is being destroyed.
-       */
-      dispose_() {
-        if (this.dirtyChangedDebounceThread_) {
-          task_1.task.cancel(this.dirtyChangedDebounceThread_);
-          this.dirtyChangedDebounceThread_ = void 0;
-        }
-        this.unsubscribeFromTileSet_(this.when_);
-        this.unsubscribeFromTileSet_(this.do_);
-        this.children_.forEach((child) => {
-          this.unsubscribeFromChildRule_(child);
         });
       }
       when() {
@@ -28599,8 +28923,8 @@ function requireRuledef() {
         this.when_.markDirty();
       }
       gatherCatalogs() {
-        var _a;
-        const brain2 = (_a = this.page()) == null ? void 0 : _a.brain();
+        var _a2;
+        const brain2 = (_a2 = this.page()) == null ? void 0 : _a2.brain();
         if (!brain2) {
           return list_1.List.empty();
         }
@@ -28616,13 +28940,13 @@ function requireRuledef() {
        * around it whether the pass starts at the page or at the nested rule.
        */
       typecheck() {
-        var _a;
+        var _a2;
         const hasPrecedingSibling = this.myIndex_() > 0;
         if (this.when_.isDirty() || this.do_.isDirty() || !this.when_.typecheckResult() || !this.do_.typecheckResult() || this.typecheckedWithPrecedingSibling_ !== hasPrecedingSibling || this.typecheckedWithTrigger_ !== this.trigger_) {
           const catalogs = this.gatherCatalogs();
           const whenTiles = this.when_.tiles();
           const doTiles = this.do_.tiles();
-          const brain2 = (_a = this.page()) == null ? void 0 : _a.brain();
+          const brain2 = (_a2 = this.page()) == null ? void 0 : _a2.brain();
           const conversions2 = brain2 == null ? void 0 : brain2.servicesConversions();
           const typeRegistry = brain2 == null ? void 0 : brain2.servicesTypeRegistry();
           const localizer2 = brain2 == null ? void 0 : brain2.servicesLocalizer();
@@ -28728,11 +29052,11 @@ function requireRuledef() {
         return index > 0;
       }
       canMoveDown() {
-        var _a;
+        var _a2;
         const index = this.myIndex_();
         if (index < 0)
           return false;
-        const siblingCount = this.ancestor_ ? this.ancestor_.children_.size() : ((_a = this.page()) == null ? void 0 : _a.children().size()) ?? 0;
+        const siblingCount = this.ancestor_ ? this.ancestor_.children_.size() : ((_a2 = this.page()) == null ? void 0 : _a2.children().size()) ?? 0;
         return index < siblingCount - 1;
       }
       canIndent() {
@@ -28785,13 +29109,13 @@ function requireRuledef() {
         return true;
       }
       indent() {
-        var _a;
+        var _a2;
         if (!this.canIndent())
           return false;
         const index = this.myIndex_();
         if (index <= 0)
           return false;
-        const newParent = this.ancestor_ ? this.ancestor_.children_.get(index - 1) : (_a = this.page()) == null ? void 0 : _a.children().get(index - 1);
+        const newParent = this.ancestor_ ? this.ancestor_.children_.get(index - 1) : (_a2 = this.page()) == null ? void 0 : _a2.children().get(index - 1);
         if (!newParent)
           return false;
         const newDepth = newParent.myDepth() + 1;
@@ -28921,32 +29245,6 @@ function requireRuledef() {
         this.markDirty();
         return true;
       }
-      delete() {
-        const parent = this.ancestor_;
-        if (parent) {
-          const index = parent.children_.indexOf(this);
-          if (index >= 0) {
-            parent.children_.remove(index);
-            parent.unsubscribeFromChildRule_(this);
-          }
-          parent.emitDirtyChangedDebounced_();
-        } else {
-          const page2 = this.page();
-          if (!page2)
-            return false;
-          const index = page2.children().indexOf(this);
-          if (index >= 0) {
-            page2.children().remove(index);
-          }
-        }
-        this.ancestor_ = void 0;
-        this.emitter_.emit("rule_deleted", {});
-        this.dispose_();
-        this.children_.forEach((child) => {
-          child.delete();
-        });
-        return true;
-      }
       appendNewRule() {
         const rule2 = new BrainRuleDef(this.rng_);
         this.children_.push(rule2);
@@ -28961,16 +29259,50 @@ function requireRuledef() {
         this.subscribeToChildRule_(rule2);
         rule2.markDirty();
       }
+      /**
+       * Take the child at `index` out from under this rule, with every rule nested
+       * under it, and return it. {@link addRuleAtIndex} puts it back as it was.
+       */
       removeRuleAtIndex(index) {
         const rule2 = this.children_.get(index);
         if (rule2) {
           this.children_.remove(index);
           this.unsubscribeFromChildRule_(rule2);
-          rule2.ancestor_ = void 0;
-          rule2.markDirty();
+          rule2.leaveDocument_();
+          this.emitDirtyChangedDebounced_();
           return rule2;
         }
         return void 0;
+      }
+      /**
+       * Detach this rule from what held it, once that no longer lists it. The rule
+       * and every rule nested under it are laid aside and each emits `rule_deleted`.
+       */
+      leaveDocument_() {
+        this.ancestor_ = void 0;
+        this.page_ = void 0;
+        this.layAside_();
+        this.announceDeleted_();
+      }
+      /**
+       * Leave this rule, and every rule nested under it, needing a typecheck and
+       * with no report still to come, for the time it is out of the document.
+       */
+      layAside_() {
+        this.markDirty();
+        this.cancelReports_();
+      }
+      cancelReports_() {
+        this.cancelDirtyChanged_();
+        this.children_.forEach((child) => {
+          child.cancelReports_();
+        });
+      }
+      announceDeleted_() {
+        this.emitter_.emit("rule_deleted", {});
+        this.children_.forEach((child) => {
+          child.announceDeleted_();
+        });
       }
       containsTileId(tileId) {
         if (this.when_.containsTileId(tileId)) {
@@ -29057,17 +29389,21 @@ function requireRuledef() {
        * Cancels any pending emission and schedules a new one.
        */
       emitDirtyChangedDebounced_() {
-        if (this.dirtyChangedDebounceThread_) {
-          task_1.task.cancel(this.dirtyChangedDebounceThread_);
-        }
+        this.cancelDirtyChanged_();
         this.dirtyChangedDebounceThread_ = task_1.task.delay(0.05, () => {
           this.dirtyChangedDebounceThread_ = void 0;
           this.emitter_.emit("rule_dirtyChanged", { isDirty: this.isDirty() });
         });
       }
+      /** Drop the scheduled rule_dirtyChanged event, if there is one. */
+      cancelDirtyChanged_() {
+        if (this.dirtyChangedDebounceThread_) {
+          task_1.task.cancel(this.dirtyChangedDebounceThread_);
+          this.dirtyChangedDebounceThread_ = void 0;
+        }
+      }
       subscribeToTileSet_(tileSet) {
-        this.unsubscribeFromTileSet_(tileSet);
-        const unsubTileSetChanged = tileSet.events().on("tileSet_dirtyChanged", (data) => {
+        tileSet.events().on("tileSet_dirtyChanged", (data) => {
           if (data.isDirty) {
             if (data.side === interfaces_1.RuleSide.When) {
               this.do_.markDirty();
@@ -29079,33 +29415,13 @@ function requireRuledef() {
           }
           this.emitDirtyChangedDebounced_();
         });
-        const unsubTileSetTypechecked = tileSet.events().on("tileSet_typechecked", (data) => {
-        });
-        const unsubscribeAll = () => {
-          unsubTileSetChanged();
-          unsubTileSetTypechecked();
-        };
-        this.tileSetSubscriptions_.set(tileSet, unsubscribeAll);
-      }
-      unsubscribeFromTileSet_(tileSet) {
-        const unsubscribe = this.tileSetSubscriptions_.get(tileSet);
-        if (unsubscribe) {
-          unsubscribe();
-          this.tileSetSubscriptions_.delete(tileSet);
-        }
       }
       subscribeToChildRule_(childRule) {
         this.unsubscribeFromChildRule_(childRule);
-        const unsubRuleDeleted = childRule.events().on("rule_deleted", () => {
-        });
-        const unsubRuleMarkedDirty = childRule.events().on("rule_dirtyChanged", ({ isDirty }) => {
+        const unsubscribe = childRule.events().on("rule_dirtyChanged", () => {
           this.emitDirtyChangedDebounced_();
         });
-        const unsubscribeAll = () => {
-          unsubRuleDeleted();
-          unsubRuleMarkedDirty();
-        };
-        this.childRuleSubscriptions_.set(childRule, unsubscribeAll);
+        this.childRuleSubscriptions_.set(childRule, unsubscribe);
       }
       unsubscribeFromChildRule_(childRule) {
         const unsubscribe = this.childRuleSubscriptions_.get(childRule);
@@ -29184,6 +29500,16 @@ function requirePagedef() {
       brain() {
         return this.brain_;
       }
+      /**
+       * Detach this page from its brain, which is taking it out. Its rules are left
+       * needing a typecheck, with no report still to come.
+       */
+      leaveBrain_() {
+        this.brain_ = void 0;
+        this.children_.forEach((rule2) => {
+          rule2.layAside_();
+        });
+      }
       clone() {
         const json = this.toJson();
         const newPage = new BrainPageDef(this.rng_);
@@ -29226,12 +29552,16 @@ function requirePagedef() {
         this.subscribeToRule_(rule2);
         this.emitter_.emit("page_changed", { what: "rule_added" });
       }
+      /**
+       * Take the rule at `index` off the page, with every rule nested under it, and
+       * return it. {@link addRuleAtIndex} puts it back as it was.
+       */
       removeRuleAtIndex(index) {
         const rule2 = this.children_.get(index);
         if (rule2) {
           this.unsubscribeFromRule_(rule2);
           this.children_.remove(index);
-          rule2.setPage(void 0);
+          rule2.leaveDocument_();
           this.emitter_.emit("page_changed", { what: "rule_removed" });
           return rule2;
         }
@@ -29253,16 +29583,9 @@ function requirePagedef() {
       }
       subscribeToRule_(rule2) {
         this.unsubscribeFromRule_(rule2);
-        const unsubRuleDeleted = rule2.events().on("rule_deleted", (data) => {
-          this.emitter_.emit("page_changed", { what: "rule_deleted" });
-        });
-        const unsubRuleDirtyChanged = rule2.events().on("rule_dirtyChanged", (data) => {
+        const unsubscribe = rule2.events().on("rule_dirtyChanged", (data) => {
           this.emitter_.emit("page_changed", { what: "rule_dirtyChanged", ruleWhat: data });
         });
-        const unsubscribe = () => {
-          unsubRuleDeleted();
-          unsubRuleDirtyChanged();
-        };
         this.ruleSubscriptions_.set(rule2, unsubscribe);
       }
       unsubscribeFromRule_(rule2) {
@@ -29460,7 +29783,7 @@ function requireBraindef() {
         const page2 = this.pages_.get(index);
         if (page2) {
           this.unsubscribeFromPage_(page2);
-          page2.setBrain(void 0);
+          page2.leaveBrain_();
           this.pages_.remove(index);
           this.syncPageTiles_();
           this.emitter_.emit("brain_changed", { what: "page_removed" });
@@ -29554,9 +29877,6 @@ function requireBraindef() {
        * Replace all content of this brain in-place with the content of the source
        * brain. The replacement is performed via a JSON round-trip so the resulting
        * data is fully independent of the source.
-       *
-       * Emits a single "brain_changed" event with what="brain_replaced" rather
-       * than per-page events, so callers can update UI state in one shot.
        */
       replaceContentFrom(source, extraCatalogs) {
         this.copyPersistedIdRefsFrom_(source);
@@ -29565,36 +29885,67 @@ function requireBraindef() {
       /**
        * Replace all content of this brain in-place using the provided JSON
        * snapshot. Equivalent to replaceContentFrom but avoids an extra toJson()
-       * call when the caller already holds a BrainJson (e.g. undo/redo commands).
+       * call when the caller already holds a BrainJson.
        */
       replaceContentFromJson(json, extraCatalogs) {
-        if (extraCatalogs) {
-          this.extraCatalogs_ = extraCatalogs;
-        }
-        const pageCount = this.pages_.size();
-        for (let i = 0; i < pageCount; i++) {
-          const page2 = this.pages_.get(i);
-          this.unsubscribeFromPage_(page2);
-          page2.setBrain(void 0);
-        }
-        this.pages_.clear();
-        this.catalog_.clear();
-        this.setName(json.name);
-        this.catalog_.deserializeJson(json.catalog, this.services_);
-        const catalogs = buildDeserializationCatalogs(this.catalog_, this.servicesTiles(), this.extraCatalogs_);
+        this.swapContent(this.contentFromJson(json, extraCatalogs));
+      }
+      /**
+       * Build from `json` a content that {@link swapContent} can put into this
+       * brain. The brain itself is left as it is.
+       *
+       * @param extraCatalogs Catalogs the content resolves tiles against; this
+       * brain's own extra catalogs when omitted.
+       */
+      contentFromJson(json, extraCatalogs) {
+        const catalog2 = new catalog_1.TileCatalog();
+        catalog2.deserializeJson(json.catalog, this.services_);
+        const extras = extraCatalogs ?? this.extraCatalogs_;
+        const catalogs = buildDeserializationCatalogs(catalog2, this.servicesTiles(), extras);
+        const pages = new list_1.List();
         for (let i = 0; i < json.pages.size(); i++) {
           const pageJson = json.pages.get(i);
           const page2 = new pagedef_1.BrainPageDef(this.services_.app.rng, pageJson.pageId);
+          page2.deserializeJson(pageJson, catalogs);
+          pages.push(page2);
+        }
+        return { name: json.name, pages, tiles: catalog2.getAll(), extraCatalogs: extras };
+      }
+      /**
+       * Put `content` into this brain in place of what it holds, and return what it
+       * held. Swapping that back in restores the very pages, rules and tiles that
+       * stood before, so an edit that holds one of them still applies. The brain
+       * keeps its id and its catalog object.
+       *
+       * Emits a single "brain_changed" event with what="brain_replaced".
+       */
+      swapContent(content) {
+        const held = {
+          name: this.name_,
+          pages: list_1.List.from(this.pages_.toArray()),
+          tiles: this.catalog_.getAll(),
+          extraCatalogs: this.extraCatalogs_
+        };
+        held.pages.forEach((page2) => {
+          this.unsubscribeFromPage_(page2);
+          page2.leaveBrain_();
+        });
+        this.pages_.clear();
+        this.catalog_.clear();
+        this.setName(content.name);
+        this.extraCatalogs_ = content.extraCatalogs;
+        content.tiles.forEach((tile) => {
+          this.catalog_.registerTileDef(tile);
+        });
+        content.pages.forEach((page2) => {
           this.pages_.push(page2);
           page2.setBrain(this);
           this.subscribeToPage_(page2);
-          page2.deserializeJson(pageJson, catalogs);
-        }
-        this.syncPageTiles_();
-        this.pages_.forEach((page2) => {
-          page2.typecheck();
         });
+        this.syncPageTiles_();
+        this.typecheck();
         this.emitter_.emit("brain_changed", { what: "brain_replaced" });
+        return held;
       }
       toJson() {
         const pages = new list_1.List();
@@ -29725,11 +30076,11 @@ function requireBrainJsonCodec() {
     const kUserKeyMarker = ":user.";
     const kTypeNameMarker = ":/";
     class BrainJsonEncoder {
-      constructor(registry, idRefs, owningNamespace) {
+      constructor(registry2, idRefs, owningNamespace) {
         __publicField(this, "registry");
         __publicField(this, "idRefs");
         __publicField(this, "owningNamespace");
-        this.registry = registry;
+        this.registry = registry2;
         this.idRefs = idRefs;
         this.owningNamespace = owningNamespace;
       }
@@ -29782,17 +30133,17 @@ function requireBrainJsonCodec() {
         }
         if (def.coreType === type_defs_1.NativeType.Union) {
           const memberIds = def.memberTypeIds;
-          const members = [];
+          const members2 = [];
           let structured = false;
           memberIds.forEach((memberId) => {
             const member = this.encodeTypeRefById(memberId, position);
             if (!types_1.TypeUtils.isString(member))
               structured = true;
-            members.push(member);
+            members2.push(member);
           });
           if (!structured)
             return this.plainId(typeId, position);
-          return { k: "union", members };
+          return { k: "union", members: members2 };
         }
         if (def.coreType === type_defs_1.NativeType.Function && def.paramTypeIds !== void 0) {
           const fnDef = def;
@@ -29836,11 +30187,12 @@ function requireBrainJsonCodec() {
         };
       }
       encodeTileRef(tileDef) {
-        var _a;
+        var _a2;
         const kind = tileDef.kind;
         switch (kind) {
           case "sensor":
-          case "actuator": {
+          case "actuator":
+          case "shaper": {
             const identity = tileDef.userIdentity;
             if (identity) {
               return { k: "action", area: kind, id: identity.actionId, ns: this.nsField(identity.namespace) };
@@ -29859,7 +30211,7 @@ function requireBrainJsonCodec() {
                 ns: this.nsField(arg.namespace)
               };
             }
-            if (((_a = paramDef.anonType) == null ? void 0 : _a.namespace) !== void 0) {
+            if (((_a2 = paramDef.anonType) == null ? void 0 : _a2.namespace) !== void 0) {
               return { k: "anon", name: paramDef.anonType.localName, ns: this.nsField(paramDef.anonType.namespace) };
             }
             return this.plainId(tileDef.tileId, "parameter tile id");
@@ -29915,7 +30267,6 @@ function requireBrainJsonCodec() {
               return preserved;
             return this.plainMissingId(tileDef.tileId);
           }
-          case "shaper":
           case "variable":
           case "page":
           case "operator":
@@ -30389,8 +30740,8 @@ function requireBrainJsonRename() {
         return key === ref.key && val === ref.val ? ref : { ...ref, key, val };
       }
       case "union": {
-        const members = rewriteTypeRefArray(ref.members, rewrite);
-        return members === ref.members ? ref : { ...ref, members };
+        const members2 = rewriteTypeRefArray(ref.members, rewrite);
+        return members2 === ref.members ? ref : { ...ref, members: members2 };
       }
       case "function": {
         const params = rewriteTypeRefArray(ref.params, rewrite);
@@ -30689,10 +31040,10 @@ function requireBrainCommand() {
     const error_1 = /* @__PURE__ */ requireError();
     const list_1 = /* @__PURE__ */ requireList();
     class BatchedCommand {
-      constructor(members, description) {
+      constructor(members2, description) {
         __publicField(this, "members");
         __publicField(this, "description");
-        this.members = members;
+        this.members = members2;
         this.description = description;
       }
       execute() {
@@ -30707,6 +31058,13 @@ function requireBrainCommand() {
       }
       getDescription() {
         return this.description;
+      }
+      /** The place its one member touches; undefined for a batch of several. */
+      touchedTile() {
+        var _a2, _b;
+        if (this.members.size() !== 1)
+          return void 0;
+        return (_b = (_a2 = this.members.get(0)).touchedTile) == null ? void 0 : _b.call(_a2);
       }
     }
     exports$1.BrainEditOrigin = {
@@ -30773,7 +31131,7 @@ function requireBrainCommand() {
         command.execute();
         if (this.batch !== void 0) {
           this.batch.push(command);
-          this.notifyChange(exports$1.BrainChangeKind.Execute);
+          this.notifyChange(exports$1.BrainChangeKind.Execute, command);
           return;
         }
         this.undoStack.push(command);
@@ -30781,7 +31139,7 @@ function requireBrainCommand() {
         if (this.undoStack.size() > this.maxHistorySize) {
           this.undoStack.shift();
         }
-        this.notifyChange(exports$1.BrainChangeKind.Execute);
+        this.notifyChange(exports$1.BrainChangeKind.Execute, command);
       }
       /**
        * Open a batch: every command run until {@link endBatch} or
@@ -30848,7 +31206,7 @@ function requireBrainCommand() {
       recordCommand(command) {
         if (this.batch !== void 0) {
           this.batch.push(command);
-          this.notifyChange(exports$1.BrainChangeKind.Execute);
+          this.notifyChange(exports$1.BrainChangeKind.Execute, command);
           return;
         }
         this.undoStack.push(command);
@@ -30856,7 +31214,7 @@ function requireBrainCommand() {
         if (this.undoStack.size() > this.maxHistorySize) {
           this.undoStack.shift();
         }
-        this.notifyChange(exports$1.BrainChangeKind.Execute);
+        this.notifyChange(exports$1.BrainChangeKind.Execute, command);
       }
       /**
        * Undo the most recent command. Does nothing while a batch is open.
@@ -30868,7 +31226,7 @@ function requireBrainCommand() {
         if (command) {
           command.undo();
           this.redoStack.push(command);
-          this.notifyChange(exports$1.BrainChangeKind.Undo);
+          this.notifyChange(exports$1.BrainChangeKind.Undo, command);
         }
       }
       /**
@@ -30881,7 +31239,7 @@ function requireBrainCommand() {
         if (command) {
           command.execute();
           this.undoStack.push(command);
-          this.notifyChange(exports$1.BrainChangeKind.Redo);
+          this.notifyChange(exports$1.BrainChangeKind.Redo, command);
         }
       }
       /**
@@ -30914,8 +31272,7 @@ function requireBrainCommand() {
         this.notifyChange(exports$1.BrainChangeKind.Clear);
       }
       /**
-       * Register `callback` to be notified when the history changes, with the
-       * origin the change was run under and the kind of change it was. A command
+       * Register `callback` to be notified when the history changes. A command
        * joining an open batch notifies while the batch stays open, and the batch
        * notifies once more as it closes. Several callbacks may be registered at
        * once, and each change notifies them in the order they registered. Call the
@@ -30934,9 +31291,9 @@ function requireBrainCommand() {
             this.listeners.remove(at);
         };
       }
-      notifyChange(kind) {
+      notifyChange(kind, command) {
         for (let i = 0; i < this.listeners.size(); i++) {
-          this.listeners.get(i)(this.origin, kind);
+          this.listeners.get(i)(this.origin, kind, command);
         }
       }
       /**
@@ -30975,21 +31332,23 @@ function requireBrainCommands() {
   Object.defineProperty(BrainCommands, "__esModule", { value: true });
   BrainCommands.ReplaceBrainCommand = void 0;
   class ReplaceBrainCommand {
-    constructor(brainDef, afterJson, extraCatalogs) {
+    constructor(brainDef, json, extraCatalogs) {
       __publicField(this, "brainDef");
-      __publicField(this, "afterJson");
+      __publicField(this, "json");
       __publicField(this, "extraCatalogs");
-      __publicField(this, "beforeJson");
+      /** The content that is not in the brain; undefined before the first execute. */
+      __publicField(this, "other");
       this.brainDef = brainDef;
-      this.afterJson = afterJson;
+      this.json = json;
       this.extraCatalogs = extraCatalogs;
-      this.beforeJson = brainDef.toJson();
     }
     execute() {
-      this.brainDef.replaceContentFromJson(this.afterJson, this.extraCatalogs);
+      const incoming = this.other ?? this.brainDef.contentFromJson(this.json, this.extraCatalogs);
+      this.other = this.brainDef.swapContent(incoming);
     }
     undo() {
-      this.brainDef.replaceContentFromJson(this.beforeJson, this.extraCatalogs);
+      if (this.other)
+        this.other = this.brainDef.swapContent(this.other);
     }
     getDescription() {
       return "Paste brain";
@@ -31126,7 +31485,6 @@ function requireRuleCommands() {
   Object.defineProperty(RuleCommands, "__esModule", { value: true });
   RuleCommands.PasteRulesCommand = RuleCommands.OutdentRuleCommand = RuleCommands.IndentRuleCommand = RuleCommands.MoveRuleDownCommand = RuleCommands.MoveRuleUpCommand = RuleCommands.MoveRuleCommand = RuleCommands.DeleteRuleCommand = RuleCommands.InsertRuleCommand = RuleCommands.AddRuleCommand = void 0;
   const error_1 = /* @__PURE__ */ requireError();
-  const list_1 = /* @__PURE__ */ requireList();
   const ruledef_1 = /* @__PURE__ */ requireRuledef();
   function getRuleState(rule2) {
     const ancestor = rule2.ancestor();
@@ -31179,8 +31537,8 @@ function requireRuleCommands() {
     }
   }
   RuleCommands.AddRuleCommand = AddRuleCommand;
-  function placementIndex(state, placement) {
-    return placement === "after" ? state.index + 1 : state.index;
+  function placementIndex(targetIndex, placement) {
+    return placement === "after" ? targetIndex + 1 : targetIndex;
   }
   function addRuleAt(location, rule2) {
     if (location.parentRule) {
@@ -31218,7 +31576,7 @@ function requireRuleCommands() {
         return;
       const state = getRuleState(this.targetRule);
       const newRule = new ruledef_1.BrainRuleDef(brain2.servicesRng());
-      addRuleAt({ parentRule: state.parentRule, pageDef: state.pageDef, index: placementIndex(state, this.placement) }, newRule);
+      addRuleAt({ parentRule: state.parentRule, pageDef: state.pageDef, index: placementIndex(state.index, this.placement) }, newRule);
       this.insertedRule_ = newRule;
     }
     undo() {
@@ -31237,26 +31595,16 @@ function requireRuleCommands() {
   RuleCommands.InsertRuleCommand = InsertRuleCommand;
   class DeleteRuleCommand {
     constructor(rule2) {
-      __publicField(this, "savedState");
-      __publicField(this, "clonedRule");
-      __publicField(this, "ruleToDelete");
-      this.ruleToDelete = rule2;
+      __publicField(this, "rule");
+      __publicField(this, "removedFrom");
+      this.rule = rule2;
     }
     execute() {
-      this.savedState = getRuleState(this.ruleToDelete);
-      this.clonedRule = this.ruleToDelete.clone();
-      this.ruleToDelete.delete();
+      this.removedFrom = takeRuleOut(this.rule);
     }
     undo() {
-      if (!this.savedState || !this.clonedRule)
-        return;
-      const { parentRule, pageDef, index } = this.savedState;
-      if (parentRule) {
-        parentRule.addRuleAtIndex(index, this.clonedRule);
-      } else if (pageDef) {
-        pageDef.addRuleAtIndex(index, this.clonedRule);
-      }
-      this.ruleToDelete = this.clonedRule;
+      if (this.removedFrom)
+        addRuleAt(this.removedFrom, this.rule);
     }
     getDescription() {
       return "Delete rule";
@@ -31368,37 +31716,35 @@ function requireRuleCommands() {
       __publicField(this, "targetRule");
       __publicField(this, "placement");
       __publicField(this, "deserializeRules");
-      __publicField(this, "pastedRules", list_1.List.empty());
+      __publicField(this, "pastedRules");
+      __publicField(this, "pastedAt");
       this.targetRule = targetRule;
       this.placement = placement;
       this.deserializeRules = deserializeRules;
     }
     execute() {
-      const brain2 = this.targetRule.brain();
-      if (!brain2)
-        return;
-      const newRules = this.deserializeRules(brain2);
-      if (newRules.size() === 0)
-        return;
-      const state = getRuleState(this.targetRule);
-      const base = placementIndex(state, this.placement);
-      for (let i = 0; i < newRules.size(); i++) {
-        if (state.parentRule) {
-          state.parentRule.addRuleAtIndex(base + i, newRules.get(i));
-        } else if (state.pageDef) {
-          state.pageDef.addRuleAtIndex(base + i, newRules.get(i));
-        }
+      if (!this.pastedRules || !this.pastedAt) {
+        const brain2 = this.targetRule.brain();
+        if (!brain2)
+          return;
+        this.pastedRules = this.deserializeRules(brain2);
+        const { parentRule: parentRule2, pageDef: pageDef2, index: index2 } = getRuleState(this.targetRule);
+        this.pastedAt = { parentRule: parentRule2, pageDef: pageDef2, index: placementIndex(index2, this.placement) };
       }
-      this.pastedRules = newRules;
+      const { parentRule, pageDef, index } = this.pastedAt;
+      for (let i = 0; i < this.pastedRules.size(); i++) {
+        addRuleAt({ parentRule, pageDef, index: index + i }, this.pastedRules.get(i));
+      }
     }
     undo() {
+      if (!this.pastedRules)
+        return;
       for (let i = this.pastedRules.size() - 1; i >= 0; i--) {
-        this.pastedRules.get(i).delete();
+        takeRuleOut(this.pastedRules.get(i));
       }
-      this.pastedRules = list_1.List.empty();
     }
     getDescription() {
-      const count2 = this.pastedRules.size();
+      const count2 = this.pastedRules ? this.pastedRules.size() : 0;
       const where = this.placement === "after" ? "below" : "above";
       return count2 <= 1 ? `Paste rule ${where}` : `Paste ${count2} rules ${where}`;
     }
@@ -31418,12 +31764,15 @@ function requireTileCommands() {
       __publicField(this, "rule");
       __publicField(this, "side");
       __publicField(this, "tileDef");
+      __publicField(this, "appendedAt");
       this.rule = rule2;
       this.side = side;
       this.tileDef = tileDef;
     }
     execute() {
-      this.rule.side(this.side).appendTile(this.tileDef);
+      const side = this.rule.side(this.side);
+      this.appendedAt = side.tiles().size();
+      side.appendTile(this.tileDef);
     }
     undo() {
       const side = this.rule.side(this.side);
@@ -31434,6 +31783,11 @@ function requireTileCommands() {
     }
     getDescription() {
       return `Add tile to ${this.side}`;
+    }
+    touchedTile() {
+      if (this.appendedAt === void 0)
+        return void 0;
+      return { ruleId: this.rule.ruleId(), side: this.side, tileIndex: this.appendedAt };
     }
   }
   TileCommands.AddTileCommand = AddTileCommand;
@@ -31456,6 +31810,9 @@ function requireTileCommands() {
     }
     getDescription() {
       return `Insert tile at index ${this.tileIndex} in ${this.side}`;
+    }
+    touchedTile() {
+      return { ruleId: this.rule.ruleId(), side: this.side, tileIndex: this.tileIndex };
     }
   }
   TileCommands.InsertTileCommand = InsertTileCommand;
@@ -31487,6 +31844,9 @@ function requireTileCommands() {
     getDescription() {
       return `Replace tile at index ${this.tileIndex} in ${this.side}`;
     }
+    touchedTile() {
+      return { ruleId: this.rule.ruleId(), side: this.side, tileIndex: this.tileIndex };
+    }
   }
   TileCommands.ReplaceTileCommand = ReplaceTileCommand;
   class RemoveTileCommand {
@@ -31515,6 +31875,9 @@ function requireTileCommands() {
     getDescription() {
       return `Remove tile from ${this.side}`;
     }
+    touchedTile() {
+      return { ruleId: this.rule.ruleId(), side: this.side, tileIndex: this.tileIndex };
+    }
   }
   TileCommands.RemoveTileCommand = RemoveTileCommand;
   class PasteTileBeforeCommand {
@@ -31530,13 +31893,14 @@ function requireTileCommands() {
       this.importTile = importTile;
     }
     execute() {
-      const brain2 = this.rule.brain();
-      if (!brain2)
-        return;
-      const tileDef = this.importTile(brain2);
-      if (tileDef) {
-        this.importedTileDef = tileDef;
-        this.rule.side(this.side).insertTileAtIndex(this.tileIndex, tileDef);
+      if (!this.importedTileDef) {
+        const brain2 = this.rule.brain();
+        if (!brain2)
+          return;
+        this.importedTileDef = this.importTile(brain2);
+      }
+      if (this.importedTileDef) {
+        this.rule.side(this.side).insertTileAtIndex(this.tileIndex, this.importedTileDef);
       }
     }
     undo() {
@@ -31546,6 +31910,9 @@ function requireTileCommands() {
     }
     getDescription() {
       return "Paste tile before";
+    }
+    touchedTile() {
+      return { ruleId: this.rule.ruleId(), side: this.side, tileIndex: this.tileIndex };
     }
   }
   TileCommands.PasteTileBeforeCommand = PasteTileBeforeCommand;
@@ -31691,7 +32058,7 @@ function requireServices() {
   Object.defineProperty(services, "__esModule", { value: true });
   services.BrainServices = void 0;
   class BrainServices {
-    constructor(config) {
+    constructor(config2) {
       /** Runtime-side language registries (types, functions, operator table, action registry). */
       __publicField(this, "runtime");
       /** Edit-time language registries (tile catalog, tile builder, operator overloads). */
@@ -31703,10 +32070,10 @@ function requireServices() {
        * The same reference is exposed by {@link WendooEnvironment.appServices}.
        */
       __publicField(this, "app");
-      this.runtime = config.runtime;
-      this.edit = config.edit;
-      this.shared = config.shared;
-      this.app = config.app;
+      this.runtime = config2.runtime;
+      this.edit = config2.edit;
+      this.shared = config2.shared;
+      this.app = config2.app;
     }
   }
   services.BrainServices = BrainServices;
@@ -31901,6 +32268,7 @@ function requireWendoo() {
   Object.defineProperty(wendoo, "__esModule", { value: true });
   wendoo.createHostSensor = createHostSensor;
   wendoo.createHostActuator = createHostActuator;
+  wendoo.createHostShaper = createHostShaper;
   wendoo.createWendooEnvironment = createWendooEnvironment;
   wendoo.coreModule = coreModule;
   wendoo.getWendooEnvironmentServices = getWendooEnvironmentServices;
@@ -31915,6 +32283,7 @@ function requireWendoo() {
   const modifiers_1 = /* @__PURE__ */ requireModifiers();
   const parameters_1 = /* @__PURE__ */ requireParameters();
   const sensors_1 = /* @__PURE__ */ requireSensors();
+  const shapers_1 = /* @__PURE__ */ requireShapers();
   const variables_1 = /* @__PURE__ */ requireVariables();
   const dict_1 = /* @__PURE__ */ requireDict();
   const error_1 = /* @__PURE__ */ requireError();
@@ -31985,6 +32354,33 @@ function requireWendoo() {
       })
     };
   }
+  function createHostShaper(options) {
+    const fnEntry = options.isAsync ? {
+      id: options.fnId,
+      name: options.key,
+      callDef: options.callDef,
+      isAsync: true,
+      fn: adaptAsyncActionFn(options.fn)
+    } : {
+      id: options.fnId,
+      name: options.key,
+      callDef: options.callDef,
+      isAsync: false,
+      fn: adaptSyncActionFn(options.fn)
+    };
+    const descriptor = (0, runtime_1.mkShaperActionDescriptor)(fnEntry, options.signature);
+    return {
+      descriptor,
+      actionId: options.actionId,
+      function: fnEntry,
+      actionFn: options.fn,
+      tile: new shapers_1.BrainTileShaperDef(options.key, descriptor, {
+        metadata: options.metadata,
+        consumesWhenResult: options.consumesWhenResult,
+        canRepeat: options.canRepeat
+      })
+    };
+  }
   function buildHostActionBinding(descriptor, actionId, actionFn) {
     const binding = {
       binding: "host",
@@ -32006,6 +32402,11 @@ function requireWendoo() {
       return;
     }
     services2.runtime.functions.register(definition.id, definition.name, definition.isAsync, definition.fn, definition.callDef);
+  }
+  function registerHostActionDefinition(services2, definition) {
+    ensureFunctionRegistered(services2, definition.function);
+    services2.runtime.actions.register(buildHostActionBinding(definition.descriptor, definition.actionId, definition.actionFn));
+    services2.edit.tiles.registerTileDef(definition.tile);
   }
   function assertRegisteredTypeId(actual, expected, name) {
     if (actual !== expected) {
@@ -32216,12 +32617,12 @@ function requireWendoo() {
     if (catalog2 instanceof WendooCatalogImpl) {
       return catalog2.rawCatalog();
     }
-    const clone = new catalog_1.TileCatalog();
+    const clone2 = new catalog_1.TileCatalog();
     const tiles2 = list_1.List.from(catalog2.getAll());
     for (let i = 0; i < tiles2.size(); i++) {
-      clone.registerTileDef(tiles2.get(i));
+      clone2.registerTileDef(tiles2.get(i));
     }
-    return clone;
+    return clone2;
   }
   class EnvironmentModuleApi {
     constructor(services2) {
@@ -32235,17 +32636,19 @@ function requireWendoo() {
       if (def.descriptor.kind !== "sensor" || def.tile.kind !== "sensor") {
         throw new error_1.Error(`Host sensor registration requires a sensor descriptor and sensor tile`);
       }
-      ensureFunctionRegistered(this.brainServices, def.function);
-      this.brainServices.runtime.actions.register(buildHostActionBinding(def.descriptor, def.actionId, def.actionFn));
-      this.brainServices.edit.tiles.registerTileDef(def.tile);
+      registerHostActionDefinition(this.brainServices, def);
     }
     registerHostActuator(def) {
       if (def.descriptor.kind !== "actuator" || def.tile.kind !== "actuator") {
         throw new error_1.Error(`Host actuator registration requires an actuator descriptor and actuator tile`);
       }
-      ensureFunctionRegistered(this.brainServices, def.function);
-      this.brainServices.runtime.actions.register(buildHostActionBinding(def.descriptor, def.actionId, def.actionFn));
-      this.brainServices.edit.tiles.registerTileDef(def.tile);
+      registerHostActionDefinition(this.brainServices, def);
+    }
+    registerHostShaper(def) {
+      if (def.descriptor.kind !== "shaper" || def.tile.kind !== "shaper") {
+        throw new error_1.Error(`Host shaper registration requires a shaper descriptor and shaper tile`);
+      }
+      registerHostActionDefinition(this.brainServices, def);
     }
     registerFunction(def) {
       ensureFunctionRegistered(this.brainServices, def);
@@ -32462,8 +32865,8 @@ function requireWendoo() {
       return this.actionResolver;
     }
     getBundleActionRevision(key) {
-      var _a;
-      return (_a = this.bundleResolver.get(key)) == null ? void 0 : _a.revisionId;
+      var _a2;
+      return (_a2 = this.bundleResolver.get(key)) == null ? void 0 : _a2.revisionId;
     }
     resolveAction(descriptor) {
       const bundleArtifact = this.bundleResolver.get(descriptor.key);
@@ -32860,9 +33263,9 @@ function requireApp() {
   hasRequiredApp = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.CoreVariableFactoryId = exports$1.CoreParameterId = exports$1.CoreLiteralFactoryId = exports$1.CoreControlFlowId = exports$1.mkVariableFactoryTileId = exports$1.mkShaperTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkPageTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkOperatorTileId = exports$1.mkModifierTileId = exports$1.mkLiteralTileId = exports$1.mkLiteralFactoryTileId = exports$1.mkControlFlowTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.mkAccessorTileId = exports$1.getCatalogFallbackLabel = exports$1.createVariableFactoryTileDef = exports$1.createAccessorTileDef = exports$1.buildDescriptorOutputTiles = exports$1.BrainTileVariableDef = exports$1.BrainTileShaperDef = exports$1.BrainTileSensorDef = exports$1.BrainTileParameterDef = exports$1.BrainTileOutputDef = exports$1.BrainTileModifierDef = exports$1.BrainTileLiteralDef = exports$1.BrainTileActuatorDef = exports$1.BrainTileAccessorDef = exports$1.repeated = exports$1.param = exports$1.optional = exports$1.mod = exports$1.mkCallDef = exports$1.conditional = exports$1.choice = exports$1.bag = exports$1.renameBrainNamespaces = exports$1.encodePersistedBrainJson = exports$1.deserializePersistedBrainJson = exports$1.decodePersistedBrainJson = exports$1.brainJsonFromPlain = exports$1.BrainDef = exports$1.createWendooEnvironment = exports$1.createHostSensor = exports$1.createHostActuator = exports$1.coreModule = void 0;
-    exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.getPresenceSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = exports$1.CoreTypeIds = exports$1.CoreOpId = void 0;
-    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = exports$1.TRUE_VALUE = exports$1.NIL_VALUE = exports$1.mkStringValue = void 0;
+    exports$1.mkVariableFactoryTileId = exports$1.mkShaperTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkPageTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkOperatorTileId = exports$1.mkModifierTileId = exports$1.mkLiteralTileId = exports$1.mkLiteralFactoryTileId = exports$1.mkControlFlowTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.mkAccessorTileId = exports$1.getCatalogFallbackLabel = exports$1.createVariableFactoryTileDef = exports$1.createAccessorTileDef = exports$1.buildDescriptorOutputTiles = exports$1.BrainTileVariableDef = exports$1.BrainTileShaperDef = exports$1.BrainTileSensorDef = exports$1.BrainTileParameterDef = exports$1.BrainTileOutputDef = exports$1.BrainTileModifierDef = exports$1.BrainTileLiteralDef = exports$1.BrainTileActuatorDef = exports$1.BrainTileAccessorDef = exports$1.timingDurationMs = exports$1.timingDurationArg = exports$1.repeated = exports$1.param = exports$1.optional = exports$1.mod = exports$1.mkShaperCallDef = exports$1.mkCallDef = exports$1.conditional = exports$1.choice = exports$1.bag = exports$1.renameBrainNamespaces = exports$1.encodePersistedBrainJson = exports$1.deserializePersistedBrainJson = exports$1.decodePersistedBrainJson = exports$1.brainJsonFromPlain = exports$1.BrainDef = exports$1.createWendooEnvironment = exports$1.createHostShaper = exports$1.createHostSensor = exports$1.createHostActuator = exports$1.coreModule = void 0;
+    exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.getPresenceSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = exports$1.CoreTypeIds = exports$1.CoreOpId = exports$1.CoreVariableFactoryId = exports$1.CoreParameterId = exports$1.CoreLiteralFactoryId = exports$1.CoreControlFlowId = void 0;
+    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = exports$1.TRUE_VALUE = exports$1.NIL_VALUE = exports$1.mkStringValue = exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = void 0;
     var wendoo_1 = /* @__PURE__ */ requireWendoo();
     Object.defineProperty(exports$1, "coreModule", { enumerable: true, get: function() {
       return wendoo_1.coreModule;
@@ -32872,6 +33275,9 @@ function requireApp() {
     } });
     Object.defineProperty(exports$1, "createHostSensor", { enumerable: true, get: function() {
       return wendoo_1.createHostSensor;
+    } });
+    Object.defineProperty(exports$1, "createHostShaper", { enumerable: true, get: function() {
+      return wendoo_1.createHostShaper;
     } });
     Object.defineProperty(exports$1, "createWendooEnvironment", { enumerable: true, get: function() {
       return wendoo_1.createWendooEnvironment;
@@ -32908,6 +33314,9 @@ function requireApp() {
     Object.defineProperty(exports$1, "mkCallDef", { enumerable: true, get: function() {
       return runtime_1.mkCallDef;
     } });
+    Object.defineProperty(exports$1, "mkShaperCallDef", { enumerable: true, get: function() {
+      return runtime_1.mkShaperCallDef;
+    } });
     Object.defineProperty(exports$1, "mod", { enumerable: true, get: function() {
       return runtime_1.mod;
     } });
@@ -32919,6 +33328,12 @@ function requireApp() {
     } });
     Object.defineProperty(exports$1, "repeated", { enumerable: true, get: function() {
       return runtime_1.repeated;
+    } });
+    Object.defineProperty(exports$1, "timingDurationArg", { enumerable: true, get: function() {
+      return runtime_1.timingDurationArg;
+    } });
+    Object.defineProperty(exports$1, "timingDurationMs", { enumerable: true, get: function() {
+      return runtime_1.timingDurationMs;
     } });
     var tiles_1 = /* @__PURE__ */ requireTiles();
     Object.defineProperty(exports$1, "BrainTileAccessorDef", { enumerable: true, get: function() {
@@ -33248,11 +33663,12 @@ const DispatchOutcome = {
   Pending: "pending"
 };
 var brainExports = /* @__PURE__ */ requireBrain();
-function walkRule(rule2, rulePath2, into) {
-  into.push({ ruleId: rule2.ruleId(), rulePath: rulePath2, rule: rule2 });
+function walkRule(rule2, rulePath2, onPage, under) {
+  const line = onPage.length + 1;
+  onPage.push({ ruleId: rule2.ruleId(), rulePath: rulePath2, line, ...under === void 0 ? {} : { under }, rule: rule2 });
   const children = rule2.children();
   for (let i = 0; i < children.size(); i++) {
-    walkRule(children.get(i), brainExports.childRulePath(rulePath2, i), into);
+    walkRule(children.get(i), brainExports.childRulePath(rulePath2, i), onPage, line);
   }
 }
 function locateRules(brainDef) {
@@ -33261,9 +33677,11 @@ function locateRules(brainDef) {
   for (let p = 0; p < pages.size(); p++) {
     const page2 = pages.get(p);
     const rules = page2.children();
+    const onPage = [];
     for (let r = 0; r < rules.size(); r++) {
-      walkRule(rules.get(r), brainExports.rootRulePath(p, r), located);
+      walkRule(rules.get(r), brainExports.rootRulePath(p, r), onPage);
     }
+    located.push(...onPage);
   }
   return located;
 }
@@ -33275,7 +33693,6 @@ function ruleIdsByPath(brainDef) {
 }
 var tilesExports = /* @__PURE__ */ requireTiles();
 const maxLength = 48;
-const namesNothing = () => void 0;
 function bound(text) {
   return text.length <= maxLength ? text : `${text.slice(0, maxLength - 3)}...`;
 }
@@ -33289,13 +33706,29 @@ function digest(text) {
 function readable(text) {
   return { text, opaque: false };
 }
-function renderEach(values, numberText, labelOf) {
+function renderContents(value2, numberText) {
+  return render(value2, { numberText, labelOf: () => void 0, repeatsContents: true, met: /* @__PURE__ */ new Map() });
+}
+function renderEach(values, rendering) {
   const parts = [];
   for (let i = 0; i < values.size(); i++)
-    parts.push(render(values.get(i), numberText, labelOf));
+    parts.push(render(values.get(i), rendering));
   return parts;
 }
-function render(value2, numberText, labelOf) {
+function renderAdded(value2, rendering) {
+  const { added } = value2;
+  if (added === void 0)
+    return readable("");
+  const parts = [];
+  let opaque = false;
+  added.forEach((field) => {
+    const rendered = render(field.value, rendering);
+    parts.push(`${JSON.stringify(field.name)}:${rendered.text}`);
+    opaque = opaque || rendered.opaque;
+  });
+  return { text: `{${parts.join(",")}}`, opaque };
+}
+function render(value2, rendering) {
   switch (value2.t) {
     case appExports.NativeType.Nil:
       return readable("nil");
@@ -33306,7 +33739,7 @@ function render(value2, numberText, labelOf) {
     case appExports.NativeType.Boolean:
       return readable(value2.v ? "true" : "false");
     case appExports.NativeType.Number:
-      return readable(numberText(value2.v));
+      return readable(rendering.numberText(value2.v));
     case appExports.NativeType.String:
       return readable(bound(JSON.stringify(value2.v)));
     case appExports.NativeType.Enum:
@@ -33317,36 +33750,57 @@ function render(value2, numberText, labelOf) {
       return readable(`fn#${value2.funcId}`);
     case appExports.NativeType.Map:
       return readable(`${value2.typeId}{${value2.v.size()}}`);
-    case appExports.NativeType.List: {
-      const label = labelOf(value2);
-      if (label !== void 0)
-        return readable(label);
-      const parts = renderEach(value2.v, numberText, labelOf);
-      const listed = `${value2.typeId}[${parts.map((part) => part.text).join(",")}]`;
-      return {
-        text: listed.length <= maxLength ? listed : `${value2.typeId}[${value2.v.size()}]#${digest(listed)}`,
-        opaque: parts.some((part) => part.opaque)
-      };
-    }
-    case appExports.NativeType.Struct: {
-      const label = labelOf(value2);
-      if (label !== void 0)
-        return readable(label);
-      if (value2.native !== void 0)
-        return { text: `${value2.typeId}(opaque)`, opaque: true };
-      const parts = value2.v ? renderEach(value2.v, numberText, labelOf) : [];
-      const listed = `${value2.typeId}(${parts.map((part) => part.text).join(",")})`;
-      return {
-        text: listed.length <= maxLength ? listed : `${value2.typeId}#${digest(listed)}`,
-        opaque: parts.some((part) => part.opaque)
-      };
-    }
+    case appExports.NativeType.List:
+    case appExports.NativeType.Struct:
+      return renderContainer(value2, rendering);
     default:
       return readable(String(value2.t));
   }
 }
+function renderContainer(value2, rendering) {
+  const { met } = rendering;
+  const again = met.get(value2);
+  if (again !== void 0)
+    return again;
+  const label = rendering.labelOf(value2);
+  met.set(value2, readable(`${label ?? ""}^${met.size}`));
+  const rendered = value2.t === appExports.NativeType.List ? renderList(value2, label, rendering) : renderStruct(value2, label, rendering);
+  if (rendering.repeatsContents)
+    met.set(value2, rendered);
+  return rendered;
+}
+function renderList(value2, label, rendering) {
+  if (label !== void 0)
+    return readable(label);
+  const parts = renderEach(value2.v, rendering);
+  const listed = `${value2.typeId}[${parts.map((part) => part.text).join(",")}]`;
+  return {
+    text: listed.length <= maxLength ? listed : `${value2.typeId}[${value2.v.size()}]#${digest(listed)}`,
+    opaque: parts.some((part) => part.opaque)
+  };
+}
+function renderStruct(value2, label, rendering) {
+  if (value2.native !== void 0) {
+    const host = label ?? `${value2.typeId}(opaque)`;
+    const added2 = renderAdded(value2, rendering);
+    const listed2 = `${host}${added2.text}`;
+    return {
+      text: added2.text === "" || listed2.length <= maxLength ? listed2 : `${host}#${digest(added2.text)}`,
+      opaque: label === void 0 || added2.opaque
+    };
+  }
+  if (label !== void 0)
+    return readable(label);
+  const parts = value2.v ? renderEach(value2.v, rendering) : [];
+  const added = renderAdded(value2, rendering);
+  const listed = `${value2.typeId}(${parts.map((part) => part.text).join(",")})${added.text}`;
+  return {
+    text: listed.length <= maxLength ? listed : `${value2.typeId}#${digest(listed)}`,
+    opaque: added.opaque || parts.some((part) => part.opaque)
+  };
+}
 function renderValue(value2, numberText, labelOf) {
-  return render(value2, numberText, labelOf).text;
+  return render(value2, { numberText, labelOf, repeatsContents: false, met: /* @__PURE__ */ new Map() }).text;
 }
 function bakedContainer(tile) {
   const baked = tile.value;
@@ -33368,25 +33822,25 @@ function createValueLabeler(catalogsOf, numberText, localizer2) {
           const tile = tiles2.get(i);
           if (tile.kind !== "literal")
             continue;
-          const literal = tile;
-          const baked = bakedContainer(literal);
+          const literal2 = tile;
+          const baked = bakedContainer(literal2);
           if (!baked)
             continue;
           if (baked.t === appExports.NativeType.Struct && baked.native !== void 0) {
             if (!byHostObject.has(baked.native))
-              byHostObject.set(baked.native, tilesExports.tileLabel(literal, localizer2));
+              byHostObject.set(baked.native, tilesExports.tileLabel(literal2, localizer2));
             continue;
           }
-          const contents2 = render(baked, numberText, namesNothing);
+          const contents2 = renderContents(baked, numberText);
           if (contents2.opaque || byContents.has(contents2.text))
             continue;
-          byContents.set(contents2.text, tilesExports.tileLabel(literal, localizer2));
+          byContents.set(contents2.text, tilesExports.tileLabel(literal2, localizer2));
         }
       }
     }
     if (value2.t === appExports.NativeType.Struct && value2.native !== void 0)
       return byHostObject.get(value2.native);
-    const contents = render(value2, numberText, namesNothing);
+    const contents = renderContents(value2, numberText);
     return contents.opaque ? void 0 : byContents.get(contents.text);
   };
 }
@@ -33455,8 +33909,8 @@ const RehearsalRejectionCode = {
 class RehearsalRejection extends Error {
   constructor(code, diagnostics2, unresolvedTiles = []) {
     super(`${code}: ${unresolvedTiles.length > 0 ? unresolvedTiles.join(", ") : diagnostics2.map((diag) => {
-      var _a;
-      return `${diag.code}@${((_a = diag.params) == null ? void 0 : _a.rulePath) ?? "document"}`;
+      var _a2;
+      return `${diag.code}@${((_a2 = diag.params) == null ? void 0 : _a2.rulePath) ?? "document"}`;
     }).join(", ")}`);
     __publicField(this, "code");
     __publicField(this, "diagnostics");
@@ -33582,7 +34036,7 @@ class SubjectRecorder {
       });
     });
     events2.on("host_action_dispatched", ({ descriptor, args, ruleFuncId, handleId }) => {
-      var _a, _b;
+      var _a2, _b;
       if (!this.recording)
         return;
       const ruleId = ruleFuncId === void 0 ? void 0 : this.ruleId(ruleFuncId);
@@ -33594,7 +34048,7 @@ class SubjectRecorder {
         ...ruleId ? { ruleId } : {}
       };
       this.dispatches.push(dispatch);
-      const outputName = descriptor.kind === "shaper" ? "produced" : (_b = (_a = descriptor.outputs) == null ? void 0 : _a[0]) == null ? void 0 : _b.name;
+      const outputName = descriptor.kind === "shaper" ? "produced" : (_b = (_a2 = descriptor.outputs) == null ? void 0 : _a2[0]) == null ? void 0 : _b.name;
       this.returning = { dispatch, outputName };
       if (handleId !== void 0)
         this.calls.set(handleId, { dispatch, think: this.think, settled: false });
@@ -33742,16 +34196,16 @@ class SubjectRecorder {
   }
 }
 function scheduledInputs(driver, inputs) {
-  var _a;
-  const names = (((_a = driver.inputKinds) == null ? void 0 : _a.call(driver)) ?? []).map((kind) => kind.name);
-  const unknown = [...new Set(inputs.filter((input) => !names.includes(input.kind)).map((input) => input.kind))];
-  if (unknown.length > 0) {
-    throw new ScenarioRejection(ScenarioRejectionCode.UnknownInputKind, unknown, [...names].sort());
+  var _a2;
+  const names = (((_a2 = driver.inputKinds) == null ? void 0 : _a2.call(driver)) ?? []).map((kind) => kind.name);
+  const unknown2 = [...new Set(inputs.filter((input) => !names.includes(input.kind)).map((input) => input.kind))];
+  if (unknown2.length > 0) {
+    throw new ScenarioRejection(ScenarioRejectionCode.UnknownInputKind, unknown2, [...names].sort());
   }
   return [...inputs].sort((a, b) => a.at - b.at);
 }
 async function rehearse(options, runId, request) {
-  var _a, _b;
+  var _a2, _b;
   const { driver } = options;
   const { subject, seed } = request.scenario;
   const subjects = driver.subjects();
@@ -33763,7 +34217,7 @@ async function rehearse(options, runId, request) {
   const environment = createRehearsalEnvironment({
     modules: driver.modules(),
     rng: next,
-    precision: (_a = driver.precision) == null ? void 0 : _a.call(driver)
+    precision: (_a2 = driver.precision) == null ? void 0 : _a2.call(driver)
   });
   if (request.actionBundle) {
     environment.replaceActionBundle(request.actionBundle);
@@ -33829,29 +34283,18 @@ function createRehearsalAdapter(options) {
     tileDocs: () => options.tileDocs(),
     subjects: () => options.driver.subjects(),
     inputKinds: () => {
-      var _a, _b;
-      return ((_b = (_a = options.driver).inputKinds) == null ? void 0 : _b.call(_a)) ?? [];
+      var _a2, _b;
+      return ((_b = (_a2 = options.driver).inputKinds) == null ? void 0 : _b.call(_a2)) ?? [];
     },
     stateChannels: () => {
-      var _a, _b;
-      return ((_b = (_a = options.driver).stateChannels) == null ? void 0 : _b.call(_a)) ?? [];
+      var _a2, _b;
+      return ((_b = (_a2 = options.driver).stateChannels) == null ? void 0 : _b.call(_a2)) ?? [];
     },
     run: (request) => {
       runs++;
       return rehearse(options, runIdOf(runs), request);
     }
   };
-}
-const kTileIdPlaceholder = "${tileId}";
-function pairTileDocs(content, entries) {
-  const docs = /* @__PURE__ */ new Map();
-  for (const entry of entries) {
-    const markdown = content[entry.contentKey];
-    if (markdown) {
-      docs.set(entry.tileId, markdown.includes(kTileIdPlaceholder) ? markdown.split(kTileIdPlaceholder).join(entry.tileId) : markdown);
-    }
-  }
-  return docs;
 }
 const ARCHETYPE_NAMES = ["carnivore", "herbivore", "plant"];
 const RADIUS = 15;
@@ -33882,7 +34325,7 @@ const ARCHETYPES = {
       initialEnergy: 80,
       regenRate: 0,
       decayRate: 4,
-      // loses 2 energy/sec -- must hunt to survive
+      // loses 4 energy/sec -- must hunt to survive
       movementCostPerForce: 500,
       // 0.002 thrust * 500 -> ~1 energy/sec at full throttle
       prey: ["herbivore"]
@@ -33917,7 +34360,7 @@ const ARCHETYPES = {
       decayRate: 1,
       // loses 1 energy/sec -- must graze to survive
       movementCostPerForce: 250,
-      // 0.01 thrust * 100 -> ~1 energy/sec at full throttle
+      // 0.01 thrust * 250 -> ~2.5 energy/sec at full throttle
       prey: ["plant"]
     },
     respawnDelay: 6e3
@@ -33956,6 +34399,10 @@ const ARCHETYPES = {
     respawnDelay: 4e3
   }
 };
+function actorBodyRadius(archetype) {
+  const physics = ARCHETYPES[archetype].physics;
+  return physics.radius * physics.scale;
+}
 function createArchetypeFallbackBrain(env, archetype) {
   return env.withServices((services2) => appExports.BrainDef.emptyBrainDef(services2, ARCHETYPES[archetype].brainName));
 }
@@ -33986,6 +34433,6491 @@ function getTargetActor(ctx) {
   }
   return getActor(ctx, targetActorId.v);
 }
+const CATALOG_TILE_FIELDS = [
+  "tileId",
+  "label",
+  "kind",
+  "description",
+  "assistant",
+  "reads",
+  "inputType",
+  "inputKinds",
+  "produces",
+  "outputType",
+  "args",
+  "placement",
+  "headOnly",
+  "canRepeat",
+  "requires",
+  "provides",
+  "outputs",
+  "consumesWhenResult",
+  "hidden",
+  "deprecated"
+];
+new Set(CATALOG_TILE_FIELDS);
+function getEnumValues(entries) {
+  const numericValues = Object.values(entries).filter((v) => typeof v === "number");
+  const values = Object.entries(entries).filter(([k, _]) => numericValues.indexOf(+k) === -1).map(([_, v]) => v);
+  return values;
+}
+function joinValues(array2, separator = "|") {
+  return array2.map((val) => stringifyPrimitive(val)).join(separator);
+}
+function jsonStringifyReplacer(_, value2) {
+  if (typeof value2 === "bigint")
+    return value2.toString();
+  return value2;
+}
+class Cached {
+  constructor(getter) {
+    this._getter = getter;
+    this._value = void 0;
+  }
+  get value() {
+    const getter = this._getter;
+    if (getter !== void 0) {
+      this._value = getter();
+      this._getter = void 0;
+    }
+    return this._value;
+  }
+}
+function cached(getter) {
+  return new Cached(getter);
+}
+function nullish(input) {
+  return input === null || input === void 0;
+}
+function cleanRegex(source) {
+  const start = source.startsWith("^") ? 1 : 0;
+  const end = source.endsWith("$") ? source.length - 1 : source.length;
+  return source.slice(start, end);
+}
+function floatSafeRemainder(val, step) {
+  const ratio = val / step;
+  const roundedRatio = Math.round(ratio);
+  const tolerance = 4 * Number.EPSILON * Math.max(Math.abs(ratio), 1);
+  if (Math.abs(ratio - roundedRatio) < tolerance)
+    return 0;
+  return ratio - roundedRatio;
+}
+function assignProp(target, prop, value2) {
+  Object.defineProperty(target, prop, {
+    value: value2,
+    writable: true,
+    enumerable: true,
+    configurable: true
+  });
+}
+function rawShape(def) {
+  const desc = Object.getOwnPropertyDescriptor(def, "shape");
+  return (desc == null ? void 0 : desc.get) ? desc.get.raw : desc == null ? void 0 : desc.value;
+}
+function sourceShape(schema) {
+  return rawShape(schema._zod.def) ?? schema._zod.def.shape;
+}
+function deferProp(target, key, getter) {
+  Object.defineProperty(target, key, {
+    get() {
+      const value2 = getter();
+      assignProp(this, key, value2);
+      return value2;
+    },
+    enumerable: true,
+    configurable: true
+  });
+}
+function putProp(target, key, value2) {
+  if (key in target)
+    assignProp(target, key, value2);
+  else
+    target[key] = value2;
+}
+function mirrorShape(target, source, keys, wrap) {
+  const raw = sourceShape(source);
+  for (const key of keys) {
+    const desc = Object.getOwnPropertyDescriptor(raw, key);
+    if (!desc.enumerable)
+      continue;
+    if (desc.get) {
+      deferProp(target, key, () => {
+        const value2 = source._zod.def.shape[key];
+        return wrap ? wrap(value2, key) : value2;
+      });
+    } else
+      putProp(target, key, wrap ? wrap(desc.value, key) : desc.value);
+  }
+}
+function mirrorProps(target, source) {
+  for (const key of Reflect.ownKeys(source)) {
+    const desc = Object.getOwnPropertyDescriptor(source, key);
+    if (!desc.enumerable)
+      continue;
+    if (desc.get)
+      deferProp(target, key, () => source[key]);
+    else
+      putProp(target, key, desc.value);
+  }
+}
+function mergeDefs(...defs) {
+  const mergedDescriptors = {};
+  for (const def of defs) {
+    const descriptors = Object.getOwnPropertyDescriptors(def);
+    Object.assign(mergedDescriptors, descriptors);
+  }
+  return Object.defineProperties({}, mergedDescriptors);
+}
+function esc(str) {
+  return JSON.stringify(str);
+}
+function slugify(input) {
+  return input.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
+}
+const captureStackTrace = "captureStackTrace" in Error ? Error.captureStackTrace : (..._args) => {
+};
+function isObject(data) {
+  return typeof data === "object" && data !== null && !Array.isArray(data);
+}
+const allowsEval = /* @__PURE__ */ cached(() => {
+  var _a2;
+  if (globalConfig.jitless) {
+    return false;
+  }
+  if (typeof navigator !== "undefined" && ((_a2 = navigator == null ? void 0 : navigator.userAgent) == null ? void 0 : _a2.includes("Cloudflare"))) {
+    return false;
+  }
+  try {
+    const F = Function;
+    new F("");
+    return true;
+  } catch (_) {
+    return false;
+  }
+});
+function isPlainObject(o) {
+  if (isObject(o) === false)
+    return false;
+  const ctor = o.constructor;
+  if (ctor === void 0)
+    return true;
+  if (typeof ctor !== "function")
+    return true;
+  const prot = ctor.prototype;
+  if (isObject(prot) === false)
+    return false;
+  if (Object.prototype.hasOwnProperty.call(prot, "isPrototypeOf") === false) {
+    return false;
+  }
+  return true;
+}
+function shallowClone(o) {
+  if (isPlainObject(o))
+    return { ...o };
+  if (Array.isArray(o))
+    return [...o];
+  if (o instanceof Map)
+    return new Map(o);
+  if (o instanceof Set)
+    return new Set(o);
+  return o;
+}
+const propertyKeyTypes = /* @__PURE__ */ new Set(["string", "number", "symbol"]);
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function clone(inst, def, params) {
+  const cl = new inst._zod.constr(def ?? inst._zod.def);
+  if (!def || (params == null ? void 0 : params.parent))
+    cl._zod.parent = inst;
+  return cl;
+}
+function normalizeParams(_params) {
+  const params = _params;
+  if (!params)
+    return {};
+  if (typeof params === "string")
+    return { error: () => params };
+  if ((params == null ? void 0 : params.message) !== void 0) {
+    if ((params == null ? void 0 : params.error) !== void 0)
+      throw new Error("Cannot specify both `message` and `error` params");
+    params.error = params.message;
+  }
+  delete params.message;
+  if (typeof params.error === "string")
+    return { ...params, error: () => params.error };
+  return params;
+}
+function stringifyPrimitive(value2) {
+  if (typeof value2 === "bigint")
+    return value2.toString() + "n";
+  if (typeof value2 === "string")
+    return `"${value2}"`;
+  return `${value2}`;
+}
+function optionalKeys(shape) {
+  return Object.keys(shape).filter((k) => {
+    return shape[k]._zod.optin !== void 0 && shape[k]._zod.optout === "optional";
+  });
+}
+const NUMBER_FORMAT_RANGES = /* @__PURE__ */ (() => ({
+  safeint: [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+  int32: [-2147483648, 2147483647],
+  uint32: [0, 4294967295],
+  float32: [-34028234663852886e22, 34028234663852886e22],
+  float64: [-Number.MAX_VALUE, Number.MAX_VALUE]
+}))();
+const BIGINT_FORMAT_RANGES = {
+  int64: [/* @__PURE__ */ BigInt("-9223372036854775808"), /* @__PURE__ */ BigInt("9223372036854775807")],
+  uint64: [/* @__PURE__ */ BigInt(0), /* @__PURE__ */ BigInt("18446744073709551615")]
+};
+function pick(schema, mask) {
+  const currDef = schema._zod.def;
+  const checks = currDef.checks;
+  const hasChecks = checks && checks.length > 0;
+  if (hasChecks) {
+    throw new Error(".pick() cannot be used on object schemas containing refinements");
+  }
+  const newShape = {};
+  mirrorShape(newShape, schema, maskedKeys(schema, mask));
+  return clone(schema, mergeDefs(currDef, { shape: newShape, checks: [] }));
+}
+function maskedKeys(schema, mask) {
+  var _a2;
+  const raw = sourceShape(schema);
+  const keys = [];
+  for (const key of Reflect.ownKeys(mask)) {
+    if (!((_a2 = Object.getOwnPropertyDescriptor(raw, key)) == null ? void 0 : _a2.enumerable)) {
+      throw new Error(`Unrecognized key: "${String(key)}"`);
+    }
+    if (mask[key])
+      keys.push(key);
+  }
+  return keys;
+}
+function omit(schema, mask) {
+  const currDef = schema._zod.def;
+  const checks = currDef.checks;
+  const hasChecks = checks && checks.length > 0;
+  if (hasChecks) {
+    throw new Error(".omit() cannot be used on object schemas containing refinements");
+  }
+  const omitted = new Set(maskedKeys(schema, mask));
+  const newShape = {};
+  mirrorShape(newShape, schema, Reflect.ownKeys(sourceShape(schema)).filter((key) => !omitted.has(key)));
+  return clone(schema, mergeDefs(currDef, { shape: newShape, checks: [] }));
+}
+function extend(schema, shape) {
+  if (!isPlainObject(shape)) {
+    throw new Error("Invalid input to extend: expected a plain object");
+  }
+  const checks = schema._zod.def.checks;
+  const hasChecks = checks && checks.length > 0;
+  if (hasChecks) {
+    const existingShape = sourceShape(schema);
+    for (const key of Reflect.ownKeys(shape)) {
+      if (Object.getOwnPropertyDescriptor(existingShape, key) !== void 0) {
+        throw new Error("Cannot overwrite keys on object schemas containing refinements. Use `.safeExtend()` instead.");
+      }
+    }
+  }
+  return clone(schema, mergeDefs(schema._zod.def, { shape: extended(schema, shape) }));
+}
+function extended(schema, shape) {
+  const newShape = {};
+  mirrorShape(newShape, schema, Reflect.ownKeys(sourceShape(schema)));
+  mirrorProps(newShape, shape);
+  return newShape;
+}
+function safeExtend(schema, shape) {
+  if (!isPlainObject(shape)) {
+    throw new Error("Invalid input to safeExtend: expected a plain object");
+  }
+  return clone(schema, mergeDefs(schema._zod.def, { shape: extended(schema, shape) }));
+}
+function merge(a, b) {
+  var _a2, _b;
+  if (!((_a2 = b == null ? void 0 : b._zod) == null ? void 0 : _a2.def)) {
+    throw new Error("Invalid input to merge: expected an object schema. To merge a plain shape, use `.extend()`.");
+  }
+  if ((_b = a._zod.def.checks) == null ? void 0 : _b.length) {
+    throw new Error(".merge() cannot be used on object schemas containing refinements. Use .safeExtend() instead.");
+  }
+  const newShape = {};
+  mirrorShape(newShape, a, Reflect.ownKeys(sourceShape(a)));
+  mirrorShape(newShape, b, Reflect.ownKeys(sourceShape(b)));
+  const def = mergeDefs(a._zod.def, {
+    shape: newShape,
+    get catchall() {
+      return b._zod.def.catchall;
+    },
+    checks: b._zod.def.checks ?? []
+  });
+  return clone(a, def);
+}
+function partial(Class, schema, mask, name = "partial") {
+  const currDef = schema._zod.def;
+  const checks = currDef.checks;
+  const hasChecks = checks && checks.length > 0;
+  if (hasChecks) {
+    throw new Error(`.${name}() cannot be used on object schemas containing refinements`);
+  }
+  const selected = mask ? new Set(maskedKeys(schema, mask)) : void 0;
+  const newShape = {};
+  mirrorShape(newShape, schema, Reflect.ownKeys(sourceShape(schema)), Class && ((value2, key) => selected && !selected.has(key) ? value2 : new Class({ type: "optional", innerType: value2 })));
+  return clone(schema, mergeDefs(schema._zod.def, { shape: newShape, checks: [] }));
+}
+function required(Class, schema, mask) {
+  const selected = mask ? new Set(maskedKeys(schema, mask)) : void 0;
+  const newShape = {};
+  mirrorShape(newShape, schema, Reflect.ownKeys(sourceShape(schema)), (value2, key) => (
+    // overwrite with non-optional
+    selected && !selected.has(key) ? value2 : new Class({ type: "nonoptional", innerType: value2 })
+  ));
+  return clone(schema, mergeDefs(schema._zod.def, { shape: newShape }));
+}
+function aborted(x, startIndex = 0) {
+  var _a2;
+  if (x.aborted === true)
+    return true;
+  for (let i = startIndex; i < x.issues.length; i++) {
+    if (((_a2 = x.issues[i]) == null ? void 0 : _a2.continue) !== true) {
+      return true;
+    }
+  }
+  return false;
+}
+function explicitlyAborted(x, startIndex = 0) {
+  var _a2;
+  if (x.aborted === true)
+    return true;
+  for (let i = startIndex; i < x.issues.length; i++) {
+    if (((_a2 = x.issues[i]) == null ? void 0 : _a2.continue) === false) {
+      return true;
+    }
+  }
+  return false;
+}
+function prefixIssues(path, issues) {
+  return issues.map((iss) => {
+    var _a2;
+    (_a2 = iss).path ?? (_a2.path = []);
+    iss.path.unshift(path);
+    return iss;
+  });
+}
+function unwrapMessage(message) {
+  return typeof message === "string" ? message : message == null ? void 0 : message.message;
+}
+function sizeCaps(defChecks) {
+  const caps = [];
+  for (const ch of defChecks ?? []) {
+    const d = ch._zod.def;
+    if (!/_(length|size)$|_equals$/.test(d.check))
+      break;
+    const max = d.maximum ?? d.length ?? d.size;
+    if (max >= 0)
+      caps.push([max, ch]);
+  }
+  return caps;
+}
+function attachSchema(issues, start, inst) {
+  var _a2;
+  for (let i = start; i < issues.length; i++) {
+    (_a2 = issues[i]).schema ?? (_a2.schema = inst);
+  }
+}
+function finalizeIssue(iss, ctx, config2) {
+  var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  var _a2;
+  const traits = (_b = (_a3 = iss.inst) == null ? void 0 : _a3._zod) == null ? void 0 : _b.traits;
+  if (traits == null ? void 0 : traits.has("$ZodType")) {
+    if (traits.has("$ZodCheck"))
+      (_a2 = iss).schema ?? (_a2.schema = iss.inst);
+    else
+      iss.schema = iss.inst;
+  }
+  const schemaError = iss.schema !== iss.inst ? (_d = (_c = iss.schema) == null ? void 0 : _c._zod.def) == null ? void 0 : _d.error : void 0;
+  const message = iss.message ? iss.message : unwrapMessage((_g = (_f = (_e = iss.inst) == null ? void 0 : _e._zod.def) == null ? void 0 : _f.error) == null ? void 0 : _g.call(_f, iss)) ?? unwrapMessage(schemaError == null ? void 0 : schemaError(iss)) ?? unwrapMessage((_h = ctx == null ? void 0 : ctx.error) == null ? void 0 : _h.call(ctx, iss)) ?? unwrapMessage((_i = config2.customError) == null ? void 0 : _i.call(config2, iss)) ?? unwrapMessage((_j = config2.localeError) == null ? void 0 : _j.call(config2, iss)) ?? "Invalid input";
+  const full = {};
+  for (const k of Object.keys(iss)) {
+    if (k === "inst" || k === "schema" || k === "continue" || k === "input" || k === "__proto__")
+      continue;
+    full[k] = iss[k];
+  }
+  full.path ?? (full.path = []);
+  full.message = message;
+  if (ctx == null ? void 0 : ctx.reportInput) {
+    full.input = iss.input;
+  }
+  return full;
+}
+const highSurrogate = /[\uD800-\uDBFF]/;
+function codePointLength(str) {
+  const units = str.length;
+  if (!highSurrogate.test(str))
+    return units;
+  let count2 = units;
+  for (let i = 0; i < units - 1; i++) {
+    if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
+      count2--;
+      i++;
+    }
+  }
+  return count2;
+}
+function getLengthableOrigin(input) {
+  if (Array.isArray(input))
+    return "array";
+  if (typeof input === "string")
+    return "string";
+  return "unknown";
+}
+function parsedType(data) {
+  const t = typeof data;
+  switch (t) {
+    case "number": {
+      return Number.isNaN(data) ? "nan" : "number";
+    }
+    case "object": {
+      if (data === null) {
+        return "null";
+      }
+      if (Array.isArray(data)) {
+        return "array";
+      }
+      const obj = data;
+      if (obj && Object.getPrototypeOf(obj) !== Object.prototype && "constructor" in obj && obj.constructor) {
+        return obj.constructor.name;
+      }
+    }
+  }
+  return t;
+}
+function issue(...args) {
+  const [iss, input, inst] = args;
+  if (typeof iss === "string") {
+    return {
+      message: iss,
+      code: "custom",
+      input,
+      inst
+    };
+  }
+  return { ...iss };
+}
+function members(proto, table) {
+  for (const key in table) {
+    const desc = Object.getOwnPropertyDescriptor(table, key);
+    if (desc.get)
+      Object.defineProperty(proto, key, { ...desc, enumerable: false });
+    else
+      defineBound(proto, key, desc.value);
+  }
+}
+function own(inst, key, value2, enumerable = true) {
+  Object.defineProperty(inst, key, { configurable: true, writable: true, enumerable, value: value2 });
+  return value2;
+}
+function hide(inst, key, value2) {
+  return own(inst, key, value2, false);
+}
+function derived(computes, table) {
+  for (const key in computes) {
+    const compute = computes[key];
+    Object.defineProperty(table, key, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return own(this, key, compute(this));
+      },
+      set(value2) {
+        own(this, key, value2);
+      }
+    });
+  }
+  return table;
+}
+function defineBound(proto, key, fn) {
+  Object.defineProperty(proto, key, {
+    configurable: true,
+    get() {
+      return this == null ? fn : own(this, key, fn.bind(this));
+    },
+    set(value2) {
+      own(this, key, value2);
+    }
+  });
+}
+function claim(inst, sentinel) {
+  const proto = Object.getPrototypeOf(inst);
+  return sentinel in proto ? void 0 : proto;
+}
+let installing;
+let broke = false;
+const breaker = {
+  configurable: true,
+  get() {
+    broke = true;
+    return void 0;
+  }
+};
+function defineLazyInternal(inst, key, compute) {
+  const proto = Object.getPrototypeOf(inst._zod);
+  if (key in proto && installing !== inst._zod) {
+    installing = void 0;
+    return;
+  }
+  installing = inst._zod;
+  Object.defineProperty(proto, key, {
+    configurable: true,
+    get() {
+      Object.defineProperty(this, key, breaker);
+      const outer = broke;
+      broke = false;
+      try {
+        const value2 = compute(this);
+        if (broke)
+          delete this[key];
+        else
+          Object.defineProperty(this, key, { configurable: true, writable: true, value: value2 });
+        broke = broke || outer;
+        return value2;
+      } catch (err) {
+        delete this[key];
+        broke = broke || outer;
+        throw err;
+      }
+    },
+    set(value2) {
+      Object.defineProperty(this, key, { configurable: true, writable: true, value: value2 });
+    }
+  });
+}
+function installLazyProp(inst, key, make, enumerable) {
+  const proto = claim(inst, key);
+  if (!proto)
+    return;
+  Object.defineProperty(proto, key, {
+    configurable: true,
+    get() {
+      const desc = { configurable: true, writable: true, enumerable, value: void 0 };
+      Object.defineProperty(this, key, desc);
+      desc.value = make(this);
+      Object.defineProperty(this, key, desc);
+      return desc.value;
+    },
+    set(value2) {
+      Object.defineProperty(this, key, { configurable: true, writable: true, enumerable, value: value2 });
+    }
+  });
+}
+const CONSTANT_CATCH = "~constantCatch";
+function constantCatch(value2) {
+  const fn = () => value2;
+  fn[CONSTANT_CATCH] = true;
+  return fn;
+}
+var _a$1;
+const _zodDesc = { value: void 0, enumerable: false };
+let _E = "captureStackTrace" in Error ? Error : null;
+function newError(Definition) {
+  const E = _E;
+  if (E) {
+    const saved = E.stackTraceLimit;
+    if (typeof saved === "number") {
+      try {
+        E.stackTraceLimit = 0;
+      } catch {
+        _E = null;
+        return new Definition();
+      }
+      try {
+        return new Definition();
+      } finally {
+        E.stackTraceLimit = saved;
+      }
+    }
+  }
+  return new Definition();
+}
+function $constructor(name, initializer2, proto, params) {
+  const zodProto = {};
+  function Internals(def) {
+    this.def = def;
+    this.constr = _;
+    this.traits = /* @__PURE__ */ new Set();
+  }
+  Internals.prototype = zodProto;
+  const protoMembers = proto;
+  const initialized = protoMembers && /* @__PURE__ */ new WeakSet();
+  function init(inst, def) {
+    if (!inst._zod) {
+      _zodDesc.value = new Internals(def);
+      try {
+        Object.defineProperty(inst, "_zod", _zodDesc);
+      } finally {
+        _zodDesc.value = void 0;
+      }
+    } else if (inst._zod.traits.has(name)) {
+      return;
+    }
+    inst._zod.traits.add(name);
+    initializer2(inst, def);
+    if (initialized) {
+      const own2 = Object.getPrototypeOf(inst);
+      const ctorProto = inst._zod.constr.prototype;
+      let up = own2;
+      while (up && up !== ctorProto)
+        up = Object.getPrototypeOf(up);
+      const target = up ?? own2;
+      if (!initialized.has(target)) {
+        initialized.add(target);
+        members(target, protoMembers);
+      }
+    }
+    const proto2 = _.prototype;
+    for (const k in proto2) {
+      if (!Object.prototype.hasOwnProperty.call(proto2, k))
+        continue;
+      if (!(k in inst)) {
+        inst[k] = proto2[k].bind(inst);
+      }
+    }
+  }
+  const Parent = (params == null ? void 0 : params.Parent) ?? Object;
+  class Definition extends Parent {
+  }
+  Object.defineProperty(Definition, "name", { value: name });
+  function _(def) {
+    var _a2;
+    const inst = (params == null ? void 0 : params.Parent) ? newError(Definition) : this;
+    init(inst, def);
+    const deferred = inst._zod.deferred;
+    if (deferred) {
+      for (const fn of deferred) {
+        fn();
+      }
+      inst._zod.deferred = void 0;
+    }
+    const pp = (_a2 = globalThis.__zod_globalConfig) == null ? void 0 : _a2.postProcessor;
+    if (pp)
+      pp(inst);
+    return inst;
+  }
+  Object.defineProperty(_, "init", { value: init });
+  Object.defineProperty(_, Symbol.hasInstance, {
+    value: (inst) => {
+      var _a2, _b;
+      if ((params == null ? void 0 : params.Parent) && inst instanceof params.Parent)
+        return true;
+      return (_b = (_a2 = inst == null ? void 0 : inst._zod) == null ? void 0 : _a2.traits) == null ? void 0 : _b.has(name);
+    }
+  });
+  Object.defineProperty(_, "name", { value: name });
+  return _;
+}
+class $ZodAsyncError extends Error {
+  constructor() {
+    super(`Encountered Promise during synchronous parse. Use .parseAsync() instead.`);
+  }
+}
+class $ZodEncodeError extends Error {
+  constructor(name) {
+    super(`Encountered unidirectional transform during encode: ${name}`);
+    this.name = "ZodEncodeError";
+  }
+}
+(_a$1 = globalThis).__zod_globalConfig ?? (_a$1.__zod_globalConfig = {});
+const globalConfig = globalThis.__zod_globalConfig;
+function config(newConfig) {
+  if (newConfig)
+    Object.assign(globalConfig, newConfig);
+  return globalConfig;
+}
+function _getMessage() {
+  const internals = this._zod;
+  internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
+  return internals.message;
+}
+function _setMessage(value2) {
+  this._zod.message = value2;
+}
+const _messageDesc = {
+  get: _getMessage,
+  set: _setMessage,
+  enumerable: true,
+  configurable: true
+};
+const _issuesDesc = { value: void 0, enumerable: false };
+const _installedToString = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
+const initializer$1 = (inst, def) => {
+  inst.name = "$ZodError";
+  _issuesDesc.value = def;
+  Object.defineProperty(inst, "issues", _issuesDesc);
+  _issuesDesc.value = void 0;
+  Object.defineProperty(inst, "message", _messageDesc);
+  const proto = Object.getPrototypeOf(inst);
+  if (!_installedToString.has(proto)) {
+    _installedToString.add(proto);
+    Object.defineProperty(proto, "toString", {
+      configurable: true,
+      enumerable: false,
+      get() {
+        const value2 = () => this.message;
+        Object.defineProperty(this, "toString", { value: value2, configurable: true, writable: true });
+        return value2;
+      },
+      set(value2) {
+        Object.defineProperty(this, "toString", { value: value2, configurable: true, writable: true });
+      }
+    });
+  }
+};
+const $ZodError = $constructor("$ZodError", initializer$1);
+function node(obj, key, make) {
+  if (!Object.prototype.hasOwnProperty.call(obj, key)) {
+    if (key === "__proto__") {
+      Object.defineProperty(obj, key, { value: make(), writable: true, enumerable: true, configurable: true });
+    } else {
+      obj[key] = make();
+    }
+  }
+  return obj[key];
+}
+function flattenError(error2, mapper = (issue2) => issue2.message) {
+  const fieldErrors = {};
+  const formErrors = [];
+  for (const sub of error2.issues) {
+    if (sub.path.length > 0) {
+      node(fieldErrors, sub.path[0], () => []).push(mapper(sub));
+    } else {
+      formErrors.push(mapper(sub));
+    }
+  }
+  return { formErrors, fieldErrors };
+}
+function formatError(error2, mapper = (issue2) => issue2.message) {
+  const fieldErrors = { _errors: [] };
+  const processError = (error3, path = []) => {
+    for (const issue2 of error3.issues) {
+      if (issue2.code === "invalid_union" && issue2.errors.length) {
+        issue2.errors.map((issues) => processError({ issues }, [...path, ...issue2.path]));
+      } else if (issue2.code === "invalid_key") {
+        processError({ issues: issue2.issues }, [...path, ...issue2.path]);
+      } else if (issue2.code === "invalid_element") {
+        processError({ issues: issue2.issues }, [...path, ...issue2.path]);
+      } else {
+        const fullpath = [...path, ...issue2.path];
+        if (fullpath.length === 0) {
+          fieldErrors._errors.push(mapper(issue2));
+        } else {
+          let curr = fieldErrors;
+          let i = 0;
+          while (i < fullpath.length) {
+            const el = fullpath[i];
+            const terminal = i === fullpath.length - 1;
+            if (el === "_errors") {
+              if (terminal)
+                curr._errors.push(mapper(issue2));
+              i++;
+              continue;
+            }
+            if (!Object.prototype.hasOwnProperty.call(curr, el)) {
+              Object.defineProperty(curr, el, {
+                value: { _errors: [] },
+                enumerable: true,
+                writable: true,
+                configurable: true
+              });
+            }
+            const node2 = curr[el];
+            if (terminal) {
+              node2._errors.push(mapper(issue2));
+            }
+            curr = node2;
+            i++;
+          }
+        }
+      }
+    }
+  };
+  processError(error2);
+  return fieldErrors;
+}
+function finalizeParams(callee, params) {
+  return { callee: (params == null ? void 0 : params.callee) ?? callee, Err: params == null ? void 0 : params.Err };
+}
+const _parse = (_Err) => {
+  const fn = (schema, value2, _ctx, _params) => {
+    const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
+    const result = schema._zod.run({ value: value2, issues: [] }, ctx);
+    if (result instanceof Promise) {
+      throw new $ZodAsyncError();
+    }
+    if (result.issues.length) {
+      const e = new ((_params == null ? void 0 : _params.Err) ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())));
+      captureStackTrace(e, (_params == null ? void 0 : _params.callee) ?? fn);
+      throw e;
+    }
+    return result.value;
+  };
+  return fn;
+};
+const _parseAsync = (_Err) => {
+  const fn = async (schema, value2, _ctx, params) => {
+    const ctx = _ctx ? { ..._ctx, async: true } : { async: true };
+    let result = schema._zod.run({ value: value2, issues: [] }, ctx);
+    if (result instanceof Promise)
+      result = await result;
+    if (result.issues.length) {
+      const e = new ((params == null ? void 0 : params.Err) ?? _Err)(result.issues.map((iss) => finalizeIssue(iss, ctx, config())));
+      captureStackTrace(e, (params == null ? void 0 : params.callee) ?? fn);
+      throw e;
+    }
+    return result.value;
+  };
+  return fn;
+};
+const _safeParse = (_Err) => (schema, value2, _ctx) => {
+  const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
+  const result = schema._zod.run({ value: value2, issues: [] }, ctx);
+  if (result instanceof Promise) {
+    throw new $ZodAsyncError();
+  }
+  return result.issues.length ? failure(_Err, result.issues, ctx) : { success: true, data: result.value };
+};
+function failure(Err, issues, ctx) {
+  let error2;
+  return {
+    success: false,
+    get error() {
+      if (!error2) {
+        error2 = new Err(issues.map((iss) => finalizeIssue(iss, ctx, config())));
+        issues = void 0;
+        ctx = void 0;
+      }
+      return error2;
+    },
+    set error(e) {
+      error2 = e;
+      issues = void 0;
+      ctx = void 0;
+    }
+  };
+}
+const _safeParseAsync = (_Err) => async (schema, value2, _ctx) => {
+  const ctx = _ctx ? { ..._ctx, async: true } : { async: true };
+  let result = schema._zod.run({ value: value2, issues: [] }, ctx);
+  if (result instanceof Promise)
+    result = await result;
+  return result.issues.length ? failure(_Err, result.issues, ctx) : { success: true, data: result.value };
+};
+const COMPILE_INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
+const COMPILE_FALLBACK = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
+const validate = ((schema, value2, _ctx) => {
+  const validator = schema._zod.bag.validator;
+  if (validator !== void 0) {
+    if (validator(value2) !== COMPILE_INVALID)
+      return true;
+    if (validator.definite === true && _ctx === void 0)
+      return false;
+  }
+  return validateFallback(schema, value2, _ctx);
+});
+function validateFallback(schema, value2, _ctx) {
+  const ctx = _ctx ? { ..._ctx, async: false, abortEarly: true } : { async: false, abortEarly: true };
+  const fallbackRun = schema._zod.bag.fallbackRun;
+  let result;
+  if (fallbackRun) {
+    ctx[COMPILE_FALLBACK] = true;
+    result = fallbackRun({ value: value2, issues: [] }, ctx);
+  } else {
+    result = schema._zod.run({ value: value2, issues: [] }, ctx);
+  }
+  if (result instanceof Promise) {
+    throw new $ZodAsyncError();
+  }
+  return result.issues.length === 0;
+}
+const validateAsync$1 = async (schema, value2, _ctx) => {
+  const ctx = _ctx ? { ..._ctx, async: true, abortEarly: true } : { async: true, abortEarly: true };
+  let result = schema._zod.run({ value: value2, issues: [] }, ctx);
+  if (result instanceof Promise)
+    result = await result;
+  return result.issues.length === 0;
+};
+const _encode = (_Err) => {
+  const parse2 = _parse(_Err);
+  const fn = (schema, value2, _ctx, _params) => {
+    const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
+    return parse2(schema, value2, ctx, finalizeParams(fn, _params));
+  };
+  return fn;
+};
+const _decode = (_Err) => {
+  const parse2 = _parse(_Err);
+  const fn = (schema, value2, _ctx, _params) => {
+    return parse2(schema, value2, _ctx, finalizeParams(fn, _params));
+  };
+  return fn;
+};
+const _encodeAsync = (_Err) => {
+  const parseAsync2 = _parseAsync(_Err);
+  const fn = async (schema, value2, _ctx, _params) => {
+    const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
+    return await parseAsync2(schema, value2, ctx, finalizeParams(fn, _params));
+  };
+  return fn;
+};
+const _decodeAsync = (_Err) => {
+  const parseAsync2 = _parseAsync(_Err);
+  const fn = async (schema, value2, _ctx, _params) => {
+    return await parseAsync2(schema, value2, _ctx, finalizeParams(fn, _params));
+  };
+  return fn;
+};
+const _safeEncode = (_Err) => (schema, value2, _ctx) => {
+  const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
+  return _safeParse(_Err)(schema, value2, ctx);
+};
+const _safeDecode = (_Err) => (schema, value2, _ctx) => {
+  return _safeParse(_Err)(schema, value2, _ctx);
+};
+const _safeEncodeAsync = (_Err) => async (schema, value2, _ctx) => {
+  const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
+  return _safeParseAsync(_Err)(schema, value2, ctx);
+};
+const _safeDecodeAsync = (_Err) => async (schema, value2, _ctx) => {
+  return _safeParseAsync(_Err)(schema, value2, _ctx);
+};
+const cuid = /^[cC][0-9a-z]{6,}$/;
+const cuid2 = /^[0-9a-z]+$/;
+const ulid = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/;
+const xid = /^[0-9a-vA-V]{20}$/;
+const ksuid = /^[A-Za-z0-9]{27}$/;
+const nanoid = /^[a-zA-Z0-9_-]{21}$/;
+function nanoidOfLength(length) {
+  return new RegExp(`^[a-zA-Z0-9_-]{${length}}$`);
+}
+const duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
+const guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
+const uuid = (version2) => {
+  if (!version2)
+    return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
+  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version2}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
+};
+const email = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
+const _emoji$1 = `^(?=[\\s\\S]*[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u20E3])[\\p{Extended_Pictographic}\\p{Emoji_Component}]+$`;
+function emoji() {
+  return new RegExp(_emoji$1, "u");
+}
+const ipv4 = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/;
+const ipv6 = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$/;
+const cidrv4 = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\/([0-9]|[1-2][0-9]|3[0-2])$/;
+const cidrv6 = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))\/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$/;
+const base64 = /^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$/;
+const base64url = /^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$/;
+const httpProtocol = /^https?$/;
+const e164 = /^\+[1-9]\d{6,14}$/;
+const dateSource = `(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))`;
+function anchor(source) {
+  return new RegExp(`^${source}$`);
+}
+const date = /* @__PURE__ */ anchor(dateSource);
+function timeSource(args) {
+  const hhmm = `(?:[01]\\d|2[0-3]):[0-5]\\d`;
+  const regex = typeof args.precision === "number" ? args.precision === -1 ? `${hhmm}` : args.precision === 0 ? `${hhmm}:[0-5]\\d` : `${hhmm}:[0-5]\\d\\.\\d{${args.precision}}` : args.seconds ? `${hhmm}:[0-5]\\d(?:\\.\\d+)?` : `${hhmm}(?::[0-5]\\d(?:\\.\\d+)?)?`;
+  return regex;
+}
+function time(args) {
+  return new RegExp(`^${timeSource(args)}$`);
+}
+function datetime(args) {
+  const opts = ["Z"];
+  if (args.offset)
+    opts.push(`([+-](?:[01]\\d|2[0-3]):[0-5]\\d)`);
+  const qualified = `${timeSource({ precision: args.precision, seconds: true })}(?:${opts.join("|")})`;
+  const timeRegex = args.local ? `${qualified}|${timeSource({ precision: args.precision })}` : qualified;
+  return new RegExp(`^${dateSource}T(?:${timeRegex})$`);
+}
+const anyString = /^[\s\S]{0,}$/;
+const integer = /^-?\d+$/;
+const number$1 = /^-?\d+(?:\.\d+)?$/;
+const boolean$1 = /^(?:true|false)$/i;
+const lowercase = /^[^A-Z]*$/;
+const uppercase = /^[^a-z]*$/;
+const $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
+  var _a2;
+  inst._zod ?? (inst._zod = {});
+  inst._zod.def = def;
+  (_a2 = inst._zod).onattach ?? (_a2.onattach = []);
+});
+const _whenHasLength = (payload) => {
+  const val = payload.value;
+  return !nullish(val) && val.length !== void 0;
+};
+const numericOriginMap = {
+  number: "number",
+  bigint: "bigint",
+  object: "date"
+};
+const $ZodCheckLessThan = /* @__PURE__ */ $constructor("$ZodCheckLessThan", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  const origin = numericOriginMap[typeof def.value];
+  inst._zod.check = (payload) => {
+    if (def.inclusive ? payload.value <= def.value : payload.value < def.value) {
+      return;
+    }
+    payload.issues.push({
+      origin: numericOriginMap[typeof payload.value] ?? origin,
+      code: "too_big",
+      maximum: typeof def.value === "object" ? def.value.getTime() : def.value,
+      input: payload.value,
+      inclusive: def.inclusive,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckGreaterThan = /* @__PURE__ */ $constructor("$ZodCheckGreaterThan", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  const origin = numericOriginMap[typeof def.value];
+  inst._zod.check = (payload) => {
+    if (def.inclusive ? payload.value >= def.value : payload.value > def.value) {
+      return;
+    }
+    payload.issues.push({
+      origin: numericOriginMap[typeof payload.value] ?? origin,
+      code: "too_small",
+      minimum: typeof def.value === "object" ? def.value.getTime() : def.value,
+      input: payload.value,
+      inclusive: def.inclusive,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckMultipleOf = /* @__PURE__ */ $constructor("$ZodCheckMultipleOf", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  inst._zod.check = (payload) => {
+    if (typeof payload.value !== typeof def.value)
+      throw new Error("Cannot mix number and bigint in multiple_of check.");
+    const isMultiple = typeof payload.value === "bigint" ? (
+      // `value % 0n` throws, and nothing is a multiple of zero — the number branch already fails this way via NaN
+      def.value !== BigInt(0) && payload.value % def.value === BigInt(0)
+    ) : floatSafeRemainder(payload.value, def.value) === 0;
+    if (isMultiple)
+      return;
+    payload.issues.push({
+      origin: typeof payload.value,
+      code: "not_multiple_of",
+      divisor: def.value,
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat", (inst, def) => {
+  var _a2;
+  $ZodCheck.init(inst, def);
+  def.format = def.format || "float64";
+  const isInt = (_a2 = def.format) == null ? void 0 : _a2.includes("int");
+  const origin = isInt ? "int" : "number";
+  const [minimum, maximum] = NUMBER_FORMAT_RANGES[def.format];
+  inst._zod.check = (payload) => {
+    const input = payload.value;
+    if (isInt) {
+      if (!Number.isInteger(input)) {
+        payload.issues.push({
+          expected: origin,
+          format: def.format,
+          code: "invalid_type",
+          continue: false,
+          input,
+          inst
+        });
+        return;
+      }
+      if (!Number.isSafeInteger(input)) {
+        if (input > 0) {
+          payload.issues.push({
+            input,
+            code: "too_big",
+            maximum: Number.MAX_SAFE_INTEGER,
+            note: "Integers must be within the safe integer range.",
+            inst,
+            origin,
+            inclusive: true,
+            continue: !def.abort
+          });
+        } else {
+          payload.issues.push({
+            input,
+            code: "too_small",
+            minimum: Number.MIN_SAFE_INTEGER,
+            note: "Integers must be within the safe integer range.",
+            inst,
+            origin,
+            inclusive: true,
+            continue: !def.abort
+          });
+        }
+        return;
+      }
+    }
+    if (input < minimum) {
+      payload.issues.push({
+        origin: "number",
+        input,
+        code: "too_small",
+        minimum,
+        inclusive: true,
+        inst,
+        continue: !def.abort
+      });
+    }
+    if (input > maximum) {
+      payload.issues.push({
+        origin: "number",
+        input,
+        code: "too_big",
+        maximum,
+        inclusive: true,
+        inst,
+        continue: !def.abort
+      });
+    }
+  };
+});
+const $ZodCheckMaxLength = /* @__PURE__ */ $constructor("$ZodCheckMaxLength", (inst, def) => {
+  var _a2;
+  $ZodCheck.init(inst, def);
+  (_a2 = inst._zod.def).when ?? (_a2.when = _whenHasLength);
+  inst._zod.check = (payload) => {
+    const input = payload.value;
+    const units = input.length;
+    const length = typeof input === "string" && units > def.maximum ? codePointLength(input) : units;
+    if (length <= def.maximum)
+      return;
+    const origin = getLengthableOrigin(input);
+    payload.issues.push({
+      origin,
+      code: "too_big",
+      maximum: def.maximum,
+      inclusive: true,
+      input,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckMinLength = /* @__PURE__ */ $constructor("$ZodCheckMinLength", (inst, def) => {
+  var _a2;
+  $ZodCheck.init(inst, def);
+  (_a2 = inst._zod.def).when ?? (_a2.when = _whenHasLength);
+  inst._zod.check = (payload) => {
+    const input = payload.value;
+    const units = input.length;
+    const length = typeof input === "string" && units >= def.minimum && units < def.minimum * 2 ? codePointLength(input) : units;
+    if (length >= def.minimum)
+      return;
+    const origin = getLengthableOrigin(input);
+    payload.issues.push({
+      origin,
+      code: "too_small",
+      minimum: def.minimum,
+      inclusive: true,
+      input,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckLengthEquals = /* @__PURE__ */ $constructor("$ZodCheckLengthEquals", (inst, def) => {
+  var _a2;
+  $ZodCheck.init(inst, def);
+  (_a2 = inst._zod.def).when ?? (_a2.when = _whenHasLength);
+  inst._zod.check = (payload) => {
+    const input = payload.value;
+    const units = input.length;
+    const length = typeof input === "string" && units >= def.length && units <= def.length * 2 ? codePointLength(input) : units;
+    if (length === def.length)
+      return;
+    const origin = getLengthableOrigin(input);
+    const tooBig = length > def.length;
+    payload.issues.push({
+      origin,
+      ...tooBig ? { code: "too_big", maximum: def.length } : { code: "too_small", minimum: def.length },
+      inclusive: true,
+      exact: true,
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckStringFormat = /* @__PURE__ */ $constructor("$ZodCheckStringFormat", (inst, def) => {
+  var _a2, _b;
+  $ZodCheck.init(inst, def);
+  if (def.pattern)
+    (_a2 = inst._zod).check ?? (_a2.check = (payload) => {
+      def.pattern.lastIndex = 0;
+      if (def.pattern.test(payload.value))
+        return;
+      payload.issues.push({
+        origin: "string",
+        code: "invalid_format",
+        format: def.format,
+        input: payload.value,
+        ...def.pattern ? { pattern: def.pattern.toString() } : {},
+        inst,
+        continue: !def.abort
+      });
+    });
+  else
+    (_b = inst._zod).check ?? (_b.check = () => {
+    });
+});
+const $ZodCheckRegex = /* @__PURE__ */ $constructor("$ZodCheckRegex", (inst, def) => {
+  $ZodCheckStringFormat.init(inst, def);
+  inst._zod.check = (payload) => {
+    def.pattern.lastIndex = 0;
+    if (def.pattern.test(payload.value))
+      return;
+    payload.issues.push({
+      origin: "string",
+      code: "invalid_format",
+      format: "regex",
+      input: payload.value,
+      pattern: def.pattern.toString(),
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckLowerCase = /* @__PURE__ */ $constructor("$ZodCheckLowerCase", (inst, def) => {
+  def.pattern ?? (def.pattern = lowercase);
+  $ZodCheckStringFormat.init(inst, def);
+});
+const $ZodCheckUpperCase = /* @__PURE__ */ $constructor("$ZodCheckUpperCase", (inst, def) => {
+  def.pattern ?? (def.pattern = uppercase);
+  $ZodCheckStringFormat.init(inst, def);
+});
+const $ZodCheckIncludes = /* @__PURE__ */ $constructor("$ZodCheckIncludes", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  const escapedRegex = escapeRegex(def.includes);
+  const pattern = new RegExp(typeof def.position === "number" ? `^.{${def.position},}${escapedRegex}` : escapedRegex);
+  def.pattern = pattern;
+  inst._zod.check = (payload) => {
+    if (payload.value.includes(def.includes, def.position))
+      return;
+    payload.issues.push({
+      origin: "string",
+      code: "invalid_format",
+      format: "includes",
+      includes: def.includes,
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckStartsWith = /* @__PURE__ */ $constructor("$ZodCheckStartsWith", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  const pattern = new RegExp(`^${escapeRegex(def.prefix)}.*`);
+  def.pattern ?? (def.pattern = pattern);
+  inst._zod.check = (payload) => {
+    if (payload.value.startsWith(def.prefix))
+      return;
+    payload.issues.push({
+      origin: "string",
+      code: "invalid_format",
+      format: "starts_with",
+      prefix: def.prefix,
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckEndsWith = /* @__PURE__ */ $constructor("$ZodCheckEndsWith", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  const pattern = new RegExp(`.*${escapeRegex(def.suffix)}$`);
+  def.pattern ?? (def.pattern = pattern);
+  inst._zod.check = (payload) => {
+    if (payload.value.endsWith(def.suffix))
+      return;
+    payload.issues.push({
+      origin: "string",
+      code: "invalid_format",
+      format: "ends_with",
+      suffix: def.suffix,
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  inst._zod.check = (payload) => {
+    payload.value = def.tx(payload.value);
+  };
+});
+class Doc {
+  constructor(args = [], closed = {}) {
+    this.content = [];
+    this.indent = 0;
+    this.args = args;
+    this.closed = closed;
+  }
+  // the compiler catches a child's throw and keeps writing into this doc, so the indent has to unwind with it
+  indented(fn) {
+    this.indent += 1;
+    try {
+      fn(this);
+    } finally {
+      this.indent -= 1;
+    }
+  }
+  write(arg) {
+    if (typeof arg === "function") {
+      arg(this, { execution: "sync" });
+      arg(this, { execution: "async" });
+      return;
+    }
+    const content = arg;
+    const lines = content.split("\n").filter((x) => x);
+    const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
+    const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
+    for (const line of dedented) {
+      this.content.push(line);
+    }
+  }
+  compile() {
+    const F = Function;
+    const content = (this == null ? void 0 : this.content) ?? [``];
+    const factory = new F(...Object.keys(this.closed), `return function (${this.args.join(", ")}) {
+${content.join("\n")}
+};`);
+    return factory(...Object.values(this.closed));
+  }
+}
+const version = {
+  major: 4,
+  minor: 6,
+  patch: 7
+};
+const $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
+  var _a3;
+  var _a2;
+  inst ?? (inst = {});
+  inst._zod.def = def;
+  inst._zod.bag = inst._zod.bag || {};
+  inst._zod.version = version;
+  const defChecks = inst._zod.def.checks;
+  const checks = inst._zod.traits.has("$ZodCheck") ? [inst, ...defChecks ?? []] : (defChecks == null ? void 0 : defChecks.length) ? [...defChecks] : [];
+  for (const ch of checks) {
+    for (const fn of ch._zod.onattach) {
+      fn(inst);
+    }
+  }
+  if (checks.length === 0) {
+    (_a2 = inst._zod).deferred ?? (_a2.deferred = []);
+    (_a3 = inst._zod.deferred) == null ? void 0 : _a3.push(() => {
+      inst._zod.run = inst._zod.parse;
+    });
+  } else {
+    const runChecks = (payload, checks2, ctx) => {
+      if (payload.memo)
+        return payload;
+      let isAborted = aborted(payload);
+      let asyncResult;
+      for (const ch of checks2) {
+        if (ch._zod.def.when) {
+          if (explicitlyAborted(payload))
+            continue;
+          const shouldRun = ch._zod.def.when(payload);
+          if (!shouldRun)
+            continue;
+        } else if (isAborted) {
+          continue;
+        }
+        const currLen = payload.issues.length;
+        const _ = ch._zod.check(payload);
+        if (_ instanceof Promise && (ctx == null ? void 0 : ctx.async) === false) {
+          throw new $ZodAsyncError();
+        }
+        if (asyncResult || _ instanceof Promise) {
+          asyncResult = (asyncResult ?? Promise.resolve()).then(async () => {
+            await _;
+            const nextLen = payload.issues.length;
+            if (nextLen === currLen)
+              return;
+            attachSchema(payload.issues, currLen, inst);
+            if (!isAborted)
+              isAborted = aborted(payload, currLen);
+          });
+        } else {
+          const nextLen = payload.issues.length;
+          if (nextLen === currLen)
+            continue;
+          attachSchema(payload.issues, currLen, inst);
+          if (!isAborted)
+            isAborted = aborted(payload, currLen);
+        }
+      }
+      if (asyncResult) {
+        return asyncResult.then(() => {
+          return payload;
+        });
+      }
+      return payload;
+    };
+    const handleCanaryResult = (canary, payload, ctx) => {
+      if (aborted(canary)) {
+        canary.aborted = true;
+        return canary;
+      }
+      const checkResult = runChecks(payload, checks, ctx);
+      if (checkResult instanceof Promise) {
+        if (ctx.async === false)
+          throw new $ZodAsyncError();
+        return checkResult.then((checkResult2) => inst._zod.parse(checkResult2, ctx));
+      }
+      return inst._zod.parse(checkResult, ctx);
+    };
+    inst._zod.run = (payload, ctx) => {
+      if (ctx.skipChecks) {
+        return inst._zod.parse(payload, ctx);
+      }
+      if (ctx.direction === "backward") {
+        const canary = inst._zod.parse({ value: payload.value, issues: [] }, { ...ctx, skipChecks: true });
+        if (canary instanceof Promise) {
+          return canary.then((canary2) => {
+            return handleCanaryResult(canary2, payload, ctx);
+          });
+        }
+        return handleCanaryResult(canary, payload, ctx);
+      }
+      const result = inst._zod.parse(payload, ctx);
+      if (result instanceof Promise) {
+        if (ctx.async === false)
+          throw new $ZodAsyncError();
+        return result.then((result2) => runChecks(result2, checks, ctx));
+      }
+      return runChecks(result, checks, ctx);
+    };
+  }
+}, {
+  // Wrappers extend this by installing a richer factory over it; reading it eagerly would defeat the laziness.
+  get "~standard"() {
+    return hide(this, "~standard", standardProps(this));
+  },
+  set "~standard"(value2) {
+    own(this, "~standard", value2);
+  }
+});
+const toStandardResult = (r, ctx) => r.issues.length ? { issues: r.issues.map((iss) => finalizeIssue(iss, ctx, config())) } : { value: r.value };
+async function validateAsync(inst, value2) {
+  const ctx = { async: true };
+  return toStandardResult(await inst._zod.run({ value: value2, issues: [] }, ctx), ctx);
+}
+function standardProps(inst) {
+  return {
+    validate: (value2) => {
+      const ctx = { async: false };
+      try {
+        const r = inst._zod.run({ value: value2, issues: [] }, ctx);
+        if (!(r instanceof Promise))
+          return toStandardResult(r, ctx);
+      } catch (_) {
+      }
+      return validateAsync(inst, value2);
+    },
+    vendor: "zod",
+    version: 1
+  };
+}
+const $ZodString = /* @__PURE__ */ $constructor("$ZodString", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.pattern = def.pattern ?? anyString;
+  inst._zod.parse = (payload, _) => {
+    if (def.coerce)
+      try {
+        payload.value = String(payload.value);
+      } catch (_2) {
+      }
+    if (typeof payload.value === "string")
+      return payload;
+    payload.issues.push({
+      expected: "string",
+      code: "invalid_type",
+      input: payload.value,
+      inst
+    });
+    return payload;
+  };
+});
+const $ZodStringFormat = /* @__PURE__ */ $constructor("$ZodStringFormat", (inst, def) => {
+  $ZodCheckStringFormat.init(inst, def);
+  $ZodString.init(inst, def);
+});
+const $ZodGUID = /* @__PURE__ */ $constructor("$ZodGUID", (inst, def) => {
+  def.pattern ?? (def.pattern = guid);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodUUID = /* @__PURE__ */ $constructor("$ZodUUID", (inst, def) => {
+  if (def.version) {
+    const versionMap = {
+      v1: 1,
+      v2: 2,
+      v3: 3,
+      v4: 4,
+      v5: 5,
+      v6: 6,
+      v7: 7,
+      v8: 8
+    };
+    const v = versionMap[def.version];
+    if (v === void 0)
+      throw new Error(`Invalid UUID version: "${def.version}"`);
+    def.pattern ?? (def.pattern = uuid(v));
+  } else
+    def.pattern ?? (def.pattern = uuid());
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
+  def.pattern ?? (def.pattern = email);
+  $ZodStringFormat.init(inst, def);
+});
+const URL_BAD_FORMAT = 1;
+const URL_UNPARSEABLE = 2;
+function canParseURL(input) {
+  try {
+    if (typeof URL !== "undefined" && typeof URL.canParse === "function")
+      return URL.canParse(input);
+    new URL(input);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function validateURL(trimmed, def) {
+  if (!("normalize" in def) && !("hostname" in def) && !("protocol" in def)) {
+    return canParseURL(trimmed) || URL_UNPARSEABLE;
+  }
+  return parseURLObject(trimmed, def);
+}
+function parseURLObject(trimmed, def) {
+  var _a2;
+  if (!def.normalize && ((_a2 = def.protocol) == null ? void 0 : _a2.source) === httpProtocol.source && !/^https?:\/\//i.test(trimmed)) {
+    return URL_BAD_FORMAT;
+  }
+  try {
+    if (typeof URL !== "undefined") {
+      const URLStatic = URL;
+      if (typeof URLStatic.parse === "function")
+        return URLStatic.parse(trimmed) ?? URL_UNPARSEABLE;
+    }
+    return new URL(trimmed);
+  } catch {
+    return URL_UNPARSEABLE;
+  }
+}
+const asciiTabOrNewline = /[\t\n\r]/g;
+function stripTabAndNewline(value2) {
+  return value2.replace(asciiTabOrNewline, "");
+}
+function urlHostnameOk(url, hostname) {
+  hostname.lastIndex = 0;
+  return hostname.test(url.hostname);
+}
+function urlProtocolOk(url, protocol) {
+  protocol.lastIndex = 0;
+  return protocol.test(url.protocol.endsWith(":") ? url.protocol.slice(0, -1) : url.protocol);
+}
+const $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
+  $ZodStringFormat.init(inst, def);
+  inst._zod.check = (payload) => {
+    try {
+      const trimmed = payload.value.trim();
+      const url = validateURL(trimmed, def);
+      if (url === URL_BAD_FORMAT) {
+        payload.issues.push({
+          code: "invalid_format",
+          format: "url",
+          note: "Invalid URL format",
+          input: payload.value,
+          inst,
+          continue: !def.abort
+        });
+        return;
+      }
+      if (url === URL_UNPARSEABLE) {
+        payload.issues.push({
+          code: "invalid_format",
+          format: "url",
+          input: payload.value,
+          inst,
+          continue: !def.abort
+        });
+        return;
+      }
+      if (url === true) {
+        payload.value = stripTabAndNewline(trimmed);
+        return;
+      }
+      if (def.hostname && !urlHostnameOk(url, def.hostname)) {
+        payload.issues.push({
+          code: "invalid_format",
+          format: "url",
+          note: "Invalid hostname",
+          pattern: def.hostname.source,
+          input: payload.value,
+          inst,
+          continue: !def.abort
+        });
+      }
+      if (def.protocol && !urlProtocolOk(url, def.protocol)) {
+        payload.issues.push({
+          code: "invalid_format",
+          format: "url",
+          note: "Invalid protocol",
+          pattern: def.protocol.source,
+          input: payload.value,
+          inst,
+          continue: !def.abort
+        });
+      }
+      payload.value = def.normalize ? url.href : stripTabAndNewline(trimmed);
+      return;
+    } catch (_) {
+      payload.issues.push({
+        code: "invalid_format",
+        format: "url",
+        input: payload.value,
+        inst,
+        continue: !def.abort
+      });
+    }
+  };
+});
+const $ZodEmoji = /* @__PURE__ */ $constructor("$ZodEmoji", (inst, def) => {
+  def.pattern ?? (def.pattern = emoji());
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodNanoID = /* @__PURE__ */ $constructor("$ZodNanoID", (inst, def) => {
+  if (def.length !== void 0 && (!Number.isInteger(def.length) || def.length < 1))
+    throw new Error(`Invalid nanoid length: ${def.length}`);
+  def.pattern ?? (def.pattern = def.length === void 0 ? nanoid : nanoidOfLength(def.length));
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodCUID = /* @__PURE__ */ $constructor("$ZodCUID", (inst, def) => {
+  def.pattern ?? (def.pattern = cuid);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodCUID2 = /* @__PURE__ */ $constructor("$ZodCUID2", (inst, def) => {
+  def.pattern ?? (def.pattern = cuid2);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodULID = /* @__PURE__ */ $constructor("$ZodULID", (inst, def) => {
+  def.pattern ?? (def.pattern = ulid);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodXID = /* @__PURE__ */ $constructor("$ZodXID", (inst, def) => {
+  def.pattern ?? (def.pattern = xid);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodKSUID = /* @__PURE__ */ $constructor("$ZodKSUID", (inst, def) => {
+  def.pattern ?? (def.pattern = ksuid);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodISODateTime = /* @__PURE__ */ $constructor("$ZodISODateTime", (inst, def) => {
+  def.pattern ?? (def.pattern = datetime(def));
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodISODate = /* @__PURE__ */ $constructor("$ZodISODate", (inst, def) => {
+  def.pattern ?? (def.pattern = date);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodISOTime = /* @__PURE__ */ $constructor("$ZodISOTime", (inst, def) => {
+  def.pattern ?? (def.pattern = time(def));
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodISODuration = /* @__PURE__ */ $constructor("$ZodISODuration", (inst, def) => {
+  def.pattern ?? (def.pattern = duration);
+  $ZodStringFormat.init(inst, def);
+});
+const $ZodIPv4 = /* @__PURE__ */ $constructor("$ZodIPv4", (inst, def) => {
+  def.pattern ?? (def.pattern = ipv4);
+  $ZodStringFormat.init(inst, def);
+});
+const ipv6Alphabet = /^[0-9a-fA-F:.]+$/;
+function isValidIPv6(value2) {
+  if (!ipv6Alphabet.test(value2))
+    return false;
+  return canParseURL(`http://[${value2}]`);
+}
+const $ZodIPv6 = /* @__PURE__ */ $constructor("$ZodIPv6", (inst, def) => {
+  def.pattern ?? (def.pattern = ipv6);
+  $ZodStringFormat.init(inst, def);
+  inst._zod.check = (payload) => {
+    if (!isValidIPv6(payload.value)) {
+      payload.issues.push({
+        code: "invalid_format",
+        format: "ipv6",
+        input: payload.value,
+        inst,
+        continue: !def.abort
+      });
+    }
+  };
+});
+const $ZodCIDRv4 = /* @__PURE__ */ $constructor("$ZodCIDRv4", (inst, def) => {
+  def.pattern ?? (def.pattern = cidrv4);
+  $ZodStringFormat.init(inst, def);
+});
+function isValidCIDRv6(value2) {
+  const parts = value2.split("/");
+  if (parts.length !== 2)
+    return false;
+  const [address, prefix] = parts;
+  if (!prefix)
+    return false;
+  const prefixNum = Number(prefix);
+  if (`${prefixNum}` !== prefix)
+    return false;
+  if (prefixNum < 0 || prefixNum > 128)
+    return false;
+  return isValidIPv6(address);
+}
+const $ZodCIDRv6 = /* @__PURE__ */ $constructor("$ZodCIDRv6", (inst, def) => {
+  def.pattern ?? (def.pattern = cidrv6);
+  $ZodStringFormat.init(inst, def);
+  inst._zod.check = (payload) => {
+    if (!isValidCIDRv6(payload.value)) {
+      payload.issues.push({
+        code: "invalid_format",
+        format: "cidrv6",
+        input: payload.value,
+        inst,
+        continue: !def.abort
+      });
+    }
+  };
+});
+function isValidBase64(data) {
+  if (data === "")
+    return true;
+  if (/\s/.test(data))
+    return false;
+  if (data.length % 4 !== 0)
+    return false;
+  try {
+    atob(data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+const base64Charset = /^[0-9a-zA-Z+/]*={0,2}$/;
+const $ZodBase64 = /* @__PURE__ */ $constructor("$ZodBase64", (inst, def) => {
+  def.pattern ?? (def.pattern = base64Charset);
+  $ZodStringFormat.init(inst, def);
+  inst._zod.check = (payload) => {
+    if (isValidBase64(payload.value))
+      return;
+    payload.issues.push({
+      code: "invalid_format",
+      format: "base64",
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const base64urlCharset = /^[A-Za-z0-9_-]*$/;
+function isValidBase64URL(data) {
+  if (!base64urlCharset.test(data))
+    return false;
+  const base642 = data.replace(/[-_]/g, (c) => c === "-" ? "+" : "/");
+  const padded = base642.padEnd(Math.ceil(base642.length / 4) * 4, "=");
+  return isValidBase64(padded);
+}
+const $ZodBase64URL = /* @__PURE__ */ $constructor("$ZodBase64URL", (inst, def) => {
+  def.pattern ?? (def.pattern = base64urlCharset);
+  $ZodStringFormat.init(inst, def);
+  inst._zod.check = (payload) => {
+    if (isValidBase64URL(payload.value))
+      return;
+    payload.issues.push({
+      code: "invalid_format",
+      format: "base64url",
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodE164 = /* @__PURE__ */ $constructor("$ZodE164", (inst, def) => {
+  def.pattern ?? (def.pattern = e164);
+  $ZodStringFormat.init(inst, def);
+});
+function isValidJWT(token, algorithm = null) {
+  try {
+    const tokensParts = token.split(".");
+    if (tokensParts.length !== 3)
+      return false;
+    const [header] = tokensParts;
+    if (!header)
+      return false;
+    const parsedHeader = JSON.parse(atob(header));
+    if ("typ" in parsedHeader && (parsedHeader == null ? void 0 : parsedHeader.typ) !== "JWT")
+      return false;
+    if (!parsedHeader.alg)
+      return false;
+    if (algorithm && (!("alg" in parsedHeader) || parsedHeader.alg !== algorithm))
+      return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+const $ZodJWT = /* @__PURE__ */ $constructor("$ZodJWT", (inst, def) => {
+  $ZodStringFormat.init(inst, def);
+  inst._zod.check = (payload) => {
+    if (isValidJWT(payload.value, def.alg))
+      return;
+    payload.issues.push({
+      code: "invalid_format",
+      format: "jwt",
+      input: payload.value,
+      inst,
+      continue: !def.abort
+    });
+  };
+});
+const $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.pattern = number$1;
+  inst._zod.parse = (payload, _ctx) => {
+    if (def.coerce)
+      try {
+        payload.value = Number(payload.value);
+      } catch (_) {
+      }
+    const input = payload.value;
+    if (typeof input === "number" && !Number.isNaN(input) && Number.isFinite(input)) {
+      return payload;
+    }
+    const received = typeof input === "number" ? Number.isNaN(input) ? "NaN" : !Number.isFinite(input) ? String(input) : void 0 : void 0;
+    payload.issues.push({
+      expected: "number",
+      code: "invalid_type",
+      input,
+      inst,
+      ...received ? { received } : {}
+    });
+    return payload;
+  };
+});
+const $ZodNumberFormat = /* @__PURE__ */ $constructor("$ZodNumberFormat", (inst, def) => {
+  $ZodCheckNumberFormat.init(inst, def);
+  $ZodNumber.init(inst, def);
+});
+const $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.pattern = boolean$1;
+  inst._zod.parse = (payload, _ctx) => {
+    if (def.coerce)
+      try {
+        payload.value = Boolean(payload.value);
+      } catch (_) {
+      }
+    const input = payload.value;
+    if (typeof input === "boolean")
+      return payload;
+    payload.issues.push({
+      expected: "boolean",
+      code: "invalid_type",
+      input,
+      inst
+    });
+    return payload;
+  };
+});
+const $ZodUnknown = /* @__PURE__ */ $constructor("$ZodUnknown", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.parse = (payload) => payload;
+});
+const $ZodNever = /* @__PURE__ */ $constructor("$ZodNever", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.parse = (payload, _ctx) => {
+    payload.issues.push({
+      expected: "never",
+      code: "invalid_type",
+      input: payload.value,
+      inst
+    });
+    return payload;
+  };
+});
+function capSize(inst, size) {
+  const caps = sizeCaps(inst._zod.def.checks);
+  if (!caps.length)
+    return;
+  const cap = Math.min(...caps.map((c) => c[0]));
+  const parse2 = inst._zod.parse;
+  inst._zod.parse = (payload, ctx) => {
+    const n = size(payload.value);
+    if (n > cap && !(ctx == null ? void 0 : ctx.skipChecks) && (ctx == null ? void 0 : ctx.direction) !== "backward") {
+      for (const [max, ch] of sizeCaps(inst._zod.def.checks)) {
+        if (n > max && ch._zod.def.when(payload)) {
+          const start = payload.issues.length;
+          ch._zod.check(payload);
+          payload.issues[start].continue = false;
+          attachSchema(payload.issues, start, inst);
+          return payload;
+        }
+      }
+    }
+    return parse2(payload, ctx);
+  };
+}
+const arraySize = (input) => Array.isArray(input) ? input.length : -1;
+function handleArrayResult(result, final, index) {
+  if (result.issues.length) {
+    final.issues.push(...prefixIssues(index, result.issues));
+  }
+  final.value[index] = result.value;
+}
+const $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
+  $ZodType.init(inst, def);
+  const memo2 = globalConfig.memoizer;
+  memo2 == null ? void 0 : memo2.attach(inst);
+  inst._zod.parse = (payload, ctx) => {
+    const input = payload.value;
+    if (!Array.isArray(input)) {
+      payload.issues.push({
+        expected: "array",
+        code: "invalid_type",
+        input,
+        inst
+      });
+      return payload;
+    }
+    payload.value = memo2 ? memo2.alloc(inst, payload, Array(input.length), ctx) : Array(input.length);
+    const proms = [];
+    const abortEarly = ctx == null ? void 0 : ctx.abortEarly;
+    for (let i = 0; i < input.length; i++) {
+      const item = input[i];
+      const result = def.element._zod.run({
+        value: item,
+        issues: []
+      }, ctx);
+      if (result instanceof Promise) {
+        proms.push(result.then((result2) => handleArrayResult(result2, payload, i)));
+      } else {
+        handleArrayResult(result, payload, i);
+        if (abortEarly && result.issues.length !== 0 && aborted(result))
+          break;
+      }
+    }
+    if (proms.length) {
+      return Promise.all(proms).then(() => payload);
+    }
+    return payload;
+  };
+  capSize(inst, arraySize);
+});
+function handlePropertyResult(result, final, key, input, optin, optout) {
+  const isPresent = key in input;
+  const isOptionalOut = optout === "optional";
+  if (!isPresent && isOptionalOut && optin === "optional") {
+    return;
+  }
+  if (result.issues.length) {
+    if (optin !== void 0 && isOptionalOut && !isPresent) {
+      return;
+    }
+    final.issues.push(...prefixIssues(key, result.issues));
+  }
+  if (!isPresent && optin === void 0) {
+    if (!result.issues.length) {
+      final.issues.push({
+        code: "invalid_type",
+        expected: "nonoptional",
+        input: void 0,
+        path: [key]
+      });
+    }
+    return;
+  }
+  if (result.value === void 0) {
+    if (isPresent || optin === "defaulted" && !isOptionalOut) {
+      final.value[key] = void 0;
+    }
+  } else {
+    final.value[key] = result.value;
+  }
+}
+const NO_SYMBOL_KEYS = [];
+function normalizeDef(def) {
+  var _a2, _b, _c, _d;
+  const keys = Object.keys(def.shape);
+  const ownSymbols = Object.getOwnPropertySymbols(def.shape);
+  const symbolKeys = ownSymbols.length ? ownSymbols : NO_SYMBOL_KEYS;
+  const allKeys = symbolKeys.length ? [...keys, ...symbolKeys] : keys;
+  for (const k of allKeys) {
+    if (!((_d = (_c = (_b = (_a2 = def.shape) == null ? void 0 : _a2[k]) == null ? void 0 : _b._zod) == null ? void 0 : _c.traits) == null ? void 0 : _d.has("$ZodType"))) {
+      throw new Error(`Invalid element at key "${String(k)}": expected a Zod schema`);
+    }
+  }
+  const okeys = optionalKeys(def.shape);
+  return {
+    ...def,
+    allKeys,
+    symbolKeys,
+    // string-only: handleCatchall matches it against `for...in`, which never yields a symbol
+    keySet: new Set(keys),
+    numKeys: keys.length,
+    optionalKeys: new Set(okeys)
+  };
+}
+function handleCatchall(proms, input, payload, ctx, def, inst, abortEarly) {
+  const unrecognized = [];
+  const keySet = def.keySet;
+  const _catchall = def.catchall._zod;
+  const t = _catchall.def.type;
+  const optin = _catchall.optin;
+  const optout = _catchall.optout;
+  let seen = 0;
+  for (const key in input) {
+    if (abortEarly && payload.issues.length !== seen) {
+      if (aborted(payload, seen))
+        break;
+      seen = payload.issues.length;
+    }
+    if (keySet.has(key))
+      continue;
+    if (key === "__proto__") {
+      if (t === "never")
+        unrecognized.push(key);
+      continue;
+    }
+    if (t === "never") {
+      unrecognized.push(key);
+      continue;
+    }
+    const r = _catchall.run({ value: input[key], issues: [] }, ctx);
+    if (r instanceof Promise) {
+      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input, optin, optout)));
+    } else {
+      handlePropertyResult(r, payload, key, input, optin, optout);
+    }
+  }
+  if (unrecognized.length) {
+    payload.issues.push({
+      code: "unrecognized_keys",
+      keys: unrecognized,
+      input,
+      inst,
+      // Describes the shape of the input, not the validity of the parsed value, so it never aborts. The parse still fails; the schema's own checks just get to run first, and an enclosing intersection can reconcile the key against a sibling operand.
+      continue: true
+    });
+  }
+  if (!proms.length)
+    return payload;
+  return Promise.all(proms).then(() => {
+    return payload;
+  });
+}
+const $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
+  $ZodType.init(inst, def);
+  const desc = Object.getOwnPropertyDescriptor(def, "shape");
+  const sh = (desc == null ? void 0 : desc.get) ? desc.get.raw : def.shape ?? {};
+  if (sh) {
+    const get = () => {
+      const newSh = { ...sh };
+      Object.defineProperty(def, "shape", { value: newSh });
+      get.raw = newSh;
+      return newSh;
+    };
+    get.raw = sh;
+    Object.defineProperty(def, "shape", { get });
+  }
+  const _normalized = cached(() => normalizeDef(def));
+  defineLazyInternal(inst, "propValues", (zod) => {
+    const shape = zod.def.shape;
+    const propValues = {};
+    for (const key in shape) {
+      const field = shape[key]._zod;
+      if (field.values) {
+        if (!Object.prototype.hasOwnProperty.call(propValues, key)) {
+          assignProp(propValues, key, /* @__PURE__ */ new Set());
+        }
+        for (const v of field.values)
+          propValues[key].add(v);
+        if (field.optin !== void 0)
+          propValues[key].add(void 0);
+      }
+    }
+    return propValues;
+  });
+  const isObject$1 = isObject;
+  const catchall = def.catchall;
+  let value2;
+  const memo2 = globalConfig.memoizer;
+  memo2 == null ? void 0 : memo2.attach(inst);
+  inst._zod.parse = (payload, ctx) => {
+    value2 ?? (value2 = _normalized.value);
+    const input = payload.value;
+    if (!isObject$1(input)) {
+      payload.issues.push({
+        expected: "object",
+        code: "invalid_type",
+        input,
+        inst
+      });
+      return payload;
+    }
+    payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
+    const proms = [];
+    const shape = value2.shape;
+    const abortEarly = ctx == null ? void 0 : ctx.abortEarly;
+    let seen = payload.issues.length;
+    for (const key of value2.allKeys) {
+      if (abortEarly && payload.issues.length !== seen) {
+        if (aborted(payload, seen))
+          break;
+        seen = payload.issues.length;
+      }
+      if (key === "__proto__")
+        continue;
+      const el = shape[key];
+      const optin = el._zod.optin;
+      const optout = el._zod.optout;
+      const r = el._zod.run({ value: input[key], issues: [] }, ctx);
+      if (r instanceof Promise) {
+        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input, optin, optout)));
+      } else {
+        handlePropertyResult(r, payload, key, input, optin, optout);
+      }
+    }
+    if (!catchall) {
+      return proms.length ? Promise.all(proms).then(() => payload) : payload;
+    }
+    return handleCatchall(proms, input, payload, ctx, _normalized.value, inst, abortEarly === true);
+  };
+});
+const $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) => {
+  $ZodObject.init(inst, def);
+  const superParse = inst._zod.parse;
+  const _normalized = cached(() => normalizeDef(def));
+  const memo2 = globalConfig.memoizer;
+  const generateFastpass = (shape) => {
+    var _a2, _b;
+    const normalized = _normalized.value;
+    const syms = normalized.symbolKeys;
+    const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
+    const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
+    const prefixStr = (id3, k) => `
+          let ${id3}_ab = false;
+          for (let i = 0; i < ${id3}.issues.length; i++) {
+            const iss = ${id3}.issues[i];
+            iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
+            payload.issues.push(iss);
+            if (iss.continue !== true) ${id3}_ab = true;
+          }
+          if (${id3}_ab && ctx && ctx.abortEarly) {
+            payload.value = newResult;
+            return payload;
+          }`;
+    doc.write(`const input = payload.value;`);
+    const ids = /* @__PURE__ */ Object.create(null);
+    let counter = 0;
+    for (const key of normalized.allKeys) {
+      ids[key] = `key_${counter++}`;
+    }
+    doc.write(memo2 ? `const newResult = memo.alloc(inst, payload, {}, ctx);` : `const newResult = {};`);
+    for (const key of normalized.allKeys) {
+      if (key === "__proto__")
+        continue;
+      const id3 = ids[key];
+      const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
+      const isPresent = `${k} in input`;
+      const schema = shape[key];
+      const optin = (_a2 = schema == null ? void 0 : schema._zod) == null ? void 0 : _a2.optin;
+      const isOptionalIn = optin !== void 0;
+      const isOptionalOut = ((_b = schema == null ? void 0 : schema._zod) == null ? void 0 : _b.optout) === "optional";
+      doc.write(`const ${id3} = ${parseStr(k)};`);
+      if (isOptionalIn && isOptionalOut) {
+        const assign = optin === "optional" ? `${id3}_present` : `${id3}.value !== undefined || ${id3}_present`;
+        doc.write(`
+        const ${id3}_present = ${isPresent};
+        if (!${id3}.issues.length || ${id3}_present) {
+          if (${id3}.issues.length) {${prefixStr(id3, k)}
+          }
+
+          if (${assign}) {
+            newResult[${k}] = ${id3}.value;
+          }
+        }
+
+      `);
+      } else if (!isOptionalIn) {
+        doc.write(`
+        const ${id3}_present = ${isPresent};
+        if (${id3}.issues.length) {${prefixStr(id3, k)}
+        }
+        if (!${id3}_present && !${id3}.issues.length) {
+          payload.issues.push({
+            code: "invalid_type",
+            expected: "nonoptional",
+            input: undefined,
+            path: [${k}]
+          });
+          if (ctx && ctx.abortEarly) {
+            payload.value = newResult;
+            return payload;
+          }
+        }
+
+        if (${id3}_present) {
+          newResult[${k}] = ${id3}.value;
+        }
+
+      `);
+      } else {
+        doc.write(`
+        if (${id3}.issues.length) {${prefixStr(id3, k)}
+        }
+      `);
+        if (optin === "defaulted") {
+          doc.write(`newResult[${k}] = ${id3}.value;`);
+        } else {
+          doc.write(`
+        if (${id3}.value !== undefined || ${isPresent}) {
+          newResult[${k}] = ${id3}.value;
+        }
+      `);
+        }
+      }
+    }
+    doc.write(`payload.value = newResult;`);
+    doc.write(`return payload;`);
+    return doc.compile();
+  };
+  let fastpass;
+  const isObject$1 = isObject;
+  const jit = !globalConfig.jitless;
+  const allowsEval$1 = allowsEval;
+  const fastEnabled = jit && allowsEval$1.value;
+  const catchall = def.catchall;
+  let value2;
+  inst._zod.parse = (payload, ctx) => {
+    value2 ?? (value2 = _normalized.value);
+    const input = payload.value;
+    if (!isObject$1(input)) {
+      payload.issues.push({
+        expected: "object",
+        code: "invalid_type",
+        input,
+        inst
+      });
+      return payload;
+    }
+    if (jit && fastEnabled && (ctx == null ? void 0 : ctx.async) === false && ctx.jitless !== true) {
+      if (!fastpass)
+        fastpass = generateFastpass(def.shape);
+      payload = fastpass(payload, ctx);
+      if (!catchall)
+        return payload;
+      return handleCatchall([], input, payload, ctx, value2, inst, (ctx == null ? void 0 : ctx.abortEarly) === true);
+    }
+    return superParse(payload, ctx);
+  };
+});
+function handleUnionResults(results, final, inst, ctx) {
+  for (const result of results) {
+    if (result.issues.length === 0) {
+      final.value = result.value;
+      return final;
+    }
+  }
+  const nonaborted = results.filter((r) => !aborted(r));
+  if (nonaborted.length === 1) {
+    final.value = nonaborted[0].value;
+    return nonaborted[0];
+  }
+  final.issues.push({
+    code: "invalid_union",
+    input: final.value,
+    inst,
+    errors: results.map((result) => result.issues.map((iss) => finalizeIssue(iss, ctx, config())))
+  });
+  return final;
+}
+const $ZodUnion = /* @__PURE__ */ $constructor("$ZodUnion", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "optin", (zod) => zod.def.options.some((o) => o._zod.optin === "defaulted") ? "defaulted" : zod.def.options.some((o) => o._zod.optin !== void 0) ? "optional" : void 0);
+  defineLazyInternal(inst, "optout", (zod) => zod.def.options.some((o) => o._zod.optout === "optional") ? "optional" : void 0);
+  defineLazyInternal(inst, "values", (zod) => {
+    if (zod.def.options.every((o) => o._zod.values)) {
+      return new Set(zod.def.options.flatMap((option) => Array.from(option._zod.values)));
+    }
+    return void 0;
+  });
+  defineLazyInternal(inst, "pattern", (zod) => {
+    if (zod.def.options.every((o) => o._zod.pattern)) {
+      const patterns = zod.def.options.map((o) => o._zod.pattern);
+      return new RegExp(`^(${patterns.map((p) => cleanRegex(p.source)).join("|")})$`);
+    }
+    return void 0;
+  });
+  const first = def.options.length === 1 ? def.options[0]._zod.run : null;
+  inst._zod.parse = (payload, ctx) => {
+    if (first) {
+      return first(payload, ctx);
+    }
+    let async = false;
+    const results = [];
+    for (const option of def.options) {
+      const result = option._zod.run({
+        value: payload.value,
+        issues: []
+      }, ctx);
+      if (result instanceof Promise) {
+        results.push(result);
+        async = true;
+      } else {
+        if (result.issues.length === 0)
+          return result;
+        results.push(result);
+      }
+    }
+    if (!async)
+      return handleUnionResults(results, payload, inst, ctx);
+    return Promise.all(results).then((results2) => {
+      return handleUnionResults(results2, payload, inst, ctx);
+    });
+  };
+});
+function discriminatorMap(def) {
+  var _a2;
+  const map = /* @__PURE__ */ new Map();
+  for (const option of def.options) {
+    const values = (_a2 = option._zod.propValues) == null ? void 0 : _a2[def.discriminator];
+    if (!values || values.size === 0)
+      throw new Error(`Invalid discriminated union option at index "${def.options.indexOf(option)}"`);
+    for (const value2 of values) {
+      if (map.has(value2)) {
+        if (value2 !== void 0)
+          throw new Error(`Duplicate discriminator value "${String(value2)}"`);
+        map.set(value2, null);
+      } else {
+        map.set(value2, option);
+      }
+    }
+  }
+  return map;
+}
+const $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnion", (inst, def) => {
+  def.inclusive = false;
+  $ZodUnion.init(inst, def);
+  const _super = inst._zod.parse;
+  defineLazyInternal(inst, "propValues", (zod) => {
+    var _a2, _b;
+    const propValues = {};
+    let undefinedCount = 0;
+    for (const option of zod.def.options) {
+      const pv = option._zod.propValues;
+      if (!pv || Object.keys(pv).length === 0)
+        throw new Error(`Invalid discriminated union option at index "${zod.def.options.indexOf(option)}"`);
+      if ((_a2 = pv[zod.def.discriminator]) == null ? void 0 : _a2.has(void 0))
+        undefinedCount++;
+      for (const [k, v] of Object.entries(pv)) {
+        if (!Object.prototype.hasOwnProperty.call(propValues, k)) {
+          assignProp(propValues, k, /* @__PURE__ */ new Set());
+        }
+        for (const val of v) {
+          propValues[k].add(val);
+        }
+      }
+    }
+    if (!zod.def.unionFallback && undefinedCount > 1)
+      (_b = propValues[zod.def.discriminator]) == null ? void 0 : _b.delete(void 0);
+    return propValues;
+  });
+  def.options.forEach((option, i) => {
+    const propShape = rawShape(option._zod.def);
+    if (propShape && !Object.prototype.hasOwnProperty.call(propShape, def.discriminator)) {
+      throw new Error(`Invalid discriminated union option at index "${i}"`);
+    }
+  });
+  const disc = cached(() => discriminatorMap(def));
+  inst._zod.parse = (payload, ctx) => {
+    const input = payload.value;
+    if (!isObject(input)) {
+      payload.issues.push({
+        code: "invalid_type",
+        expected: "object",
+        input,
+        inst
+      });
+      return payload;
+    }
+    const value2 = input == null ? void 0 : input[def.discriminator];
+    const opt = disc.value.get(value2);
+    if (opt && (value2 !== void 0 || ctx.direction !== "backward")) {
+      return opt._zod.run(payload, ctx);
+    }
+    if (def.unionFallback || ctx.direction === "backward") {
+      return _super(payload, ctx);
+    }
+    payload.issues.push({
+      code: "invalid_union",
+      errors: [],
+      note: "No matching discriminator",
+      discriminator: def.discriminator,
+      options: Array.from(disc.value.keys()).filter((value3) => disc.value.get(value3) !== null),
+      input,
+      path: [def.discriminator],
+      inst
+    });
+    return payload;
+  };
+});
+const $ZodIntersection = /* @__PURE__ */ $constructor("$ZodIntersection", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.parse = (payload, ctx) => {
+    const input = payload.value;
+    const left = def.left._zod.run({ value: input, issues: [] }, ctx);
+    const right = def.right._zod.run({ value: input, issues: [] }, ctx);
+    const async = left instanceof Promise || right instanceof Promise;
+    if (async) {
+      return Promise.all([left, right]).then(([left2, right2]) => {
+        return handleIntersectionResults(payload, left2, right2);
+      });
+    }
+    return handleIntersectionResults(payload, left, right);
+  };
+});
+function mergeValues(a, b) {
+  if (a === b) {
+    return { valid: true, data: a };
+  }
+  if (a instanceof Date && b instanceof Date && +a === +b) {
+    return { valid: true, data: a };
+  }
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const bKeys = Object.keys(b);
+    const sharedKeys = Object.keys(a).filter((key) => bKeys.indexOf(key) !== -1);
+    const newObj = { ...a, ...b };
+    if (Object.prototype.hasOwnProperty.call(newObj, "__proto__"))
+      delete newObj.__proto__;
+    for (const key of sharedKeys) {
+      if (key === "__proto__")
+        continue;
+      const sharedValue = mergeValues(a[key], b[key]);
+      if (!sharedValue.valid) {
+        return {
+          valid: false,
+          mergeErrorPath: [key, ...sharedValue.mergeErrorPath]
+        };
+      }
+      newObj[key] = sharedValue.data;
+    }
+    return { valid: true, data: newObj };
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) {
+      return { valid: false, mergeErrorPath: [] };
+    }
+    const newArray = [];
+    for (let index = 0; index < a.length; index++) {
+      const itemA = a[index];
+      const itemB = b[index];
+      const sharedValue = mergeValues(itemA, itemB);
+      if (!sharedValue.valid) {
+        return {
+          valid: false,
+          mergeErrorPath: [index, ...sharedValue.mergeErrorPath]
+        };
+      }
+      newArray.push(sharedValue.data);
+    }
+    return { valid: true, data: newArray };
+  }
+  return { valid: false, mergeErrorPath: [] };
+}
+function handleIntersectionResults(result, left, right) {
+  const unrecKeys = /* @__PURE__ */ new Map();
+  let unrecIssue;
+  const keyIssues = /* @__PURE__ */ new Map();
+  const collect = (iss, side) => {
+    var _a2, _b;
+    let keys;
+    if (iss.code === "unrecognized_keys" && !((_a2 = iss.path) == null ? void 0 : _a2.length)) {
+      unrecIssue ?? (unrecIssue = iss);
+      keys = iss.keys;
+    } else if (iss.code === "invalid_key" && iss.origin === "record" && ((_b = iss.path) == null ? void 0 : _b.length) === 1) {
+      const k = String(iss.path[0]);
+      if (!keyIssues.has(k))
+        keyIssues.set(k, iss);
+      keys = [k];
+    } else {
+      return false;
+    }
+    for (const k of keys) {
+      if (!unrecKeys.has(k))
+        unrecKeys.set(k, {});
+      unrecKeys.get(k)[side] = true;
+    }
+    return true;
+  };
+  for (const iss of left.issues) {
+    if (!collect(iss, "l"))
+      result.issues.push(iss);
+  }
+  for (const iss of right.issues) {
+    if (!collect(iss, "r"))
+      result.issues.push(iss);
+  }
+  const bothKeys = [...unrecKeys].filter(([, f]) => f.l && f.r).map(([k]) => k);
+  if (bothKeys.length) {
+    const aggregated = unrecIssue ? bothKeys.filter((k) => unrecIssue.keys.includes(k)) : [];
+    if (aggregated.length)
+      result.issues.push({ ...unrecIssue, keys: aggregated });
+    for (const k of bothKeys) {
+      if (!aggregated.includes(k) && keyIssues.has(k))
+        result.issues.push(keyIssues.get(k));
+    }
+  }
+  const merged = mergeValues(left.value, right.value);
+  if (!merged.valid) {
+    if (aborted(result))
+      return result;
+    throw new Error(`Unmergable intersection. Error path: ${JSON.stringify(merged.mergeErrorPath)}`);
+  }
+  result.value = merged.data;
+  return result;
+}
+const $ZodEnum = /* @__PURE__ */ $constructor("$ZodEnum", (inst, def) => {
+  $ZodType.init(inst, def);
+  const values = getEnumValues(def.entries);
+  const valuesSet = new Set(values);
+  inst._zod.values = valuesSet;
+  defineLazyInternal(inst, "pattern", (zod) => {
+    const patternValues = getEnumValues(zod.def.entries).filter((k) => propertyKeyTypes.has(typeof k));
+    return new RegExp(patternValues.length ? `^(${patternValues.map((o) => escapeRegex(o.toString())).join("|")})$` : "^[^\\s\\S]$");
+  });
+  inst._zod.parse = (payload, _ctx) => {
+    const input = payload.value;
+    if (valuesSet.has(input)) {
+      return payload;
+    }
+    payload.issues.push({
+      code: "invalid_value",
+      values,
+      input,
+      inst
+    });
+    return payload;
+  };
+});
+const $ZodLiteral = /* @__PURE__ */ $constructor("$ZodLiteral", (inst, def) => {
+  $ZodType.init(inst, def);
+  const values = new Set(def.values);
+  inst._zod.values = values;
+  defineLazyInternal(inst, "pattern", (zod) => {
+    const vals = zod.def.values;
+    return new RegExp(vals.length ? `^(${vals.map((o) => typeof o === "string" ? escapeRegex(o) : o ? escapeRegex(o.toString()) : String(o)).join("|")})$` : "^[^\\s\\S]$");
+  });
+  inst._zod.parse = (payload, _ctx) => {
+    const input = payload.value;
+    if (values.has(input)) {
+      return payload;
+    }
+    payload.issues.push({
+      code: "invalid_value",
+      values: def.values,
+      input,
+      inst
+    });
+    return payload;
+  };
+});
+const $ZodTransform = /* @__PURE__ */ $constructor("$ZodTransform", (inst, def) => {
+  var _a2;
+  $ZodType.init(inst, def);
+  inst._zod.optin = "optional";
+  (_a2 = globalConfig.memoizer) == null ? void 0 : _a2.guard(inst);
+  inst._zod.parse = (payload, ctx) => {
+    if (ctx.direction === "backward") {
+      throw new $ZodEncodeError(inst.constructor.name);
+    }
+    const _out = def.transform(payload.value, payload);
+    if (ctx.async) {
+      const output = _out instanceof Promise ? _out : Promise.resolve(_out);
+      return output.then((output2) => {
+        payload.value = output2;
+        return payload;
+      });
+    }
+    if (_out instanceof Promise) {
+      throw new $ZodAsyncError();
+    }
+    payload.value = _out;
+    return payload;
+  };
+});
+function handleOptionalResult(payload, result) {
+  payload.value = result.issues.length ? void 0 : result.value;
+  return payload;
+}
+const $ZodOptional = /* @__PURE__ */ $constructor("$ZodOptional", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "optin", (zod) => zod.def.innerType._zod.optin === "defaulted" ? "defaulted" : "optional");
+  inst._zod.optout = "optional";
+  defineLazyInternal(inst, "values", (zod) => {
+    const values = zod.def.innerType._zod.values;
+    return values ? /* @__PURE__ */ new Set([...values, void 0]) : void 0;
+  });
+  defineLazyInternal(inst, "pattern", (zod) => {
+    const pattern = zod.def.innerType._zod.pattern;
+    return pattern ? new RegExp(`^(${cleanRegex(pattern.source)})?$`) : void 0;
+  });
+  inst._zod.parse = (payload, ctx) => {
+    if (payload.value === void 0) {
+      if (def.innerType._zod.optin !== "defaulted")
+        return payload;
+      const result = def.innerType._zod.run({ value: payload.value, issues: [] }, ctx);
+      if (result instanceof Promise)
+        return result.then((result2) => handleOptionalResult(payload, result2));
+      return handleOptionalResult(payload, result);
+    }
+    return def.innerType._zod.run(payload, ctx);
+  };
+});
+const $ZodExactOptional = /* @__PURE__ */ $constructor("$ZodExactOptional", (inst, def) => {
+  $ZodOptional.init(inst, def);
+  defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
+  defineLazyInternal(inst, "pattern", (zod) => zod.def.innerType._zod.pattern);
+  inst._zod.parse = (payload, ctx) => {
+    return def.innerType._zod.run(payload, ctx);
+  };
+});
+const $ZodNullable = /* @__PURE__ */ $constructor("$ZodNullable", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "optin", (zod) => zod.def.innerType._zod.optin);
+  defineLazyInternal(inst, "optout", (zod) => zod.def.innerType._zod.optout);
+  defineLazyInternal(inst, "pattern", (zod) => {
+    const pattern = zod.def.innerType._zod.pattern;
+    return pattern ? new RegExp(`^(${cleanRegex(pattern.source)}|null)$`) : void 0;
+  });
+  defineLazyInternal(inst, "values", (zod) => {
+    return zod.def.innerType._zod.values ? /* @__PURE__ */ new Set([...zod.def.innerType._zod.values, null]) : void 0;
+  });
+  inst._zod.parse = (payload, ctx) => {
+    if (payload.value === null)
+      return payload;
+    return def.innerType._zod.run(payload, ctx);
+  };
+});
+const $ZodDefault = /* @__PURE__ */ $constructor("$ZodDefault", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.optin = "defaulted";
+  defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
+  inst._zod.parse = (payload, ctx) => {
+    if (ctx.direction === "backward") {
+      return def.innerType._zod.run(payload, ctx);
+    }
+    if (payload.value === void 0) {
+      payload.value = def.defaultValue;
+      return payload;
+    }
+    const result = def.innerType._zod.run(payload, ctx);
+    if (result instanceof Promise) {
+      return result.then((result2) => handleDefaultResult(result2, def));
+    }
+    return handleDefaultResult(result, def);
+  };
+});
+function handleDefaultResult(payload, def) {
+  if (payload.value === void 0) {
+    payload.value = def.defaultValue;
+  }
+  return payload;
+}
+const $ZodPrefault = /* @__PURE__ */ $constructor("$ZodPrefault", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.optin = "defaulted";
+  defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
+  inst._zod.parse = (payload, ctx) => {
+    if (ctx.direction === "backward") {
+      return def.innerType._zod.run(payload, ctx);
+    }
+    if (payload.value === void 0) {
+      payload.value = def.defaultValue;
+    }
+    return def.innerType._zod.run(payload, ctx);
+  };
+});
+const $ZodNonOptional = /* @__PURE__ */ $constructor("$ZodNonOptional", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "values", (zod) => {
+    const v = zod.def.innerType._zod.values;
+    return v ? new Set([...v].filter((x) => x !== void 0)) : void 0;
+  });
+  inst._zod.parse = (payload, ctx) => {
+    const result = def.innerType._zod.run(payload, ctx);
+    if (result instanceof Promise) {
+      return result.then((result2) => handleNonOptionalResult(result2, inst));
+    }
+    return handleNonOptionalResult(result, inst);
+  };
+});
+function handleNonOptionalResult(payload, inst) {
+  if (!payload.issues.length && payload.value === void 0) {
+    payload.issues.push({
+      code: "invalid_type",
+      expected: "nonoptional",
+      input: payload.value,
+      inst
+    });
+  }
+  return payload;
+}
+function handleCatchResult(payload, result, def, ctx) {
+  if (!result.issues.length) {
+    payload.value = result.value;
+    if (result.memo)
+      payload.memo = true;
+    return payload;
+  }
+  payload.value = def.catchValue({
+    ...result,
+    value: payload.value,
+    error: {
+      issues: result.issues.map((iss) => finalizeIssue(iss, ctx, config()))
+    },
+    input: payload.value
+  });
+  return payload;
+}
+const $ZodCatch = /* @__PURE__ */ $constructor("$ZodCatch", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "optin", (zod) => zod.def.innerType._zod.optin === "defaulted" ? "defaulted" : "optional");
+  defineLazyInternal(inst, "optout", (zod) => zod.def.innerType._zod.optout);
+  defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
+  inst._zod.parse = (payload, ctx) => {
+    if (ctx.direction === "backward") {
+      return def.innerType._zod.run(payload, ctx);
+    }
+    const result = def.innerType._zod.run({ value: payload.value, issues: [] }, ctx);
+    if (result instanceof Promise) {
+      return result.then((result2) => handleCatchResult(payload, result2, def, ctx));
+    }
+    return handleCatchResult(payload, result, def, ctx);
+  };
+});
+const $ZodPipe = /* @__PURE__ */ $constructor("$ZodPipe", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "values", (zod) => zod.def.in._zod.values);
+  defineLazyInternal(inst, "optin", (zod) => zod.def.in._zod.optin);
+  defineLazyInternal(inst, "optout", (zod) => zod.def.out._zod.optout);
+  defineLazyInternal(inst, "propValues", (zod) => zod.def.in._zod.propValues);
+  inst._zod.parse = (payload, ctx) => {
+    if (ctx.direction === "backward") {
+      const right = def.out._zod.run(payload, ctx);
+      if (right instanceof Promise) {
+        return right.then((right2) => handlePipeResult(right2, def.in, ctx));
+      }
+      return handlePipeResult(right, def.in, ctx);
+    }
+    const left = def.in._zod.run(payload, ctx);
+    if (left instanceof Promise) {
+      return left.then((left2) => handlePipeResult(left2, def.out, ctx));
+    }
+    return handlePipeResult(left, def.out, ctx);
+  };
+});
+function handlePipeResult(left, next, ctx) {
+  if (left.issues.some((iss) => iss.code !== "unrecognized_keys")) {
+    left.aborted = true;
+    return left;
+  }
+  return next._zod.run({ value: left.value, issues: left.issues }, ctx);
+}
+const $ZodPreprocess = /* @__PURE__ */ $constructor("$ZodPreprocess", (inst, def) => {
+  $ZodPipe.init(inst, def);
+});
+const $ZodReadonly = /* @__PURE__ */ $constructor("$ZodReadonly", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "propValues", (zod) => zod.def.innerType._zod.propValues);
+  defineLazyInternal(inst, "values", (zod) => zod.def.innerType._zod.values);
+  defineLazyInternal(inst, "optin", (zod) => {
+    var _a2, _b;
+    return (_b = (_a2 = zod.def.innerType) == null ? void 0 : _a2._zod) == null ? void 0 : _b.optin;
+  });
+  defineLazyInternal(inst, "optout", (zod) => {
+    var _a2, _b;
+    return (_b = (_a2 = zod.def.innerType) == null ? void 0 : _a2._zod) == null ? void 0 : _b.optout;
+  });
+  inst._zod.parse = (payload, ctx) => {
+    if (ctx.direction === "backward") {
+      return def.innerType._zod.run(payload, ctx);
+    }
+    const result = def.innerType._zod.run(payload, ctx);
+    if (result instanceof Promise) {
+      return result.then(handleReadonlyResult);
+    }
+    return handleReadonlyResult(result);
+  };
+});
+function handleReadonlyResult(payload) {
+  if (!payload.memo)
+    payload.value = Object.freeze(payload.value);
+  return payload;
+}
+const $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
+  $ZodCheck.init(inst, def);
+  $ZodType.init(inst, def);
+  inst._zod.parse = (payload, _) => {
+    return payload;
+  };
+  inst._zod.check = (payload) => {
+    const input = payload.value;
+    const r = def.fn(input);
+    if (r instanceof Promise) {
+      return r.then((r2) => handleRefineResult(r2, payload, input, inst));
+    }
+    handleRefineResult(r, payload, input, inst);
+    return;
+  };
+});
+function handleRefineResult(result, payload, input, inst) {
+  if (!result) {
+    const _iss = {
+      code: "custom",
+      input,
+      inst,
+      // incorporates params.error into issue reporting
+      path: [...inst._zod.def.path ?? []],
+      // incorporates params.error into issue reporting
+      continue: !inst._zod.def.abort
+      // params: inst._zod.def.params,
+    };
+    if (inst._zod.def.params)
+      _iss.params = inst._zod.def.params;
+    payload.issues.push(issue(_iss));
+  }
+}
+class $ZodCyclicError extends Error {
+  constructor() {
+    super(`Cannot parse a reference cycle that closes through a transform`);
+    this.name = "ZodCyclicError";
+  }
+}
+const STATE = "~memo";
+const NO_ISSUES = [];
+function isRef(value2) {
+  return value2 !== null && typeof value2 === "object";
+}
+function cloneIssues(issues) {
+  return issues.map((iss) => iss.path ? { ...iss, path: iss.path.slice() } : { ...iss });
+}
+const recursive = /* @__PURE__ */ new WeakMap();
+const NONE = 0;
+const ASSUMED = 1;
+const PROVEN = 2;
+function isRecursive(inst, stack, resolve) {
+  const cached2 = recursive.get(inst);
+  if (cached2 !== void 0)
+    return cached2 ? PROVEN : NONE;
+  if (stack.has(inst))
+    return PROVEN;
+  stack.add(inst);
+  let result = NONE;
+  const check = (child) => {
+    if (result !== PROVEN && (child == null ? void 0 : child._zod)) {
+      const answer = isRecursive(child, stack);
+      if (answer > result)
+        result = answer;
+    }
+  };
+  const shape = (sh, spread) => {
+    var _a2;
+    let answer = NONE;
+    for (const key of Reflect.ownKeys(sh)) {
+      const desc = Object.getOwnPropertyDescriptor(sh, key);
+      if (!desc.enumerable)
+        continue;
+      const child = desc.get ? ASSUMED : ((_a2 = desc.value) == null ? void 0 : _a2._zod) ? isRecursive(desc.value, stack) : NONE;
+      if (child > answer)
+        answer = child;
+    }
+    return answer;
+  };
+  const merge2 = (answer) => {
+    if (answer > result)
+      result = answer;
+  };
+  const def = inst._zod.def;
+  const kind = def.type;
+  switch (kind) {
+    case "object": {
+      const raw = rawShape(def);
+      merge2(raw ? shape(raw) : ASSUMED);
+      check(def.catchall);
+      break;
+    }
+    case "array":
+      check(def.element);
+      break;
+    case "tuple":
+      for (const el of def.items)
+        check(el);
+      check(def.rest);
+      break;
+    case "record":
+    case "map":
+      check(def.keyType);
+      check(def.valueType);
+      break;
+    case "set":
+      check(def.valueType);
+      break;
+    case "union":
+      for (const el of def.options)
+        check(el);
+      break;
+    case "intersection":
+      check(def.left);
+      check(def.right);
+      break;
+    case "optional":
+    case "nullable":
+    case "default":
+    case "prefault":
+    case "catch":
+    case "readonly":
+    case "nonoptional":
+    case "promise":
+    case "success":
+      check(def.innerType);
+      break;
+    case "pipe":
+      check(def.in);
+      check(def.out);
+      break;
+    case "function":
+      check(def.input);
+      check(def.output);
+      break;
+    // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
+    case "lazy": {
+      const inner = def._cachedInner ?? void 0;
+      merge2(inner ? isRecursive(inner, stack) : ASSUMED);
+      break;
+    }
+    // a leaf by choice: `parts` are regex fragments, not data positions
+    case "template_literal":
+    // leaves
+    case "string":
+    case "number":
+    case "int":
+    case "boolean":
+    case "bigint":
+    case "symbol":
+    case "undefined":
+    case "null":
+    case "void":
+    case "never":
+    case "any":
+    case "unknown":
+    case "date":
+    case "nan":
+    case "enum":
+    case "literal":
+    case "file":
+    case "transform":
+    case "custom":
+      break;
+    default: {
+      for (const key in def) {
+        const desc = Object.getOwnPropertyDescriptor(def, key);
+        if (!desc || desc.get)
+          continue;
+        const value2 = desc.value;
+        if (!value2 || typeof value2 !== "object")
+          continue;
+        if (value2._zod)
+          check(value2);
+        else if (Array.isArray(value2))
+          for (const el of value2)
+            check(el);
+      }
+    }
+  }
+  stack.delete(inst);
+  return settle(inst, result);
+}
+function settle(inst, answer) {
+  if (answer !== ASSUMED)
+    recursive.set(inst, answer === PROVEN);
+  return answer;
+}
+function bucketFor(state, inst) {
+  let bucket = state.buckets.get(inst);
+  if (!bucket) {
+    bucket = /* @__PURE__ */ new WeakMap();
+    state.buckets.set(inst, bucket);
+  }
+  return bucket;
+}
+let handoff;
+const open = [];
+const memo = {
+  alloc(_inst, payload, empty) {
+    const bucket = handoff;
+    if (!bucket)
+      return empty;
+    handoff = void 0;
+    const entry = { value: empty, issues: null };
+    bucket.set(payload.value, entry);
+    open.push(entry);
+    return empty;
+  },
+  guard(inst) {
+    var _a2;
+    (_a2 = inst._zod).deferred ?? (_a2.deferred = []);
+    inst._zod.deferred.push(() => {
+      const base = inst._zod.parse;
+      const wrapped = (payload, ctx) => {
+        if (ctx.direction !== "backward" && isBackEdge(ctx, payload.value))
+          throw new $ZodCyclicError();
+        return base(payload, ctx);
+      };
+      inst._zod.parse = wrapped;
+      if (inst._zod.run === base)
+        inst._zod.run = wrapped;
+    });
+  },
+  attach(inst) {
+    var _a2;
+    let isRecursiveInst;
+    let rechecked = false;
+    let lastCtx;
+    let lastBucket;
+    (_a2 = inst._zod).deferred ?? (_a2.deferred = []);
+    inst._zod.deferred.push(() => {
+      const base = inst._zod.parse;
+      const wrapped = (payload, ctx) => {
+        if (isRecursiveInst === void 0) {
+          const walked = isRecursive(inst, /* @__PURE__ */ new Set());
+          if (walked === NONE) {
+            inst._zod.parse = base;
+            if (inst._zod.run === wrapped)
+              inst._zod.run = base;
+            return base(payload, ctx);
+          }
+          if (walked === PROVEN || rechecked)
+            isRecursiveInst = true;
+          else
+            rechecked = true;
+        }
+        const input = payload.value;
+        if (!isRef(input))
+          return base(payload, ctx);
+        let state = ctx[STATE];
+        if (!state) {
+          state = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
+          ctx[STATE] = state;
+        }
+        let bucket;
+        if (lastCtx === ctx) {
+          bucket = lastBucket;
+        } else {
+          bucket = bucketFor(state, inst);
+          lastCtx = ctx;
+          lastBucket = bucket;
+        }
+        const hit = bucket.get(input);
+        if (hit) {
+          payload.value = hit.value;
+          if (hit.issues) {
+            if (hit.issues.length)
+              payload.issues.push(...cloneIssues(hit.issues));
+          } else {
+            payload.memo = true;
+            state.backEdges ?? (state.backEdges = /* @__PURE__ */ new WeakSet());
+            state.backEdges.add(hit.value);
+          }
+          return payload;
+        }
+        handoff = bucket;
+        const depth = open.length;
+        const result = base(payload, ctx);
+        handoff = void 0;
+        const entry = open.length > depth ? open.pop() : void 0;
+        if (result instanceof Promise) {
+          return result.then((r) => {
+            if (entry)
+              entry.issues = r.issues.length ? cloneIssues(r.issues) : NO_ISSUES;
+            return r;
+          });
+        }
+        if (entry)
+          entry.issues = result.issues.length ? cloneIssues(result.issues) : NO_ISSUES;
+        return result;
+      };
+      inst._zod.parse = wrapped;
+      if (inst._zod.run === base)
+        inst._zod.run = wrapped;
+    });
+  }
+};
+function memoizer() {
+  return memo;
+}
+function isBackEdge(ctx, value2) {
+  var _a2;
+  const backEdges = (_a2 = ctx[STATE]) == null ? void 0 : _a2.backEdges;
+  return backEdges !== void 0 && isRef(value2) && backEdges.has(value2);
+}
+const error = () => {
+  const Sizable = {
+    string: { unit: "characters", verb: "to have" },
+    file: { unit: "bytes", verb: "to have" },
+    array: { unit: "items", verb: "to have" },
+    set: { unit: "items", verb: "to have" },
+    map: { unit: "entries", verb: "to have" }
+  };
+  function getSizing(origin) {
+    return Sizable[origin] ?? null;
+  }
+  const FormatDictionary = {
+    regex: "input",
+    email: "email address",
+    url: "URL",
+    emoji: "emoji",
+    uuid: "UUID",
+    uuidv4: "UUIDv4",
+    uuidv6: "UUIDv6",
+    nanoid: "nanoid",
+    guid: "GUID",
+    cuid: "cuid",
+    cuid2: "cuid2",
+    ulid: "ULID",
+    xid: "XID",
+    ksuid: "KSUID",
+    datetime: "ISO datetime",
+    date: "ISO date",
+    time: "ISO time",
+    duration: "ISO duration",
+    ipv4: "IPv4 address",
+    ipv6: "IPv6 address",
+    mac: "MAC address",
+    cidrv4: "IPv4 range",
+    cidrv6: "IPv6 range",
+    base64: "base64-encoded string",
+    base64url: "base64url-encoded string",
+    json_string: "JSON string",
+    e164: "E.164 number",
+    currency_code: "currency code",
+    credit_card: "credit card number",
+    iban: "IBAN",
+    jwt: "JWT",
+    template_literal: "input"
+  };
+  const TypeDictionary = {
+    // Compatibility: "nan" -> "NaN" for display
+    nan: "NaN"
+    // All other type names omitted - they fall back to raw values via ?? operator
+  };
+  function getTypeName(type, input) {
+    if (type === "number" && typeof input === "number" && !Number.isFinite(input)) {
+      return String(input);
+    }
+    return TypeDictionary[type] ?? type;
+  }
+  return (issue2) => {
+    switch (issue2.code) {
+      case "invalid_type": {
+        const expected = getTypeName(issue2.expected);
+        const receivedType = parsedType(issue2.input);
+        const received = getTypeName(receivedType, issue2.input);
+        return `Invalid input: expected ${expected}, received ${received}`;
+      }
+      case "invalid_value":
+        if (issue2.values.length === 1)
+          return `Invalid input: expected ${stringifyPrimitive(issue2.values[0])}`;
+        return `Invalid option: expected one of ${joinValues(issue2.values, "|")}`;
+      case "too_big": {
+        const adj = issue2.exact ? "exactly " : issue2.inclusive ? "<=" : "<";
+        const sizing = getSizing(issue2.origin);
+        if (sizing)
+          return `Too big: expected ${issue2.origin ?? "value"} to have ${adj}${issue2.maximum.toString()} ${sizing.unit ?? "elements"}`;
+        return `Too big: expected ${issue2.origin ?? "value"} to be ${adj}${issue2.maximum.toString()}`;
+      }
+      case "too_small": {
+        const adj = issue2.exact ? "exactly " : issue2.inclusive ? ">=" : ">";
+        const sizing = getSizing(issue2.origin);
+        if (sizing) {
+          return `Too small: expected ${issue2.origin} to have ${adj}${issue2.minimum.toString()} ${sizing.unit}`;
+        }
+        return `Too small: expected ${issue2.origin} to be ${adj}${issue2.minimum.toString()}`;
+      }
+      case "invalid_format": {
+        const _issue = issue2;
+        if (_issue.format === "starts_with") {
+          return `Invalid string: must start with "${_issue.prefix}"`;
+        }
+        if (_issue.format === "ends_with")
+          return `Invalid string: must end with "${_issue.suffix}"`;
+        if (_issue.format === "includes")
+          return `Invalid string: must include "${_issue.includes}"`;
+        if (_issue.format === "regex")
+          return `Invalid string: must match pattern ${_issue.pattern}`;
+        return `Invalid ${FormatDictionary[_issue.format] ?? issue2.format}`;
+      }
+      case "not_multiple_of":
+        return `Invalid number: must be a multiple of ${issue2.divisor}`;
+      case "unrecognized_keys":
+        return `Unrecognized key${issue2.keys.length > 1 ? "s" : ""}: ${joinValues(issue2.keys, ", ")}`;
+      case "invalid_key":
+        return `Invalid key in ${issue2.origin}`;
+      case "invalid_union":
+        if (issue2.options && Array.isArray(issue2.options) && issue2.options.length > 0) {
+          const opts = issue2.options.map((o) => `'${o}'`).join(" | ");
+          return `Invalid discriminator value. Expected ${opts}`;
+        }
+        if (issue2.inclusive === false) {
+          return "Invalid input: more than one option matched";
+        }
+        return "Invalid input";
+      case "invalid_element":
+        return `Invalid value in ${issue2.origin}`;
+      default:
+        return `Invalid input`;
+    }
+  };
+};
+function en() {
+  return {
+    localeError: error()
+  };
+}
+var _a;
+class $ZodRegistry {
+  constructor() {
+    this._map = /* @__PURE__ */ new WeakMap();
+    this._idmap = /* @__PURE__ */ new Map();
+  }
+  add(schema, ..._meta) {
+    const meta = _meta[0];
+    this._map.set(schema, meta);
+    if (meta && typeof meta === "object" && "id" in meta) {
+      this._idmap.set(meta.id, schema);
+    }
+    return this;
+  }
+  clear() {
+    this._map = /* @__PURE__ */ new WeakMap();
+    this._idmap = /* @__PURE__ */ new Map();
+    return this;
+  }
+  remove(schema) {
+    const meta = this._map.get(schema);
+    if (meta && typeof meta === "object" && "id" in meta) {
+      this._idmap.delete(meta.id);
+    }
+    this._map.delete(schema);
+    return this;
+  }
+  get(schema) {
+    const p = schema._zod.parent;
+    if (p) {
+      const pm = { ...this.get(p) ?? {} };
+      delete pm.id;
+      const f = { ...pm, ...this._map.get(schema) };
+      return Object.keys(f).length ? f : void 0;
+    }
+    return this._map.get(schema);
+  }
+  has(schema) {
+    return this._map.has(schema);
+  }
+}
+function registry() {
+  return new $ZodRegistry();
+}
+(_a = globalThis).__zod_globalRegistry ?? (_a.__zod_globalRegistry = registry());
+const globalRegistry = globalThis.__zod_globalRegistry;
+function snapshotChecks(def) {
+  if (def.checks)
+    def.checks = [...def.checks];
+  return def;
+}
+// @__NO_SIDE_EFFECTS__
+function _string(Class, params) {
+  return new Class(snapshotChecks({ type: "string", ...normalizeParams(params) }));
+}
+// @__NO_SIDE_EFFECTS__
+function _email(Class, params) {
+  return new Class({
+    type: "string",
+    format: "email",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _guid(Class, params) {
+  return new Class({
+    type: "string",
+    format: "guid",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _uuid(Class, params) {
+  return new Class({
+    type: "string",
+    format: "uuid",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _uuidv4(Class, params) {
+  return new Class({
+    type: "string",
+    format: "uuid",
+    check: "string_format",
+    abort: false,
+    version: "v4",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _uuidv6(Class, params) {
+  return new Class({
+    type: "string",
+    format: "uuid",
+    check: "string_format",
+    abort: false,
+    version: "v6",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _uuidv7(Class, params) {
+  return new Class({
+    type: "string",
+    format: "uuid",
+    check: "string_format",
+    abort: false,
+    version: "v7",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _url(Class, params) {
+  return new Class({
+    type: "string",
+    format: "url",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _emoji(Class, params) {
+  return new Class({
+    type: "string",
+    format: "emoji",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _nanoid(Class, params) {
+  return new Class({
+    type: "string",
+    format: "nanoid",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _cuid(Class, params) {
+  return new Class({
+    type: "string",
+    format: "cuid",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _cuid2(Class, params) {
+  return new Class({
+    type: "string",
+    format: "cuid2",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _ulid(Class, params) {
+  return new Class({
+    type: "string",
+    format: "ulid",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _xid(Class, params) {
+  return new Class({
+    type: "string",
+    format: "xid",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _ksuid(Class, params) {
+  return new Class({
+    type: "string",
+    format: "ksuid",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _ipv4(Class, params) {
+  return new Class({
+    type: "string",
+    format: "ipv4",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _ipv6(Class, params) {
+  return new Class({
+    type: "string",
+    format: "ipv6",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _cidrv4(Class, params) {
+  return new Class({
+    type: "string",
+    format: "cidrv4",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _cidrv6(Class, params) {
+  return new Class({
+    type: "string",
+    format: "cidrv6",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _base64(Class, params) {
+  return new Class({
+    type: "string",
+    format: "base64",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _base64url(Class, params) {
+  return new Class({
+    type: "string",
+    format: "base64url",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _e164(Class, params) {
+  return new Class({
+    type: "string",
+    format: "e164",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _jwt(Class, params) {
+  return new Class({
+    type: "string",
+    format: "jwt",
+    check: "string_format",
+    abort: false,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _isoDateTime(Class, params) {
+  return new Class({
+    type: "string",
+    format: "datetime",
+    check: "string_format",
+    offset: false,
+    local: false,
+    precision: null,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _isoDate(Class, params) {
+  return new Class({
+    type: "string",
+    format: "date",
+    check: "string_format",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _isoTime(Class, params) {
+  return new Class({
+    type: "string",
+    format: "time",
+    check: "string_format",
+    precision: null,
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _isoDuration(Class, params) {
+  return new Class({
+    type: "string",
+    format: "duration",
+    check: "string_format",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _number(Class, params) {
+  return new Class(snapshotChecks({ type: "number", checks: [], ...normalizeParams(params) }));
+}
+// @__NO_SIDE_EFFECTS__
+function _int(Class, params) {
+  return new Class({
+    type: "number",
+    check: "number_format",
+    abort: false,
+    format: "safeint",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _boolean(Class, params) {
+  return new Class({
+    type: "boolean",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _unknown(Class) {
+  return new Class({
+    type: "unknown"
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _never(Class, params) {
+  return new Class({
+    type: "never",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _lt(value2, params) {
+  return new $ZodCheckLessThan({
+    check: "less_than",
+    ...normalizeParams(params),
+    value: value2,
+    inclusive: false
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _lte(value2, params) {
+  return new $ZodCheckLessThan({
+    check: "less_than",
+    ...normalizeParams(params),
+    value: value2,
+    inclusive: true
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _gt(value2, params) {
+  return new $ZodCheckGreaterThan({
+    check: "greater_than",
+    ...normalizeParams(params),
+    value: value2,
+    inclusive: false
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _gte(value2, params) {
+  return new $ZodCheckGreaterThan({
+    check: "greater_than",
+    ...normalizeParams(params),
+    value: value2,
+    inclusive: true
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _multipleOf(value2, params) {
+  return new $ZodCheckMultipleOf({
+    check: "multiple_of",
+    ...normalizeParams(params),
+    value: value2
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _maxLength(maximum, params) {
+  const ch = new $ZodCheckMaxLength({
+    check: "max_length",
+    ...normalizeParams(params),
+    maximum
+  });
+  return ch;
+}
+// @__NO_SIDE_EFFECTS__
+function _minLength(minimum, params) {
+  return new $ZodCheckMinLength({
+    check: "min_length",
+    ...normalizeParams(params),
+    minimum
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _length(length, params) {
+  return new $ZodCheckLengthEquals({
+    check: "length_equals",
+    ...normalizeParams(params),
+    length
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _regex(pattern, params) {
+  return new $ZodCheckRegex({
+    check: "string_format",
+    format: "regex",
+    ...normalizeParams(params),
+    pattern
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _lowercase(params) {
+  return new $ZodCheckLowerCase({
+    check: "string_format",
+    format: "lowercase",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _uppercase(params) {
+  return new $ZodCheckUpperCase({
+    check: "string_format",
+    format: "uppercase",
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _includes(includes, params) {
+  return new $ZodCheckIncludes({
+    check: "string_format",
+    format: "includes",
+    ...normalizeParams(params),
+    includes
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _startsWith(prefix, params) {
+  return new $ZodCheckStartsWith({
+    check: "string_format",
+    format: "starts_with",
+    ...normalizeParams(params),
+    prefix
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _endsWith(suffix, params) {
+  return new $ZodCheckEndsWith({
+    check: "string_format",
+    format: "ends_with",
+    ...normalizeParams(params),
+    suffix
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _overwrite(tx) {
+  return new $ZodCheckOverwrite({
+    check: "overwrite",
+    tx
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _normalize(form) {
+  return /* @__PURE__ */ _overwrite((input) => input.normalize(form));
+}
+// @__NO_SIDE_EFFECTS__
+function _trim() {
+  return /* @__PURE__ */ _overwrite((input) => input.trim());
+}
+// @__NO_SIDE_EFFECTS__
+function _toLowerCase() {
+  return /* @__PURE__ */ _overwrite((input) => input.toLowerCase());
+}
+// @__NO_SIDE_EFFECTS__
+function _toUpperCase() {
+  return /* @__PURE__ */ _overwrite((input) => input.toUpperCase());
+}
+// @__NO_SIDE_EFFECTS__
+function _slugify() {
+  return /* @__PURE__ */ _overwrite((input) => slugify(input));
+}
+// @__NO_SIDE_EFFECTS__
+function _array(Class, element, params) {
+  return new Class({
+    type: "array",
+    element,
+    // get element() {
+    //   return element;
+    // },
+    ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _refine(Class, fn, _params) {
+  const schema = new Class({
+    type: "custom",
+    check: "custom",
+    fn,
+    ...normalizeParams(_params)
+  });
+  return schema;
+}
+// @__NO_SIDE_EFFECTS__
+function _superRefine(fn, params) {
+  const ch = /* @__PURE__ */ _check((payload) => {
+    payload.addIssue = (issue$1) => {
+      if (typeof issue$1 === "string") {
+        payload.issues.push(issue(issue$1, payload.value, ch._zod.def));
+      } else {
+        const _issue = issue$1;
+        if (_issue.fatal)
+          _issue.continue = false;
+        _issue.code ?? (_issue.code = "custom");
+        if (!("input" in _issue))
+          _issue.input = payload.value;
+        _issue.inst ?? (_issue.inst = ch);
+        _issue.continue ?? (_issue.continue = !ch._zod.def.abort);
+        payload.issues.push(issue(_issue));
+      }
+    };
+    return fn(payload.value, payload);
+  }, params);
+  return ch;
+}
+// @__NO_SIDE_EFFECTS__
+function _check(fn, params) {
+  const ch = new $ZodCheck({
+    check: "custom",
+    ...normalizeParams(params)
+  });
+  ch._zod.check = fn;
+  return ch;
+}
+function assignProps(target, ...sources) {
+  for (const source of sources) {
+    for (const key of Reflect.ownKeys(source)) {
+      if (Object.prototype.propertyIsEnumerable.call(source, key)) {
+        assignProp(target, key, source[key]);
+      }
+    }
+  }
+  return target;
+}
+function initializeContext(params) {
+  let target = (params == null ? void 0 : params.target) ?? "draft-2020-12";
+  if (target === "draft-4")
+    target = "draft-04";
+  if (target === "draft-7")
+    target = "draft-07";
+  return {
+    processors: params.processors ?? {},
+    metadataRegistry: (params == null ? void 0 : params.metadata) ?? globalRegistry,
+    target,
+    unrepresentable: (params == null ? void 0 : params.unrepresentable) ?? "throw",
+    override: (params == null ? void 0 : params.override) ?? (() => {
+    }),
+    io: (params == null ? void 0 : params.io) ?? "output",
+    counter: 0,
+    seen: /* @__PURE__ */ new Map(),
+    sharedDefsExtractedFor: void 0,
+    sharedEmitDoneFor: void 0,
+    cycles: (params == null ? void 0 : params.cycles) ?? "ref",
+    reused: (params == null ? void 0 : params.reused) ?? "inline",
+    intersections: [],
+    deferred: [],
+    external: (params == null ? void 0 : params.external) ?? void 0
+  };
+}
+function handleUnrepresentable(schema, ctx, json, params, message) {
+  const result = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema, path: params.path, message }) : ctx.unrepresentable;
+  if (result === "any")
+    return false;
+  if (result === void 0 || result === "throw")
+    throw new Error(message);
+  Object.assign(json, result);
+  return true;
+}
+function processSchema(schema, ctx, _params = { path: [], schemaPath: [] }) {
+  var _a3, _b;
+  var _a2;
+  const def = schema._zod.def;
+  const seen = ctx.seen.get(schema);
+  if (seen) {
+    seen.count++;
+    const isCycle = _params.schemaPath.includes(schema);
+    if (isCycle) {
+      seen.cycle = _params.path;
+    }
+    return seen.schema;
+  }
+  const result = { schema: {}, count: 1, cycle: void 0, path: _params.path };
+  ctx.seen.set(schema, result);
+  ctx.sharedDefsExtractedFor = void 0;
+  ctx.sharedEmitDoneFor = void 0;
+  const overrideSchema = (_b = (_a3 = schema._zod).toJSONSchema) == null ? void 0 : _b.call(_a3);
+  if (overrideSchema) {
+    result.schema = overrideSchema;
+  } else {
+    const params = {
+      ..._params,
+      schemaPath: [..._params.schemaPath, schema],
+      path: _params.path
+    };
+    if (schema._zod.processJSONSchema) {
+      schema._zod.processJSONSchema(ctx, result.schema, params);
+    } else {
+      const _json = result.schema;
+      const processor = ctx.processors[def.type];
+      if (!processor) {
+        throw new Error(`[toJSONSchema]: Non-representable type encountered: ${def.type}`);
+      }
+      processor(schema, ctx, _json, params);
+    }
+    const parent = schema._zod.parent;
+    if (parent) {
+      if (!result.ref)
+        result.ref = parent;
+      processSchema(parent, ctx, params);
+      ctx.seen.get(parent).isParent = true;
+    }
+  }
+  const meta = ctx.metadataRegistry.get(schema);
+  if (meta)
+    assignProps(result.schema, meta);
+  if (ctx.io === "input" && isTransforming(schema)) {
+    delete result.schema.examples;
+    delete result.schema.default;
+  }
+  if (ctx.io === "input" && "_prefault" in result.schema)
+    (_a2 = result.schema).default ?? (_a2.default = result.schema._prefault);
+  delete result.schema._prefault;
+  const _result = ctx.seen.get(schema);
+  return _result.schema;
+}
+function encodeJSONPointerSegment(segment) {
+  return segment.replace(/~/g, "~0").replace(/\//g, "~1");
+}
+function extractDefs(ctx, schema) {
+  var _a2, _b, _c, _d;
+  const root = ctx.seen.get(schema);
+  if (!root)
+    throw new Error("Unprocessed schema. This is a bug in Zod.");
+  if (ctx.external && ctx.sharedDefsExtractedFor === ctx.external)
+    return;
+  const idToSchema = /* @__PURE__ */ new Map();
+  for (const entry of ctx.seen.entries()) {
+    const id3 = (_a2 = ctx.metadataRegistry.get(entry[0])) == null ? void 0 : _a2.id;
+    if (id3) {
+      const existing = idToSchema.get(id3);
+      if (existing && existing !== entry[0]) {
+        throw new Error(`Duplicate schema id "${id3}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+      }
+      idToSchema.set(id3, entry[0]);
+    }
+  }
+  const makeURI = (entry) => {
+    var _a3;
+    const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
+    if (ctx.external) {
+      const externalId = (_a3 = ctx.external.registry.get(entry[0])) == null ? void 0 : _a3.id;
+      const uriGenerator = ctx.external.uri ?? ((id4) => id4);
+      if (externalId) {
+        return { ref: uriGenerator(externalId) };
+      }
+      const id3 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id3;
+      return { defId: id3, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id3)}` };
+    }
+    const uriPrefix = `#`;
+    const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
+    if (entry[1] === root && !entry[1].schema.id) {
+      return { ref: uriPrefix };
+    }
+    const defId = entry[1].schema.id ?? `__schema${ctx.counter++}`;
+    return { defId, ref: defUriPrefix + encodeJSONPointerSegment(defId) };
+  };
+  const extractToDef = (entry) => {
+    if (entry[1].schema.$ref) {
+      return;
+    }
+    const seen = entry[1];
+    const { ref, defId } = makeURI(entry);
+    seen.def = { ...seen.schema };
+    if (defId)
+      seen.defId = defId;
+    const schema2 = seen.schema;
+    for (const key in schema2) {
+      delete schema2[key];
+    }
+    schema2.$ref = ref;
+  };
+  if (ctx.cycles === "throw") {
+    for (const entry of ctx.seen.entries()) {
+      const seen = entry[1];
+      if (seen.cycle) {
+        throw new Error(`Cycle detected: #/${(_b = seen.cycle) == null ? void 0 : _b.join("/")}/<root>
+
+Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.`);
+      }
+    }
+  }
+  for (const entry of ctx.seen.entries()) {
+    const seen = entry[1];
+    if (schema === entry[0]) {
+      extractToDef(entry);
+      continue;
+    }
+    if (ctx.external) {
+      const ext = (_c = ctx.external.registry.get(entry[0])) == null ? void 0 : _c.id;
+      if (schema !== entry[0] && ext) {
+        extractToDef(entry);
+        continue;
+      }
+    }
+    const id3 = (_d = ctx.metadataRegistry.get(entry[0])) == null ? void 0 : _d.id;
+    if (id3) {
+      extractToDef(entry);
+      continue;
+    }
+    if (seen.cycle) {
+      extractToDef(entry);
+      continue;
+    }
+    if (seen.count > 1) {
+      if (ctx.reused === "ref") {
+        extractToDef(entry);
+      }
+    }
+  }
+  if (ctx.external)
+    ctx.sharedDefsExtractedFor = ctx.external;
+}
+function compactTypeUnion(schema) {
+  const options = schema.anyOf;
+  if (!Array.isArray(options) || options.length === 0 || schema.type !== void 0)
+    return;
+  const types2 = [];
+  for (const option of options) {
+    if (!option || typeof option !== "object")
+      return;
+    compactTypeUnion(option);
+    const keys = Object.keys(option);
+    if (keys.length !== 1 || keys[0] !== "type")
+      return;
+    const type = option.type;
+    for (const member of Array.isArray(type) ? type : [type]) {
+      if (typeof member !== "string")
+        return;
+      if (!types2.includes(member))
+        types2.push(member);
+    }
+  }
+  delete schema.anyOf;
+  schema.type = types2.length === 1 ? types2[0] : types2;
+}
+const FOLDABLE_KEYS = /* @__PURE__ */ new Set(["type", "properties", "required", "additionalProperties"]);
+const UNION_KEYS = ["oneOf", "anyOf"];
+function undeclaredConstraint(member) {
+  const extra = member.additionalProperties;
+  if (extra === void 0 || extra === false || typeof extra !== "object" || extra === null)
+    return null;
+  return Object.keys(extra).length ? extra : null;
+}
+function foldObjects(members2) {
+  var _a2;
+  const objects = [];
+  for (const member of members2) {
+    if (typeof member !== "object" || member.type !== "object")
+      return null;
+    for (const key in member) {
+      if (!FOLDABLE_KEYS.has(key))
+        return null;
+    }
+    objects.push(member);
+  }
+  const properties = {};
+  const required2 = /* @__PURE__ */ new Set();
+  for (const object2 of objects) {
+    for (const key in object2.properties) {
+      if (Object.prototype.hasOwnProperty.call(properties, key))
+        continue;
+      const parts = [];
+      for (const other of objects) {
+        const part = ((_a2 = other.properties) == null ? void 0 : _a2[key]) ?? undeclaredConstraint(other);
+        if (part === null || part === void 0)
+          continue;
+        if (!parts.some((seen) => JSON.stringify(seen) === JSON.stringify(part)))
+          parts.push(part);
+      }
+      const merged = parts.length === 1 ? parts[0] : foldObjects(parts) ?? { allOf: parts };
+      assignProp(properties, key, merged);
+    }
+    for (const key of object2.required ?? [])
+      required2.add(key);
+  }
+  const folded = { type: "object", properties };
+  if (required2.size)
+    folded.required = [...required2];
+  if (objects.every((object2) => object2.additionalProperties === false)) {
+    folded.additionalProperties = false;
+  } else {
+    const constraints = [];
+    for (const object2 of objects) {
+      const constraint = undeclaredConstraint(object2);
+      if (constraint && !constraints.some((seen) => JSON.stringify(seen) === JSON.stringify(constraint)))
+        constraints.push(constraint);
+    }
+    if (constraints.length === 1)
+      folded.additionalProperties = constraints[0];
+    else if (constraints.length > 1)
+      folded.additionalProperties = { allOf: constraints };
+  }
+  return folded;
+}
+function foldIntersection(json) {
+  const allOf = json.allOf;
+  if (!Array.isArray(allOf) || allOf.length < 2)
+    return;
+  for (const key of FOLDABLE_KEYS)
+    if (key in json)
+      return;
+  const unions = allOf.filter((m) => UNION_KEYS.some((k) => Array.isArray(m[k])));
+  let folded = null;
+  if (!unions.length) {
+    folded = foldObjects(allOf);
+  } else {
+    const union2 = unions[0];
+    const keyword = UNION_KEYS.find((k) => Array.isArray(union2[k]));
+    if (Object.keys(union2).length !== 1)
+      return;
+    const rest = allOf.filter((m) => m !== union2);
+    const branches = union2[keyword].map((branch) => foldObjects([...rest, branch]));
+    if (branches.some((b) => !b))
+      return;
+    folded = { [keyword]: branches };
+  }
+  if (!folded)
+    return;
+  delete json.allOf;
+  assignProps(json, folded);
+}
+function finalize(ctx, schema) {
+  var _a2, _b, _c, _d;
+  const root = ctx.seen.get(schema);
+  if (!root)
+    throw new Error("Unprocessed schema. This is a bug in Zod.");
+  const flattenRef = (zodSchema) => {
+    const seen = ctx.seen.get(zodSchema);
+    if (seen.ref === null)
+      return;
+    const schema2 = seen.def ?? seen.schema;
+    const _cached = { ...schema2 };
+    const ref = seen.ref;
+    seen.ref = null;
+    if (ref) {
+      flattenRef(ref);
+      const refSeen = ctx.seen.get(ref);
+      const refSchema = refSeen.schema;
+      if (refSchema.$ref && (ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0")) {
+        schema2.allOf = schema2.allOf ?? [];
+        schema2.allOf.push(refSchema);
+      } else {
+        assignProps(schema2, refSchema);
+      }
+      assignProps(schema2, _cached);
+      const isParentRef = zodSchema._zod.parent === ref;
+      if (isParentRef) {
+        for (const key in schema2) {
+          if (key === "$ref" || key === "allOf")
+            continue;
+          if (!(key in _cached)) {
+            delete schema2[key];
+          }
+        }
+      }
+      if (refSchema.$ref && refSeen.def) {
+        for (const key in schema2) {
+          if (key === "$ref" || key === "allOf")
+            continue;
+          if (key in refSeen.def && JSON.stringify(schema2[key]) === JSON.stringify(refSeen.def[key])) {
+            delete schema2[key];
+          }
+        }
+      }
+    }
+    const parent = zodSchema._zod.parent;
+    if (parent && parent !== ref) {
+      flattenRef(parent);
+      const parentSeen = ctx.seen.get(parent);
+      if (parentSeen == null ? void 0 : parentSeen.schema.$ref) {
+        schema2.$ref = parentSeen.schema.$ref;
+        if (parentSeen.def) {
+          for (const key in schema2) {
+            if (key === "$ref" || key === "allOf")
+              continue;
+            if (key in parentSeen.def && JSON.stringify(schema2[key]) === JSON.stringify(parentSeen.def[key])) {
+              delete schema2[key];
+            }
+          }
+        }
+      }
+    }
+    ctx.override({
+      zodSchema,
+      jsonSchema: schema2,
+      path: seen.path ?? []
+    });
+  };
+  if (!ctx.external || ctx.sharedEmitDoneFor !== ctx.external) {
+    for (const entry of [...ctx.seen.entries()].reverse()) {
+      flattenRef(entry[0]);
+    }
+    if (ctx.target !== "openapi-3.0") {
+      for (const entry of ctx.seen.entries()) {
+        compactTypeUnion(entry[1].def ?? entry[1].schema);
+      }
+    }
+    for (const rewrite of ctx.deferred)
+      rewrite();
+    if (ctx.intersections.length) {
+      const carriers = /* @__PURE__ */ new Map();
+      for (const seen of ctx.seen.values()) {
+        for (const json of [seen.schema, seen.def]) {
+          const allOf = json == null ? void 0 : json.allOf;
+          if (!Array.isArray(allOf))
+            continue;
+          const existing = carriers.get(allOf);
+          if (existing)
+            existing.push(json);
+          else
+            carriers.set(allOf, [json]);
+        }
+      }
+      for (const allOf of ctx.intersections) {
+        for (const json of carriers.get(allOf) ?? [])
+          foldIntersection(json);
+      }
+    }
+  }
+  const result = {};
+  if (ctx.target === "draft-2020-12") {
+    result.$schema = "https://json-schema.org/draft/2020-12/schema";
+  } else if (ctx.target === "draft-07") {
+    result.$schema = "http://json-schema.org/draft-07/schema#";
+  } else if (ctx.target === "draft-04") {
+    result.$schema = "http://json-schema.org/draft-04/schema#";
+  } else if (ctx.target === "openapi-3.0") ;
+  else ;
+  if ((_a2 = ctx.external) == null ? void 0 : _a2.uri) {
+    const id3 = (_b = ctx.external.registry.get(schema)) == null ? void 0 : _b.id;
+    if (!id3)
+      throw new Error("Schema is missing an `id` property");
+    result.$id = ctx.external.uri(id3);
+  }
+  assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
+  const rootMetaId = (_c = ctx.metadataRegistry.get(schema)) == null ? void 0 : _c.id;
+  if (rootMetaId !== void 0 && result.id === rootMetaId)
+    delete result.id;
+  const defs = ((_d = ctx.external) == null ? void 0 : _d.defs) ?? {};
+  if (!ctx.external || ctx.sharedEmitDoneFor !== ctx.external) {
+    for (const entry of ctx.seen.entries()) {
+      const seen = entry[1];
+      if (seen.def && seen.defId) {
+        if (seen.def.id === seen.defId)
+          delete seen.def.id;
+        assignProp(defs, seen.defId, seen.def);
+      }
+    }
+  }
+  if (ctx.external)
+    ctx.sharedEmitDoneFor = ctx.external;
+  if (ctx.external) ;
+  else {
+    if (Object.keys(defs).length > 0) {
+      if (ctx.target === "draft-2020-12") {
+        result.$defs = defs;
+      } else {
+        result.definitions = defs;
+      }
+    }
+  }
+  try {
+    const finalized = JSON.parse(JSON.stringify(result));
+    Object.defineProperty(finalized, "~standard", {
+      value: {
+        ...schema["~standard"],
+        jsonSchema: {
+          input: createStandardJSONSchemaMethod(schema, "input", ctx.processors),
+          output: createStandardJSONSchemaMethod(schema, "output", ctx.processors)
+        }
+      },
+      enumerable: false,
+      writable: false
+    });
+    return finalized;
+  } catch (_err) {
+    throw new Error("Error converting schema to JSON.");
+  }
+}
+function isTransforming(_schema, _ctx) {
+  const ctx = _ctx ?? { seen: /* @__PURE__ */ new Set() };
+  if (ctx.seen.has(_schema))
+    return false;
+  ctx.seen.add(_schema);
+  const def = _schema._zod.def;
+  if (def.type === "transform")
+    return true;
+  if (def.type === "array")
+    return isTransforming(def.element, ctx);
+  if (def.type === "set")
+    return isTransforming(def.valueType, ctx);
+  if (def.type === "lazy")
+    return isTransforming(def.getter(), ctx);
+  if (def.type === "promise" || def.type === "optional" || def.type === "nonoptional" || def.type === "nullable" || def.type === "readonly" || def.type === "default" || def.type === "prefault" || def.type === "catch") {
+    return isTransforming(def.innerType, ctx);
+  }
+  if (def.type === "intersection") {
+    return isTransforming(def.left, ctx) || isTransforming(def.right, ctx);
+  }
+  if (def.type === "record" || def.type === "map") {
+    return isTransforming(def.keyType, ctx) || isTransforming(def.valueType, ctx);
+  }
+  if (def.type === "pipe") {
+    if (_schema._zod.traits.has("$ZodCodec"))
+      return true;
+    return isTransforming(def.in, ctx) || isTransforming(def.out, ctx);
+  }
+  if (def.type === "object") {
+    for (const key in def.shape) {
+      if (isTransforming(def.shape[key], ctx))
+        return true;
+    }
+    return false;
+  }
+  if (def.type === "union") {
+    for (const option of def.options) {
+      if (isTransforming(option, ctx))
+        return true;
+    }
+    return false;
+  }
+  if (def.type === "tuple") {
+    for (const item of def.items) {
+      if (isTransforming(item, ctx))
+        return true;
+    }
+    if (def.rest && isTransforming(def.rest, ctx))
+      return true;
+    return false;
+  }
+  return false;
+}
+const createToJSONSchemaMethod = (schema, processors = {}) => (params) => {
+  const ctx = initializeContext({ ...params, processors });
+  processSchema(schema, ctx);
+  extractDefs(ctx, schema);
+  return finalize(ctx, schema);
+};
+const createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) => {
+  const { libraryOptions, target } = params ?? {};
+  const ctx = initializeContext({ ...libraryOptions ?? {}, target, io, processors });
+  processSchema(schema, ctx);
+  extractDefs(ctx, schema);
+  return finalize(ctx, schema);
+};
+const narrowMin = (agg, key, value2) => {
+  if (agg[key] === void 0 || value2 > agg[key])
+    agg[key] = value2;
+};
+const narrowMax = (agg, key, value2) => {
+  if (agg[key] === void 0 || value2 < agg[key])
+    agg[key] = value2;
+};
+const narrowBoth = (agg, value2) => {
+  narrowMin(agg, "minimum", value2);
+  narrowMax(agg, "maximum", value2);
+};
+const addDivisor = (agg, value2) => {
+  agg.multipleOf ?? (agg.multipleOf = []);
+  if (!agg.multipleOf.includes(value2))
+    agg.multipleOf.push(value2);
+};
+const addPattern = (agg, pattern) => {
+  agg.patterns ?? (agg.patterns = /* @__PURE__ */ new Set());
+  agg.patterns.add(pattern);
+};
+const intersectMime = (agg, mime) => {
+  agg.mime = agg.mime ? agg.mime.filter((m) => mime.includes(m)) : [...mime];
+};
+const setFormat = (agg, format) => {
+  agg.format = format;
+  if (format.includes("int"))
+    agg.isInt = true;
+};
+const minContributor = (agg, def) => narrowMin(agg, "minimum", def.minimum);
+const maxContributor = (agg, def) => narrowMax(agg, "maximum", def.maximum);
+const formatContributor = (ranges) => (agg, def) => {
+  setFormat(agg, def.format);
+  const [minimum, maximum] = ranges[def.format];
+  narrowMin(agg, "minimum", minimum);
+  narrowMax(agg, "maximum", maximum);
+};
+const contributors = {
+  greater_than: (agg, def) => narrowMin(agg, def.inclusive ? "minimum" : "exclusiveMinimum", def.value),
+  less_than: (agg, def) => narrowMax(agg, def.inclusive ? "maximum" : "exclusiveMaximum", def.value),
+  multiple_of: (agg, def) => addDivisor(agg, def.value),
+  number_format: formatContributor(NUMBER_FORMAT_RANGES),
+  bigint_format: formatContributor(BIGINT_FORMAT_RANGES),
+  min_length: minContributor,
+  max_length: maxContributor,
+  length_equals: (agg, def) => narrowBoth(agg, def.length),
+  min_size: minContributor,
+  max_size: maxContributor,
+  size_equals: (agg, def) => narrowBoth(agg, def.size),
+  string_format: (agg, def) => {
+    setFormat(agg, def.format);
+    if (def.pattern)
+      addPattern(agg, def.pattern);
+    if (def.format === "base64" || def.format === "base64url")
+      agg.contentEncoding = def.format;
+    if (def.local || def.precision === -1)
+      agg.laxFormat = true;
+  },
+  mime_type: (agg, def) => intersectMime(agg, def.mime)
+};
+function aggregateChecks(schema) {
+  var _a2;
+  const agg = {};
+  const def = schema._zod.def;
+  const list2 = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
+  for (const ch of list2)
+    (_a2 = contributors[ch._zod.def.check]) == null ? void 0 : _a2.call(contributors, agg, ch._zod.def);
+  const bag = schema._zod.bag;
+  if (bag.minimum !== void 0)
+    narrowMin(agg, "minimum", bag.minimum);
+  if (bag.exclusiveMinimum !== void 0)
+    narrowMin(agg, "exclusiveMinimum", bag.exclusiveMinimum);
+  if (bag.maximum !== void 0)
+    narrowMax(agg, "maximum", bag.maximum);
+  if (bag.exclusiveMaximum !== void 0)
+    narrowMax(agg, "exclusiveMaximum", bag.exclusiveMaximum);
+  if (bag.multipleOf !== void 0)
+    addDivisor(agg, bag.multipleOf);
+  if (bag.format !== void 0) {
+    agg.format ?? (agg.format = bag.format);
+    if (bag.format.includes("int"))
+      agg.isInt = true;
+  }
+  if (bag.mime)
+    intersectMime(agg, bag.mime);
+  for (const pattern of bag.patterns ?? [])
+    addPattern(agg, pattern);
+  return agg;
+}
+const formatMap = {
+  guid: "uuid",
+  url: "uri",
+  datetime: "date-time",
+  json_string: "json-string",
+  regex: ""
+  // do not set
+};
+const exactPatterns = /* @__PURE__ */ new Map([
+  [base64Charset, base64],
+  [base64urlCharset, base64url]
+]);
+const exactPattern = (p) => exactPatterns.get(p) ?? p;
+const stringProcessor = (schema, ctx, _json, _params) => {
+  const json = _json;
+  json.type = "string";
+  const { minimum, maximum, format, patterns, contentEncoding, laxFormat } = aggregateChecks(schema);
+  if (typeof minimum === "number")
+    json.minLength = minimum;
+  if (typeof maximum === "number")
+    json.maxLength = maximum;
+  if (format) {
+    json.format = formatMap[format] ?? format;
+    if (json.format === "")
+      delete json.format;
+    if (format === "time" || laxFormat) {
+      delete json.format;
+    }
+  }
+  if (contentEncoding)
+    json.contentEncoding = contentEncoding;
+  if (patterns && patterns.size > 0) {
+    const patternList = [...patterns].map(exactPattern);
+    if (patternList.length === 1)
+      json.pattern = patternList[0].source;
+    else if (patternList.length > 1) {
+      json.allOf = [
+        ...patternList.map((regex) => ({
+          ...ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0" ? { type: "string" } : {},
+          pattern: regex.source
+        }))
+      ];
+    }
+  }
+};
+const numberProcessor = (schema, ctx, _json, params) => {
+  const json = _json;
+  const { minimum, maximum, multipleOf, exclusiveMaximum, exclusiveMinimum, isInt } = aggregateChecks(schema);
+  json.type = isInt ? "integer" : "number";
+  const exMin = typeof exclusiveMinimum === "number" && exclusiveMinimum >= (minimum ?? Number.NEGATIVE_INFINITY);
+  const exMax = typeof exclusiveMaximum === "number" && exclusiveMaximum <= (maximum ?? Number.POSITIVE_INFINITY);
+  const legacy = ctx.target === "draft-04" || ctx.target === "openapi-3.0";
+  if (exMin) {
+    if (legacy) {
+      json.minimum = exclusiveMinimum;
+      json.exclusiveMinimum = true;
+    } else {
+      json.exclusiveMinimum = exclusiveMinimum;
+    }
+  } else if (typeof minimum === "number") {
+    json.minimum = minimum;
+  }
+  if (exMax) {
+    if (legacy) {
+      json.maximum = exclusiveMaximum;
+      json.exclusiveMaximum = true;
+    } else {
+      json.exclusiveMaximum = exclusiveMaximum;
+    }
+  } else if (typeof maximum === "number") {
+    json.maximum = maximum;
+  }
+  if (multipleOf) {
+    const divisors = /* @__PURE__ */ new Set();
+    for (const divisor of multipleOf) {
+      if (Number.isFinite(divisor) && divisor !== 0)
+        divisors.add(Math.abs(divisor));
+      else
+        handleUnrepresentable(schema, ctx, json, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
+    }
+    const [first, ...rest] = divisors;
+    if (first !== void 0)
+      json.multipleOf = first;
+    if (rest.length)
+      json.allOf = [...json.allOf ?? [], ...rest.map((m) => ({ multipleOf: m }))];
+  }
+};
+const booleanProcessor = (_schema, _ctx, json, _params) => {
+  json.type = "boolean";
+};
+const bigintProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "BigInt cannot be represented in JSON Schema");
+};
+const symbolProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Symbols cannot be represented in JSON Schema");
+};
+const nullProcessor = (_schema, ctx, json, _params) => {
+  if (ctx.target === "openapi-3.0") {
+    json.type = "string";
+    json.nullable = true;
+    json.enum = [null];
+  } else {
+    json.type = "null";
+  }
+};
+const undefinedProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Undefined cannot be represented in JSON Schema");
+};
+const voidProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Void cannot be represented in JSON Schema");
+};
+const neverProcessor = (_schema, _ctx, json, _params) => {
+  json.not = {};
+};
+const anyProcessor = (_schema, _ctx, _json, _params) => {
+};
+const unknownProcessor = (_schema, _ctx, _json, _params) => {
+};
+const dateProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Date cannot be represented in JSON Schema");
+};
+const enumProcessor = (schema, _ctx, json, _params) => {
+  const def = schema._zod.def;
+  const values = getEnumValues(def.entries);
+  if (values.length === 0) {
+    json.not = {};
+    return;
+  }
+  if (values.every((v) => typeof v === "number"))
+    json.type = "number";
+  if (values.every((v) => typeof v === "string"))
+    json.type = "string";
+  json.enum = values;
+};
+const literalProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  if (def.values.length === 0) {
+    json.not = {};
+    return;
+  }
+  const vals = [];
+  for (const val of def.values) {
+    if (val === void 0) {
+      if (handleUnrepresentable(schema, ctx, json, params, "Literal `undefined` cannot be represented in JSON Schema"))
+        return;
+    } else if (typeof val === "bigint") {
+      if (handleUnrepresentable(schema, ctx, json, params, "BigInt literals cannot be represented in JSON Schema"))
+        return;
+      vals.push(Number(val));
+    } else {
+      vals.push(val);
+    }
+  }
+  if (vals.length === 0) ;
+  else if (vals.length === 1) {
+    const val = vals[0];
+    json.type = val === null ? "null" : typeof val;
+    if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
+      json.enum = [val];
+    } else {
+      json.const = val;
+    }
+  } else {
+    if (vals.every((v) => typeof v === "number"))
+      json.type = "number";
+    if (vals.every((v) => typeof v === "string"))
+      json.type = "string";
+    if (vals.every((v) => typeof v === "boolean"))
+      json.type = "boolean";
+    if (vals.every((v) => v === null))
+      json.type = "null";
+    json.enum = vals;
+  }
+};
+const nanProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "NaN cannot be represented in JSON Schema");
+};
+const templateLiteralProcessor = (schema, _ctx, json, _params) => {
+  const _json = json;
+  const pattern = schema._zod.pattern;
+  if (!pattern)
+    throw new Error("Pattern not found in template literal");
+  _json.type = "string";
+  _json.pattern = pattern.source;
+};
+const fileProcessor = (schema, _ctx, json, _params) => {
+  const _json = json;
+  _json.type = "string";
+  _json.format = "binary";
+  _json.contentEncoding = "binary";
+  const { minimum, maximum, mime } = aggregateChecks(schema);
+  if (minimum !== void 0)
+    _json.minLength = minimum;
+  if (maximum !== void 0)
+    _json.maxLength = maximum;
+  if (!mime)
+    return;
+  if (mime.length === 0)
+    _json.not = {};
+  else if (mime.length === 1)
+    _json.contentMediaType = mime[0];
+  else
+    _json.anyOf = mime.map((m) => ({ contentMediaType: m }));
+};
+const successProcessor = (_schema, _ctx, json, _params) => {
+  json.type = "boolean";
+};
+const customProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Custom types cannot be represented in JSON Schema");
+};
+const functionProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Function types cannot be represented in JSON Schema");
+};
+const transformProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Transforms cannot be represented in JSON Schema");
+};
+const mapProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Map cannot be represented in JSON Schema");
+};
+const setProcessor = (schema, ctx, json, params) => {
+  handleUnrepresentable(schema, ctx, json, params, "Set cannot be represented in JSON Schema");
+};
+const arrayProcessor = (schema, ctx, _json, params) => {
+  const json = _json;
+  const def = schema._zod.def;
+  const { minimum, maximum } = aggregateChecks(schema);
+  if (typeof minimum === "number")
+    json.minItems = minimum;
+  if (typeof maximum === "number")
+    json.maxItems = maximum;
+  json.type = "array";
+  json.items = processSchema(def.element, ctx, {
+    ...params,
+    path: [...params.path, "items"]
+  });
+};
+function inputOptin(schema) {
+  const def = schema._zod.def;
+  if (def.type === "pipe" && def.in._zod.traits.has("$ZodTransform")) {
+    return inputOptin(def.out);
+  }
+  if (def.type === "catch") {
+    return inputOptin(def.innerType);
+  }
+  return schema._zod.optin;
+}
+const objectProcessor = (schema, ctx, _json, params) => {
+  var _a2;
+  const json = _json;
+  const def = schema._zod.def;
+  const shape = def.shape;
+  const symbolKeys = Object.getOwnPropertySymbols(shape);
+  if (symbolKeys.length && handleUnrepresentable(schema, ctx, json, params, "Symbol keys cannot be represented in JSON Schema")) {
+    return;
+  }
+  json.type = "object";
+  json.properties = {};
+  for (const key in shape) {
+    assignProp(json.properties, key, processSchema(shape[key], ctx, {
+      ...params,
+      path: [...params.path, "properties", key]
+    }));
+  }
+  const requiredKeys = [];
+  for (const key of Object.keys(shape)) {
+    const field = def.shape[key];
+    if (ctx.io === "input" ? inputOptin(field) === void 0 : field._zod.optout === void 0) {
+      requiredKeys.push(key);
+    }
+  }
+  if (requiredKeys.length > 0) {
+    json.required = requiredKeys;
+  }
+  if (((_a2 = def.catchall) == null ? void 0 : _a2._zod.def.type) === "never") {
+    json.additionalProperties = false;
+  } else if (!def.catchall) {
+    if (ctx.io === "output")
+      json.additionalProperties = false;
+  } else if (def.catchall) {
+    json.additionalProperties = processSchema(def.catchall, ctx, {
+      ...params,
+      path: [...params.path, "additionalProperties"]
+    });
+  }
+};
+const unionProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  const isExclusive = def.inclusive === false;
+  const options = def.options.map((x, i) => processSchema(x, ctx, {
+    ...params,
+    path: [...params.path, isExclusive ? "oneOf" : "anyOf", i]
+  }));
+  if (isExclusive) {
+    json.oneOf = options;
+  } else {
+    json.anyOf = options;
+  }
+};
+const intersectionProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  const a = processSchema(def.left, ctx, {
+    ...params,
+    path: [...params.path, "allOf", 0]
+  });
+  const b = processSchema(def.right, ctx, {
+    ...params,
+    path: [...params.path, "allOf", 1]
+  });
+  const isSimpleIntersection = (val) => "allOf" in val && Object.keys(val).length === 1;
+  const allOf = [
+    ...isSimpleIntersection(a) ? a.allOf : [a],
+    ...isSimpleIntersection(b) ? b.allOf : [b]
+  ];
+  json.allOf = allOf;
+  ctx.intersections.push(allOf);
+};
+const tupleProcessor = (schema, ctx, _json, params) => {
+  const json = _json;
+  const def = schema._zod.def;
+  json.type = "array";
+  const prefixPath = ctx.target === "draft-2020-12" ? "prefixItems" : "items";
+  const restPath = ctx.target === "draft-2020-12" ? "items" : ctx.target === "openapi-3.0" ? "items" : "additionalItems";
+  const prefixItems = def.items.map((x, i) => processSchema(x, ctx, {
+    ...params,
+    path: [...params.path, prefixPath, i]
+  }));
+  const rest = def.rest ? processSchema(def.rest, ctx, {
+    ...params,
+    path: [...params.path, restPath, ...ctx.target === "openapi-3.0" ? [def.items.length] : []]
+  }) : null;
+  let minItems = def.items.length;
+  while (minItems > 0) {
+    const item = def.items[minItems - 1];
+    const optional2 = ctx.io === "input" ? inputOptin(item) !== void 0 : item._zod.optout === "optional";
+    if (!optional2)
+      break;
+    minItems--;
+  }
+  const maxItems = def.items.length;
+  const isClosed = !def.rest;
+  if (ctx.target === "draft-2020-12") {
+    json.prefixItems = prefixItems;
+    if (isClosed) {
+      json.items = false;
+    } else if (rest) {
+      json.items = rest;
+    }
+    if (minItems > 0)
+      json.minItems = minItems;
+    if (isClosed)
+      json.maxItems = maxItems;
+  } else if (ctx.target === "openapi-3.0") {
+    json.items = {
+      anyOf: prefixItems
+    };
+    if (rest) {
+      json.items.anyOf.push(rest);
+    }
+    if (minItems > 0)
+      json.minItems = minItems;
+    if (isClosed)
+      json.maxItems = maxItems;
+  } else {
+    json.items = prefixItems;
+    if (isClosed) {
+      json.additionalItems = false;
+    } else if (rest) {
+      json.additionalItems = rest;
+    }
+    if (minItems > 0)
+      json.minItems = minItems;
+    if (isClosed)
+      json.maxItems = maxItems;
+  }
+  const { minimum, maximum } = aggregateChecks(schema);
+  if (typeof minimum === "number")
+    json.minItems = minimum;
+  if (typeof maximum === "number")
+    json.maxItems = maximum;
+};
+function stringifyKeyNames(bySchema, json, visited) {
+  var _a2;
+  if (json.$ref) {
+    if (visited.has(json))
+      return json;
+    visited.add(json);
+    const def = (_a2 = bySchema.get(json)) == null ? void 0 : _a2.def;
+    if (!def)
+      return json;
+    const inlined = stringifyKeyNames(bySchema, def, visited);
+    return inlined === def ? json : inlined;
+  }
+  for (const keyword of ["anyOf", "oneOf"]) {
+    const branches = json[keyword];
+    if (!Array.isArray(branches))
+      continue;
+    const mapped2 = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
+    if (mapped2.some((branch, i) => branch !== branches[i]))
+      json = { ...json, [keyword]: mapped2 };
+  }
+  const types2 = Array.isArray(json.type) ? json.type : [json.type];
+  const numericType = !types2.includes("string") && types2.some((t) => t === "number" || t === "integer");
+  const values = json.enum ?? (json.const !== void 0 ? [json.const] : void 0);
+  if (!numericType && !(values == null ? void 0 : values.some((v) => typeof v === "number")))
+    return json;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id3, ...rest } = json;
+  if (rest.enum)
+    rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
+  else if (typeof rest.const === "number")
+    rest.const = String(rest.const);
+  if (!numericType)
+    return rest;
+  rest.type = "string";
+  if (!values)
+    rest.pattern = (types2.includes("number") ? number$1 : integer).source;
+  return rest;
+}
+const pendingRecords = /* @__PURE__ */ new WeakMap();
+function rewriteKeyNames(ctx) {
+  var _a2;
+  const bySchema = /* @__PURE__ */ new Map();
+  for (const entry of ctx.seen.values()) {
+    if (entry.def && !bySchema.has(entry.schema))
+      bySchema.set(entry.schema, entry);
+  }
+  const rewrites = /* @__PURE__ */ new Map();
+  for (const record of pendingRecords.get(ctx) ?? []) {
+    const seen = ctx.seen.get(record);
+    const names = (_a2 = (seen == null ? void 0 : seen.def) ?? (seen == null ? void 0 : seen.schema)) == null ? void 0 : _a2.propertyNames;
+    if (!names || names === true || rewrites.has(names))
+      continue;
+    const rewritten = stringifyKeyNames(bySchema, names, /* @__PURE__ */ new Set());
+    if (rewritten !== names)
+      rewrites.set(names, rewritten);
+  }
+  if (!rewrites.size)
+    return;
+  for (const entry of ctx.seen.values()) {
+    for (const carrier of [entry.schema, entry.def]) {
+      const rewritten = carrier && rewrites.get(carrier.propertyNames);
+      if (rewritten)
+        carrier.propertyNames = rewritten;
+    }
+  }
+}
+const recordProcessor = (schema, ctx, _json, params) => {
+  const json = _json;
+  const def = schema._zod.def;
+  json.type = "object";
+  const keyType = def.keyType;
+  const patterns = aggregateChecks(keyType).patterns;
+  if (def.mode === "loose" && patterns && patterns.size > 0) {
+    const valueSchema = processSchema(def.valueType, ctx, {
+      ...params,
+      path: [...params.path, "patternProperties", "*"]
+    });
+    json.patternProperties = {};
+    for (const pattern of patterns) {
+      assignProp(json.patternProperties, exactPattern(pattern).source, valueSchema);
+    }
+  } else {
+    if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
+      json.propertyNames = processSchema(def.keyType, ctx, {
+        ...params,
+        path: [...params.path, "propertyNames"]
+      });
+      let pending = pendingRecords.get(ctx);
+      if (!pending) {
+        pending = [];
+        pendingRecords.set(ctx, pending);
+        ctx.deferred.push(() => rewriteKeyNames(ctx));
+      }
+      pending.push(schema);
+    }
+    json.additionalProperties = processSchema(def.valueType, ctx, {
+      ...params,
+      path: [...params.path, "additionalProperties"]
+    });
+  }
+  const keyValues = keyType._zod.values;
+  const omittableOnInput = ctx.io === "input" && inputOptin(def.valueType) !== void 0;
+  if (keyValues && !def.partial && !omittableOnInput) {
+    const validKeyValues = [...keyValues].filter((v) => typeof v === "string" || typeof v === "number");
+    if (validKeyValues.length > 0) {
+      json.required = validKeyValues.map(String);
+    }
+  }
+};
+const nullableProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  const inner = processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  if (ctx.target === "openapi-3.0") {
+    seen.ref = def.innerType;
+    json.nullable = true;
+  } else {
+    json.anyOf = [inner, { type: "null" }];
+  }
+};
+const nonoptionalProcessor = (schema, ctx, _json, params) => {
+  const def = schema._zod.def;
+  processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = def.innerType;
+};
+const UNREPRESENTABLE_DEFAULT = Symbol();
+function serializeDefaultValue(value2, schema, ctx, json, params) {
+  let unrepresentable = false;
+  const serialized = JSON.stringify(value2, (_, val) => {
+    if (typeof val !== "bigint")
+      return val;
+    unrepresentable = true;
+    return null;
+  });
+  if (!unrepresentable)
+    return JSON.parse(serialized);
+  handleUnrepresentable(schema, ctx, json, params, "BigInt defaults cannot be represented in JSON Schema");
+  return UNREPRESENTABLE_DEFAULT;
+}
+const defaultProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = def.innerType;
+  const value2 = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
+  if (value2 !== UNREPRESENTABLE_DEFAULT)
+    json.default = value2;
+};
+const prefaultProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = def.innerType;
+  if (ctx.io !== "input")
+    return;
+  const value2 = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
+  if (value2 !== UNREPRESENTABLE_DEFAULT)
+    json._prefault = value2;
+};
+const catchProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = def.innerType;
+  let catchValue;
+  try {
+    catchValue = def.catchValue(void 0);
+  } catch {
+    handleUnrepresentable(schema, ctx, json, params, "Dynamic catch values are not supported in JSON Schema");
+    return;
+  }
+  json.default = catchValue;
+};
+const pipeProcessor = (schema, ctx, _json, params) => {
+  const def = schema._zod.def;
+  const inIsTransform = def.in._zod.traits.has("$ZodTransform");
+  const innerType = ctx.io === "input" ? inIsTransform ? def.out : def.in : def.out;
+  processSchema(innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = innerType;
+};
+const readonlyProcessor = (schema, ctx, json, params) => {
+  const def = schema._zod.def;
+  processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = def.innerType;
+  json.readOnly = true;
+};
+const promiseProcessor = (schema, ctx, _json, params) => {
+  const def = schema._zod.def;
+  processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = def.innerType;
+};
+const optionalProcessor = (schema, ctx, _json, params) => {
+  const def = schema._zod.def;
+  processSchema(def.innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = def.innerType;
+};
+const lazyProcessor = (schema, ctx, _json, params) => {
+  const innerType = schema._zod.innerType;
+  processSchema(innerType, ctx, params);
+  const seen = ctx.seen.get(schema);
+  seen.ref = innerType;
+};
+const allProcessors = {
+  string: stringProcessor,
+  number: numberProcessor,
+  boolean: booleanProcessor,
+  bigint: bigintProcessor,
+  symbol: symbolProcessor,
+  null: nullProcessor,
+  undefined: undefinedProcessor,
+  void: voidProcessor,
+  never: neverProcessor,
+  any: anyProcessor,
+  unknown: unknownProcessor,
+  date: dateProcessor,
+  enum: enumProcessor,
+  literal: literalProcessor,
+  nan: nanProcessor,
+  template_literal: templateLiteralProcessor,
+  file: fileProcessor,
+  success: successProcessor,
+  custom: customProcessor,
+  function: functionProcessor,
+  transform: transformProcessor,
+  map: mapProcessor,
+  set: setProcessor,
+  array: arrayProcessor,
+  object: objectProcessor,
+  union: unionProcessor,
+  intersection: intersectionProcessor,
+  tuple: tupleProcessor,
+  record: recordProcessor,
+  nullable: nullableProcessor,
+  nonoptional: nonoptionalProcessor,
+  default: defaultProcessor,
+  prefault: prefaultProcessor,
+  catch: catchProcessor,
+  pipe: pipeProcessor,
+  readonly: readonlyProcessor,
+  promise: promiseProcessor,
+  optional: optionalProcessor,
+  lazy: lazyProcessor
+};
+function toJSONSchema(input, params) {
+  if ("_idmap" in input) {
+    const registry2 = input;
+    const ctx2 = initializeContext({ ...params, processors: allProcessors });
+    const defs = {};
+    for (const entry of registry2._idmap.entries()) {
+      const [_, schema] = entry;
+      processSchema(schema, ctx2);
+    }
+    const schemas = {};
+    const external = {
+      registry: registry2,
+      uri: params == null ? void 0 : params.uri,
+      defs
+    };
+    ctx2.external = external;
+    for (const entry of registry2._idmap.entries()) {
+      const [key, schema] = entry;
+      extractDefs(ctx2, schema);
+      assignProp(schemas, key, finalize(ctx2, schema));
+    }
+    if (Object.keys(defs).length > 0) {
+      const defsSegment = ctx2.target === "draft-2020-12" ? "$defs" : "definitions";
+      schemas.__shared = {
+        [defsSegment]: defs
+      };
+    }
+    return { schemas };
+  }
+  const ctx = initializeContext({ ...params, processors: allProcessors });
+  processSchema(input, ctx);
+  extractDefs(ctx, input);
+  return finalize(ctx, input);
+}
+const _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
+function _lazyMethod(proto, key, make) {
+  Object.defineProperty(proto, key, {
+    configurable: true,
+    enumerable: false,
+    get() {
+      const value2 = make(this);
+      Object.defineProperty(this, key, { value: value2, configurable: true, writable: true });
+      return value2;
+    },
+    set(value2) {
+      Object.defineProperty(this, key, { value: value2, configurable: true, writable: true });
+    }
+  });
+}
+const initializer = (inst, issues) => {
+  $ZodError.init(inst, issues);
+  inst.name = "ZodError";
+  const proto = Object.getPrototypeOf(inst);
+  if (_installedErrorProtos.has(proto))
+    return;
+  _installedErrorProtos.add(proto);
+  _lazyMethod(proto, "format", (self2) => (mapper) => formatError(self2, mapper));
+  _lazyMethod(proto, "flatten", (self2) => (mapper) => flattenError(self2, mapper));
+  _lazyMethod(proto, "addIssue", (self2) => (issue2) => {
+    self2.issues.push(issue2);
+    self2.message = JSON.stringify(self2.issues, jsonStringifyReplacer, 2);
+  });
+  _lazyMethod(proto, "addIssues", (self2) => (issues2) => {
+    self2.issues.push(...issues2);
+    self2.message = JSON.stringify(self2.issues, jsonStringifyReplacer, 2);
+  });
+  Object.defineProperty(proto, "isEmpty", {
+    configurable: true,
+    enumerable: false,
+    get() {
+      return this.issues.length === 0;
+    }
+  });
+};
+const ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer, void 0, {
+  Parent: Error
+});
+const parse = /* @__PURE__ */ _parse(ZodRealError);
+const parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
+const safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
+const safeParseAsync = /* @__PURE__ */ _safeParseAsync(ZodRealError);
+const encode = /* @__PURE__ */ _encode(ZodRealError);
+const decode = /* @__PURE__ */ _decode(ZodRealError);
+const encodeAsync = /* @__PURE__ */ _encodeAsync(ZodRealError);
+const decodeAsync = /* @__PURE__ */ _decodeAsync(ZodRealError);
+const safeEncode = /* @__PURE__ */ _safeEncode(ZodRealError);
+const safeDecode = /* @__PURE__ */ _safeDecode(ZodRealError);
+const safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
+const safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
+function _ensureDefaultLocale() {
+  if (!globalConfig.localeError)
+    config(en());
+}
+function _ensureDefaultMemoizer() {
+  if (!globalConfig.memoizer)
+    config({ memoizer: memoizer() });
+}
+const ZodType = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
+  _ensureDefaultLocale();
+  $ZodType.init(inst, def);
+  inst.def = def;
+  inst.type = def.type;
+  return inst;
+}, {
+  check(...chks) {
+    const def = this.def;
+    return this.clone(mergeDefs(def, {
+      checks: [
+        ...def.checks ?? [],
+        ...chks.map((ch) => typeof ch === "function" ? { _zod: { check: ch, def: { check: "custom" }, onattach: [] } } : ch)
+      ]
+    }), { parent: true });
+  },
+  with(...chks) {
+    return this.check(...chks);
+  },
+  clone(def, params) {
+    return clone(this, def, params);
+  },
+  brand() {
+    return this;
+  },
+  register(reg, meta) {
+    reg.add(this, meta);
+    return this;
+  },
+  refine(check, params) {
+    return this.check(refine(check, params));
+  },
+  superRefine(refinement, params) {
+    return this.check(superRefine(refinement, params));
+  },
+  overwrite(fn) {
+    return this.check(/* @__PURE__ */ _overwrite(fn));
+  },
+  optional() {
+    return optional(this);
+  },
+  exactOptional() {
+    return exactOptional(this);
+  },
+  nullable() {
+    return nullable(this);
+  },
+  nullish() {
+    return optional(nullable(this));
+  },
+  nonoptional(params) {
+    return nonoptional(this, params);
+  },
+  array() {
+    return array(this);
+  },
+  or(arg) {
+    return union([this, arg]);
+  },
+  and(arg) {
+    return intersection(this, arg);
+  },
+  transform(tx) {
+    return pipe(this, transform(tx));
+  },
+  default(d) {
+    return _default(this, d);
+  },
+  prefault(d) {
+    return prefault(this, d);
+  },
+  catch(params) {
+    return _catch(this, params);
+  },
+  pipe(target) {
+    return pipe(this, target);
+  },
+  readonly() {
+    return readonly(this);
+  },
+  describe(description) {
+    const cl = this.clone();
+    globalRegistry.add(cl, { description });
+    return cl;
+  },
+  meta(...args) {
+    if (args.length === 0)
+      return globalRegistry.get(this);
+    const cl = this.clone();
+    globalRegistry.add(cl, args[0]);
+    return cl;
+  },
+  isOptional() {
+    return this.safeParse(void 0).success;
+  },
+  isNullable() {
+    return this.safeParse(null).success;
+  },
+  apply(fn, ...args) {
+    return args.length === 0 ? fn(this) : fn(this, ...args);
+  },
+  // Overrides core's `~standard` to add `jsonSchema`. Must stay a prototype entry: redefining it per instance demotes instances to dictionary mode.
+  get "~standard"() {
+    return hide(this, "~standard", {
+      ...standardProps(this),
+      jsonSchema: {
+        input: createStandardJSONSchemaMethod(this, "input"),
+        output: createStandardJSONSchemaMethod(this, "output")
+      }
+    });
+  },
+  set "~standard"(value2) {
+    own(this, "~standard", value2);
+  },
+  parse: function _parse2(data, params) {
+    return parse(this, data, params, { callee: _parse2 });
+  },
+  parseAsync: async function _parseAsync2(data, params) {
+    return await parseAsync(this, data, params, { callee: _parseAsync2 });
+  },
+  safeParse(data, params) {
+    return safeParse(this, data, params);
+  },
+  async safeParseAsync(data, params) {
+    return safeParseAsync(this, data, params);
+  },
+  // `spa` is an alias: same function object as `safeParseAsync`, as before.
+  get spa() {
+    return this == null ? void 0 : this.safeParseAsync;
+  },
+  set spa(value2) {
+    own(this, "spa", value2);
+  },
+  validate(data, params) {
+    return validate(this, data, params);
+  },
+  validateAsync(data, params) {
+    return validateAsync$1(this, data, params);
+  },
+  encode: function _encode2(data, params) {
+    return encode(this, data, params, { callee: _encode2 });
+  },
+  decode: function _decode2(data, params) {
+    return decode(this, data, params, { callee: _decode2 });
+  },
+  encodeAsync: async function _encodeAsync2(data, params) {
+    return await encodeAsync(this, data, params, { callee: _encodeAsync2 });
+  },
+  decodeAsync: async function _decodeAsync2(data, params) {
+    return await decodeAsync(this, data, params, { callee: _decodeAsync2 });
+  },
+  safeEncode(data, params) {
+    return safeEncode(this, data, params);
+  },
+  safeDecode(data, params) {
+    return safeDecode(this, data, params);
+  },
+  async safeEncodeAsync(data, params) {
+    return safeEncodeAsync(this, data, params);
+  },
+  async safeDecodeAsync(data, params) {
+    return safeDecodeAsync(this, data, params);
+  },
+  toJSONSchema(params) {
+    return createToJSONSchemaMethod(this, {})(params);
+  },
+  // Reads through to the registry on every access, so it must not cache.
+  get description() {
+    var _a2;
+    return (_a2 = globalRegistry.get(this)) == null ? void 0 : _a2.description;
+  },
+  // No setter: `schema._def = x` throws, as it did when `_def` was a non-writable own property.
+  get _def() {
+    return this._zod.def;
+  }
+});
+const _ZodString = /* @__PURE__ */ $constructor(
+  "_ZodString",
+  (inst, def) => {
+    $ZodString.init(inst, def);
+    ZodType.init(inst, def);
+    inst._zod.processJSONSchema = (ctx, json, params) => stringProcessor(inst, ctx, json);
+  },
+  /* @__PURE__ */ derived({
+    format: (inst) => aggregateChecks(inst).format ?? null,
+    minLength: (inst) => aggregateChecks(inst).minimum ?? null,
+    maxLength: (inst) => aggregateChecks(inst).maximum ?? null
+  }, {
+    regex(...args) {
+      return this.check(/* @__PURE__ */ _regex(...args));
+    },
+    includes(...args) {
+      return this.check(/* @__PURE__ */ _includes(...args));
+    },
+    startsWith(...args) {
+      return this.check(/* @__PURE__ */ _startsWith(...args));
+    },
+    endsWith(...args) {
+      return this.check(/* @__PURE__ */ _endsWith(...args));
+    },
+    min(...args) {
+      return this.check(/* @__PURE__ */ _minLength(...args));
+    },
+    max(...args) {
+      return this.check(/* @__PURE__ */ _maxLength(...args));
+    },
+    length(...args) {
+      return this.check(/* @__PURE__ */ _length(...args));
+    },
+    nonempty(...args) {
+      return this.check(/* @__PURE__ */ _minLength(1, ...args));
+    },
+    lowercase(params) {
+      return this.check(/* @__PURE__ */ _lowercase(params));
+    },
+    uppercase(params) {
+      return this.check(/* @__PURE__ */ _uppercase(params));
+    },
+    trim() {
+      return this.check(/* @__PURE__ */ _trim());
+    },
+    normalize(...args) {
+      return this.check(/* @__PURE__ */ _normalize(...args));
+    },
+    toLowerCase() {
+      return this.check(/* @__PURE__ */ _toLowerCase());
+    },
+    toUpperCase() {
+      return this.check(/* @__PURE__ */ _toUpperCase());
+    },
+    slugify() {
+      return this.check(/* @__PURE__ */ _slugify());
+    }
+  })
+);
+const ZodString = /* @__PURE__ */ $constructor("ZodString", (inst, def) => {
+  $ZodString.init(inst, def);
+  _ZodString.init(inst, def);
+}, {
+  email(params) {
+    return this.check(/* @__PURE__ */ _email(ZodEmail, params));
+  },
+  url(params) {
+    return this.check(/* @__PURE__ */ _url(ZodURL, params));
+  },
+  jwt(params) {
+    return this.check(/* @__PURE__ */ _jwt(ZodJWT, params));
+  },
+  emoji(params) {
+    return this.check(/* @__PURE__ */ _emoji(ZodEmoji, params));
+  },
+  guid(params) {
+    return this.check(/* @__PURE__ */ _guid(ZodGUID, params));
+  },
+  uuid(params) {
+    return this.check(/* @__PURE__ */ _uuid(ZodUUID, params));
+  },
+  uuidv4(params) {
+    return this.check(/* @__PURE__ */ _uuidv4(ZodUUID, params));
+  },
+  uuidv6(params) {
+    return this.check(/* @__PURE__ */ _uuidv6(ZodUUID, params));
+  },
+  uuidv7(params) {
+    return this.check(/* @__PURE__ */ _uuidv7(ZodUUID, params));
+  },
+  nanoid(params) {
+    return this.check(/* @__PURE__ */ _nanoid(ZodNanoID, params));
+  },
+  cuid(params) {
+    return this.check(/* @__PURE__ */ _cuid(ZodCUID, params));
+  },
+  cuid2(params) {
+    return this.check(/* @__PURE__ */ _cuid2(ZodCUID2, params));
+  },
+  ulid(params) {
+    return this.check(/* @__PURE__ */ _ulid(ZodULID, params));
+  },
+  base64(params) {
+    return this.check(/* @__PURE__ */ _base64(ZodBase64, params));
+  },
+  base64url(params) {
+    return this.check(/* @__PURE__ */ _base64url(ZodBase64URL, params));
+  },
+  xid(params) {
+    return this.check(/* @__PURE__ */ _xid(ZodXID, params));
+  },
+  ksuid(params) {
+    return this.check(/* @__PURE__ */ _ksuid(ZodKSUID, params));
+  },
+  ipv4(params) {
+    return this.check(/* @__PURE__ */ _ipv4(ZodIPv4, params));
+  },
+  ipv6(params) {
+    return this.check(/* @__PURE__ */ _ipv6(ZodIPv6, params));
+  },
+  cidrv4(params) {
+    return this.check(/* @__PURE__ */ _cidrv4(ZodCIDRv4, params));
+  },
+  cidrv6(params) {
+    return this.check(/* @__PURE__ */ _cidrv6(ZodCIDRv6, params));
+  },
+  e164(params) {
+    return this.check(/* @__PURE__ */ _e164(ZodE164, params));
+  },
+  datetime(params) {
+    return this.check(/* @__PURE__ */ _isoDateTime(ZodISODateTime, params));
+  },
+  date(params) {
+    return this.check(/* @__PURE__ */ _isoDate(ZodISODate, params));
+  },
+  time(params) {
+    return this.check(/* @__PURE__ */ _isoTime(ZodISOTime, params));
+  },
+  duration(params) {
+    return this.check(/* @__PURE__ */ _isoDuration(ZodISODuration, params));
+  }
+});
+function string(params) {
+  return /* @__PURE__ */ _string(ZodString, params);
+}
+const ZodStringFormat = /* @__PURE__ */ $constructor("ZodStringFormat", (inst, def) => {
+  $ZodStringFormat.init(inst, def);
+  _ZodString.init(inst, def);
+});
+const ZodISODateTime = /* @__PURE__ */ $constructor("ZodISODateTime", (inst, def) => {
+  $ZodISODateTime.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodISODate = /* @__PURE__ */ $constructor("ZodISODate", (inst, def) => {
+  $ZodISODate.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodISOTime = /* @__PURE__ */ $constructor("ZodISOTime", (inst, def) => {
+  $ZodISOTime.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodISODuration = /* @__PURE__ */ $constructor("ZodISODuration", (inst, def) => {
+  $ZodISODuration.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodEmail = /* @__PURE__ */ $constructor("ZodEmail", (inst, def) => {
+  $ZodEmail.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodGUID = /* @__PURE__ */ $constructor("ZodGUID", (inst, def) => {
+  $ZodGUID.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodUUID = /* @__PURE__ */ $constructor("ZodUUID", (inst, def) => {
+  $ZodUUID.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodURL = /* @__PURE__ */ $constructor("ZodURL", (inst, def) => {
+  $ZodURL.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodEmoji = /* @__PURE__ */ $constructor("ZodEmoji", (inst, def) => {
+  $ZodEmoji.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodNanoID = /* @__PURE__ */ $constructor("ZodNanoID", (inst, def) => {
+  $ZodNanoID.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodCUID = /* @__PURE__ */ $constructor("ZodCUID", (inst, def) => {
+  $ZodCUID.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodCUID2 = /* @__PURE__ */ $constructor("ZodCUID2", (inst, def) => {
+  $ZodCUID2.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodULID = /* @__PURE__ */ $constructor("ZodULID", (inst, def) => {
+  $ZodULID.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodXID = /* @__PURE__ */ $constructor("ZodXID", (inst, def) => {
+  $ZodXID.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodKSUID = /* @__PURE__ */ $constructor("ZodKSUID", (inst, def) => {
+  $ZodKSUID.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodIPv4 = /* @__PURE__ */ $constructor("ZodIPv4", (inst, def) => {
+  $ZodIPv4.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodIPv6 = /* @__PURE__ */ $constructor("ZodIPv6", (inst, def) => {
+  $ZodIPv6.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodCIDRv4 = /* @__PURE__ */ $constructor("ZodCIDRv4", (inst, def) => {
+  $ZodCIDRv4.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodCIDRv6 = /* @__PURE__ */ $constructor("ZodCIDRv6", (inst, def) => {
+  $ZodCIDRv6.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodBase64 = /* @__PURE__ */ $constructor("ZodBase64", (inst, def) => {
+  $ZodBase64.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodBase64URL = /* @__PURE__ */ $constructor("ZodBase64URL", (inst, def) => {
+  $ZodBase64URL.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodE164 = /* @__PURE__ */ $constructor("ZodE164", (inst, def) => {
+  $ZodE164.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodJWT = /* @__PURE__ */ $constructor("ZodJWT", (inst, def) => {
+  $ZodJWT.init(inst, def);
+  ZodStringFormat.init(inst, def);
+});
+const ZodNumber = /* @__PURE__ */ $constructor(
+  "ZodNumber",
+  (inst, def) => {
+    $ZodNumber.init(inst, def);
+    ZodType.init(inst, def);
+    inst._zod.processJSONSchema = (ctx, json, params) => numberProcessor(inst, ctx, json, params);
+    inst.isFinite = true;
+  },
+  /* @__PURE__ */ derived({
+    minValue: (inst) => {
+      const { minimum, exclusiveMinimum } = aggregateChecks(inst);
+      return Math.max(minimum ?? Number.NEGATIVE_INFINITY, exclusiveMinimum ?? Number.NEGATIVE_INFINITY);
+    },
+    maxValue: (inst) => {
+      const { maximum, exclusiveMaximum } = aggregateChecks(inst);
+      return Math.min(maximum ?? Number.POSITIVE_INFINITY, exclusiveMaximum ?? Number.POSITIVE_INFINITY);
+    },
+    isInt: (inst) => {
+      const { isInt, multipleOf } = aggregateChecks(inst);
+      return !!isInt || !!(multipleOf == null ? void 0 : multipleOf.some(Number.isSafeInteger));
+    },
+    format: (inst) => aggregateChecks(inst).format ?? null
+  }, {
+    gt(value2, params) {
+      return this.check(/* @__PURE__ */ _gt(value2, params));
+    },
+    gte(value2, params) {
+      return this.check(/* @__PURE__ */ _gte(value2, params));
+    },
+    min(value2, params) {
+      return this.check(/* @__PURE__ */ _gte(value2, params));
+    },
+    lt(value2, params) {
+      return this.check(/* @__PURE__ */ _lt(value2, params));
+    },
+    lte(value2, params) {
+      return this.check(/* @__PURE__ */ _lte(value2, params));
+    },
+    max(value2, params) {
+      return this.check(/* @__PURE__ */ _lte(value2, params));
+    },
+    int(params) {
+      return this.check(int(params));
+    },
+    safe(params) {
+      return this.check(int(params));
+    },
+    positive(params) {
+      return this.check(/* @__PURE__ */ _gt(0, params));
+    },
+    nonnegative(params) {
+      return this.check(/* @__PURE__ */ _gte(0, params));
+    },
+    negative(params) {
+      return this.check(/* @__PURE__ */ _lt(0, params));
+    },
+    nonpositive(params) {
+      return this.check(/* @__PURE__ */ _lte(0, params));
+    },
+    multipleOf(value2, params) {
+      return this.check(/* @__PURE__ */ _multipleOf(value2, params));
+    },
+    step(value2, params) {
+      return this.check(/* @__PURE__ */ _multipleOf(value2, params));
+    },
+    finite() {
+      return this;
+    }
+  })
+);
+function number(params) {
+  return /* @__PURE__ */ _number(ZodNumber, params);
+}
+const ZodNumberFormat = /* @__PURE__ */ $constructor("ZodNumberFormat", (inst, def) => {
+  $ZodNumberFormat.init(inst, def);
+  ZodNumber.init(inst, def);
+});
+function int(params) {
+  return /* @__PURE__ */ _int(ZodNumberFormat, params);
+}
+const ZodBoolean = /* @__PURE__ */ $constructor("ZodBoolean", (inst, def) => {
+  $ZodBoolean.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json);
+});
+function boolean(params) {
+  return /* @__PURE__ */ _boolean(ZodBoolean, params);
+}
+const ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
+  $ZodUnknown.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => unknownProcessor();
+});
+function unknown() {
+  return /* @__PURE__ */ _unknown(ZodUnknown);
+}
+const ZodNever = /* @__PURE__ */ $constructor("ZodNever", (inst, def) => {
+  $ZodNever.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => neverProcessor(inst, ctx, json);
+});
+function never(params) {
+  return /* @__PURE__ */ _never(ZodNever, params);
+}
+const ZodArray = /* @__PURE__ */ $constructor("ZodArray", (inst, def) => {
+  _ensureDefaultMemoizer();
+  $ZodArray.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => arrayProcessor(inst, ctx, json, params);
+  inst.element = def.element;
+}, {
+  min(n, params) {
+    return this.check(/* @__PURE__ */ _minLength(n, params));
+  },
+  nonempty(params) {
+    return this.check(/* @__PURE__ */ _minLength(1, params));
+  },
+  max(n, params) {
+    return this.check(/* @__PURE__ */ _maxLength(n, params));
+  },
+  length(n, params) {
+    return this.check(/* @__PURE__ */ _length(n, params));
+  },
+  unwrap() {
+    return this.element;
+  }
+});
+function array(element, params) {
+  return /* @__PURE__ */ _array(ZodArray, element, params);
+}
+const ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
+  _ensureDefaultMemoizer();
+  $ZodObjectJIT.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => objectProcessor(inst, ctx, json, params);
+  installLazyProp(inst, "shape", (self2) => self2._zod.def.shape, false);
+}, {
+  keyof() {
+    return _enum(Object.keys(this._zod.def.shape));
+  },
+  catchall(catchall) {
+    return this.clone(mergeDefs(this._zod.def, { catchall }));
+  },
+  passthrough() {
+    return this.clone(mergeDefs(this._zod.def, { catchall: unknown() }));
+  },
+  loose() {
+    return this.clone(mergeDefs(this._zod.def, { catchall: unknown() }));
+  },
+  strict() {
+    return this.clone(mergeDefs(this._zod.def, { catchall: never() }));
+  },
+  strip() {
+    return this.clone(mergeDefs(this._zod.def, { catchall: void 0 }));
+  },
+  extend(incoming) {
+    return extend(this, incoming);
+  },
+  safeExtend(incoming) {
+    return safeExtend(this, incoming);
+  },
+  merge(other) {
+    return merge(this, other);
+  },
+  pick(mask) {
+    return pick(this, mask);
+  },
+  omit(mask) {
+    return omit(this, mask);
+  },
+  partial(...args) {
+    return partial(ZodOptional, this, args[0]);
+  },
+  exactPartial(...args) {
+    return partial(ZodExactOptional, this, args[0], "exactPartial");
+  },
+  required(...args) {
+    return required(ZodNonOptional, this, args[0]);
+  }
+});
+function object(shape, params) {
+  const def = {
+    type: "object",
+    shape: shape ?? {},
+    ...normalizeParams(params)
+  };
+  return new ZodObject(def);
+}
+const ZodUnion = /* @__PURE__ */ $constructor("ZodUnion", (inst, def) => {
+  $ZodUnion.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => unionProcessor(inst, ctx, json, params);
+  inst.options = def.options;
+});
+function union(options, params) {
+  return new ZodUnion({
+    type: "union",
+    options,
+    ...normalizeParams(params)
+  });
+}
+const ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("ZodDiscriminatedUnion", (inst, def) => {
+  ZodUnion.init(inst, def);
+  $ZodDiscriminatedUnion.init(inst, def);
+});
+function discriminatedUnion(discriminator, options, params) {
+  return new ZodDiscriminatedUnion({
+    type: "union",
+    options,
+    discriminator,
+    ...normalizeParams(params)
+  });
+}
+const ZodIntersection = /* @__PURE__ */ $constructor("ZodIntersection", (inst, def) => {
+  $ZodIntersection.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => intersectionProcessor(inst, ctx, json, params);
+});
+function intersection(left, right) {
+  return new ZodIntersection({
+    type: "intersection",
+    left,
+    right
+  });
+}
+const ZodEnum = /* @__PURE__ */ $constructor("ZodEnum", (inst, def) => {
+  $ZodEnum.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => enumProcessor(inst, ctx, json);
+  inst.enum = def.entries;
+  inst.options = [...inst._zod.values];
+  const keys = new Set(Object.keys(def.entries));
+  inst.extract = (values, params) => {
+    const newEntries = {};
+    for (const value2 of values) {
+      if (keys.has(value2)) {
+        newEntries[value2] = def.entries[value2];
+      } else
+        throw new Error(`Key ${value2} not found in enum`);
+    }
+    return new ZodEnum({
+      ...def,
+      checks: [],
+      ...normalizeParams(params),
+      entries: newEntries
+    });
+  };
+  inst.exclude = (values, params) => {
+    const newEntries = { ...def.entries };
+    for (const value2 of values) {
+      if (keys.has(value2)) {
+        delete newEntries[value2];
+      } else
+        throw new Error(`Key ${value2} not found in enum`);
+    }
+    return new ZodEnum({
+      ...def,
+      checks: [],
+      ...normalizeParams(params),
+      entries: newEntries
+    });
+  };
+});
+function _enum(values, params) {
+  const entries = Array.isArray(values) ? Object.fromEntries(values.map((v) => [v, v])) : values;
+  return new ZodEnum({
+    type: "enum",
+    entries,
+    ...normalizeParams(params)
+  });
+}
+const ZodLiteral = /* @__PURE__ */ $constructor("ZodLiteral", (inst, def) => {
+  $ZodLiteral.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => literalProcessor(inst, ctx, json, params);
+  inst.values = new Set(def.values);
+  Object.defineProperty(inst, "value", {
+    get() {
+      if (def.values.length > 1) {
+        throw new Error("This schema contains multiple valid literal values. Use `.values` instead.");
+      }
+      return def.values[0];
+    }
+  });
+});
+function literal(value2, params) {
+  return new ZodLiteral({
+    type: "literal",
+    values: Array.isArray(value2) ? value2 : [value2],
+    ...normalizeParams(params)
+  });
+}
+const ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
+  _ensureDefaultMemoizer();
+  $ZodTransform.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => transformProcessor(inst, ctx, json, params);
+  inst._zod.parse = (payload, _ctx) => {
+    if (_ctx.direction === "backward") {
+      throw new $ZodEncodeError(inst.constructor.name);
+    }
+    payload.addIssue = (issue$1) => {
+      if (typeof issue$1 === "string") {
+        payload.issues.push(issue(issue$1, payload.value, def));
+      } else {
+        const _issue = issue$1;
+        if (_issue.fatal)
+          _issue.continue = false;
+        _issue.code ?? (_issue.code = "custom");
+        if (!("input" in _issue))
+          _issue.input = payload.value;
+        _issue.inst ?? (_issue.inst = inst);
+        payload.issues.push(issue(_issue));
+      }
+    };
+    const output = def.transform(payload.value, payload);
+    if (output instanceof Promise) {
+      return output.then((output2) => {
+        payload.value = output2;
+        return payload;
+      });
+    }
+    payload.value = output;
+    return payload;
+  };
+});
+function transform(fn) {
+  return new ZodTransform({
+    type: "transform",
+    transform: fn
+  });
+}
+const ZodOptional = /* @__PURE__ */ $constructor("ZodOptional", (inst, def) => {
+  $ZodOptional.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+});
+function optional(innerType) {
+  return new ZodOptional({
+    type: "optional",
+    innerType
+  });
+}
+const ZodExactOptional = /* @__PURE__ */ $constructor("ZodExactOptional", (inst, def) => {
+  $ZodExactOptional.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+});
+function exactOptional(innerType) {
+  return new ZodExactOptional({
+    type: "optional",
+    innerType
+  });
+}
+const ZodNullable = /* @__PURE__ */ $constructor("ZodNullable", (inst, def) => {
+  $ZodNullable.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => nullableProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+});
+function nullable(innerType) {
+  return new ZodNullable({
+    type: "nullable",
+    innerType
+  });
+}
+const ZodDefault = /* @__PURE__ */ $constructor("ZodDefault", (inst, def) => {
+  $ZodDefault.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => defaultProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+  inst.removeDefault = inst.unwrap;
+});
+function _default(innerType, defaultValue) {
+  return new ZodDefault({
+    type: "default",
+    innerType,
+    get defaultValue() {
+      return typeof defaultValue === "function" ? defaultValue() : shallowClone(defaultValue);
+    }
+  });
+}
+const ZodPrefault = /* @__PURE__ */ $constructor("ZodPrefault", (inst, def) => {
+  $ZodPrefault.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => prefaultProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+});
+function prefault(innerType, defaultValue) {
+  return new ZodPrefault({
+    type: "prefault",
+    innerType,
+    get defaultValue() {
+      return typeof defaultValue === "function" ? defaultValue() : shallowClone(defaultValue);
+    }
+  });
+}
+const ZodNonOptional = /* @__PURE__ */ $constructor("ZodNonOptional", (inst, def) => {
+  $ZodNonOptional.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => nonoptionalProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+});
+function nonoptional(innerType, params) {
+  return new ZodNonOptional({
+    type: "nonoptional",
+    innerType,
+    ...normalizeParams(params)
+  });
+}
+const ZodCatch = /* @__PURE__ */ $constructor("ZodCatch", (inst, def) => {
+  $ZodCatch.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => catchProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+  inst.removeCatch = inst.unwrap;
+});
+function _catch(innerType, catchValue) {
+  return new ZodCatch({
+    type: "catch",
+    innerType,
+    catchValue: typeof catchValue === "function" ? catchValue : constantCatch(catchValue)
+  });
+}
+const ZodPipe = /* @__PURE__ */ $constructor("ZodPipe", (inst, def) => {
+  $ZodPipe.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => pipeProcessor(inst, ctx, json, params);
+  inst.in = def.in;
+  inst.out = def.out;
+});
+function pipe(in_, out) {
+  return new ZodPipe({
+    type: "pipe",
+    in: in_,
+    out
+    // ...util.normalizeParams(params),
+  });
+}
+const ZodPreprocess = /* @__PURE__ */ $constructor("ZodPreprocess", (inst, def) => {
+  ZodPipe.init(inst, def);
+  $ZodPreprocess.init(inst, def);
+});
+const ZodReadonly = /* @__PURE__ */ $constructor("ZodReadonly", (inst, def) => {
+  $ZodReadonly.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => readonlyProcessor(inst, ctx, json, params);
+  inst.unwrap = () => inst._zod.def.innerType;
+});
+function readonly(innerType) {
+  return new ZodReadonly({
+    type: "readonly",
+    innerType
+  });
+}
+const ZodCustom = /* @__PURE__ */ $constructor("ZodCustom", (inst, def) => {
+  $ZodCustom.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => customProcessor(inst, ctx, json, params);
+});
+function refine(fn, _params = {}) {
+  return /* @__PURE__ */ _refine(ZodCustom, fn, _params);
+}
+function superRefine(fn, params) {
+  return /* @__PURE__ */ _superRefine(fn, params);
+}
+function preprocess(fn, schema) {
+  return new ZodPreprocess({
+    type: "pipe",
+    in: transform(fn),
+    out: schema
+  });
+}
+const targetManifestSchema = object({
+  target: string(),
+  thing: string(),
+  provides: array(string())
+});
+const scenarioInputKindSchema = object({
+  name: string(),
+  description: string()
+});
+const subjectStateChannelSchema = object({
+  name: string(),
+  description: string()
+});
+const buildStampSchema = object({
+  coreVersion: string(),
+  coreDistHash: string()
+});
+object({
+  /** {@link DECLARED_SURFACE_FORMAT_VERSION} the document was written at. */
+  formatVersion: number().int().positive(),
+  /** Wendoo identity of the target the surface describes, as its `wendoo.json` declares it. */
+  targetIdentity: string().min(1),
+  /** The build stamp the adapter artifact this surface was baked from publishes. */
+  buildStamp: buildStampSchema,
+  /** Facts about the target world, as the adapter's own `manifest()` states them. */
+  manifest: targetManifestSchema,
+  /** Population roles a scenario may name as its subject. */
+  subjects: array(string()),
+  /** Scenario input kinds the target reads; empty when it scripts no percepts. */
+  inputKinds: array(scenarioInputKindSchema),
+  /** State channels of the subject the target reports per think; empty when it reports none. */
+  stateChannels: array(subjectStateChannelSchema)
+});
+object({ formatVersion: number().int().positive() });
+const kTileIdPlaceholder = "${tileId}";
+function pairTileDocs(content, entries) {
+  const docs = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    const markdown = content[entry.contentKey];
+    if (markdown) {
+      docs.set(entry.tileId, markdown.includes(kTileIdPlaceholder) ? markdown.split(kTileIdPlaceholder).join(entry.tileId) : markdown);
+    }
+  }
+  return docs;
+}
+function stableJson(value2) {
+  return JSON.stringify(value2, (_key, raw) => {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw))
+      return raw;
+    const record = raw;
+    return Object.fromEntries(Object.keys(record).sort().map((key) => [key, record[key]]));
+  });
+}
+const ruleSideSchema = _enum(["when", "do"]);
+const ruleTriggerSchema = _enum(["when", "otherwise", "then"]).describe('"when" is WHEN and the default, "otherwise" ELSE, "then" THEN. The first rule at a level takes only "when".');
+const ruleIdSchema = string().describe("The rule's ruleId, never its line.");
+const commandRuleIdSchema = string().describe(`The rule's ruleId, never its line, or "#N".`);
+const maxBatchCommands = 24;
+const maxPlacedTiles = 12;
+const readProjectInputSchema = object({});
+const readCatalogInputSchema = object({
+  filter: string().optional().describe("Text to find in a tile's id, label, kind or description, in any case.")
+});
+const maxOfferedLibraries = 3;
+const offerLibrariesInputSchema = object({
+  coordinates: array(string().min(1)).min(1).max(maxOfferedLibraries).describe("The <owner>/<repo> coordinates, exactly as read_libraries gives them, in the order the cards should stand.")
+});
+const readLibrariesInputSchema = object({
+  filter: string().optional().describe("Text to find in a library's coordinate, name or description, in any case.")
+});
+const suggestTilesInputSchema = discriminatedUnion("mode", [
+  object({
+    mode: literal("insert"),
+    ruleId: ruleIdSchema,
+    side: ruleSideSchema,
+    position: number().int().min(0).optional().describe("Index to insert at; the end of the side when left out.")
+  }),
+  object({
+    mode: literal("replace"),
+    ruleId: ruleIdSchema,
+    side: ruleSideSchema,
+    position: number().int().min(0).describe("Index of the tile to replace.")
+  })
+]);
+const tileRunEntrySchema = union([
+  string(),
+  object({
+    tileId: string(),
+    value: union([string(), number(), boolean()]).optional(),
+    displayFormat: string().optional(),
+    name: string().optional()
+  })
+]);
+const commandTileSchema = tileRunEntrySchema.describe("A tile id, or for a factory tile an object with what it mints.");
+const editCommandBranches = [
+  object({
+    op: literal("addRule"),
+    pageIndex: number().int().min(0).describe("The page's pageIndex. The rule goes last on it."),
+    trigger: ruleTriggerSchema.optional()
+  }),
+  object({
+    op: literal("addChildRule"),
+    parentRuleId: commandRuleIdSchema.describe('The rule it goes under, as its last child: a ruleId or "#N".'),
+    trigger: ruleTriggerSchema.optional()
+  }),
+  object({
+    op: literal("setRuleTrigger"),
+    ruleId: commandRuleIdSchema,
+    trigger: ruleTriggerSchema
+  }),
+  object({
+    op: literal("moveRule"),
+    ruleId: commandRuleIdSchema,
+    place: _enum(["before", "after", "under"]).describe(`Where it goes, seen from targetRuleId; "under" makes it that rule's last child.`),
+    targetRuleId: commandRuleIdSchema.describe('Another rule of the same page: a ruleId or "#N".')
+  }),
+  object({
+    op: literal("placeTile"),
+    ruleId: commandRuleIdSchema,
+    side: ruleSideSchema,
+    tileId: commandTileSchema,
+    position: number().int().min(0).optional().describe("Index to insert at; the end of the side when left out.")
+  }),
+  object({
+    op: literal("placeTiles"),
+    ruleId: commandRuleIdSchema,
+    side: ruleSideSchema,
+    tileIds: array(tileRunEntrySchema).min(1).max(maxPlacedTiles).describe("The tiles in order, each written as tileId takes one."),
+    position: number().int().min(0).optional().describe("Index to insert the first tile at; the end of the side when left out.")
+  }),
+  object({
+    op: literal("replaceTile"),
+    ruleId: commandRuleIdSchema,
+    side: ruleSideSchema,
+    position: number().int().min(0).describe("Index of the tile to replace."),
+    tileId: commandTileSchema
+  }),
+  object({
+    op: literal("deleteTile"),
+    ruleId: commandRuleIdSchema,
+    side: ruleSideSchema,
+    position: number().int().min(0).describe("Index of the tile to remove.")
+  }),
+  object({
+    op: literal("addPage"),
+    name: string().min(1).optional().describe("A name the person would recognize the page by.")
+  }),
+  object({
+    op: literal("deleteRule"),
+    ruleId: commandRuleIdSchema
+  }),
+  object({
+    op: literal("deletePage"),
+    pageId: string().describe("The page's pageId.")
+  })
+];
+const editCommandSchema = discriminatedUnion("op", editCommandBranches);
+const editCommandOps = new Set(editCommandBranches.map((branch) => branch.shape.op.value));
+function asRecord(value2) {
+  if (typeof value2 !== "object" || value2 === null || Array.isArray(value2))
+    return void 0;
+  return value2;
+}
+const numberFactoryTileId = brainExports.mkLiteralFactoryTileId(brainExports.CoreLiteralFactoryId.Number);
+const plainNumberPattern = /^-?\d+(\.\d+)?$/;
+function tileAsRead(entry) {
+  const mint = asRecord(entry);
+  if ((mint == null ? void 0 : mint.tileId) !== numberFactoryTileId)
+    return entry;
+  if (typeof mint.value !== "string" || !plainNumberPattern.test(mint.value))
+    return entry;
+  return { ...mint, value: Number(mint.value) };
+}
+function sameTile(one, other) {
+  const [a, b] = [one, other].map((entry) => typeof entry === "string" ? { tileId: entry } : asRecord(entry));
+  if (!a || !b)
+    return false;
+  return ["tileId", "value", "displayFormat", "name"].every((key) => a[key] === b[key]);
+}
+function commandAsRead(command, refuse) {
+  const { op, tileId: sentTile, tileIds: sentTiles, ...rest } = command;
+  if (op !== "placeTile" && op !== "placeTiles" && op !== "replaceTile")
+    return command;
+  const tileId = sentTile === null || sentTile === "" ? void 0 : tileAsRead(sentTile);
+  const tileIds2 = Array.isArray(sentTiles) ? sentTiles.map(tileAsRead) : void 0;
+  if (tileId !== void 0 && tileIds2 !== void 0 && tileIds2.length > 0) {
+    if (tileIds2.length > 1 || !sameTile(tileId, tileIds2[0]))
+      refuse([op === "placeTiles" ? "tileId" : "tileIds"]);
+  }
+  if (op === "placeTiles") {
+    if (tileIds2)
+      return { op, ...rest, tileIds: tileIds2 };
+    return sentTiles === void 0 && tileId !== void 0 ? { op, ...rest, tileIds: [tileId] } : command;
+  }
+  if (tileId !== void 0)
+    return { op, ...rest, tileId };
+  if ((tileIds2 == null ? void 0 : tileIds2.length) === 1)
+    return { op, ...rest, tileId: tileIds2[0] };
+  return op === "placeTile" && tileIds2 && tileIds2.length > 1 ? { op: "placeTiles", ...rest, tileIds: tileIds2 } : command;
+}
+function addsNothing(commands2, command) {
+  if (commands2 === null)
+    return true;
+  if (!Array.isArray(commands2) || commands2.length > 1)
+    return false;
+  if (commands2.length === 0)
+    return true;
+  const [own2, listed] = [command, asRecord(commands2[0])].map((held) => editCommandSchema.safeParse(held && commandAsRead(held, () => {
+  })));
+  return own2.success && listed.success && stableJson(own2.data) === stableJson(listed.data);
+}
+function proposalAsRead(sent, ctx) {
+  const read = (held, path) => {
+    const command = asRecord(held);
+    if (!command || !editCommandOps.has(command.op))
+      return held;
+    const refuse = (keys) => {
+      ctx.addIssue({ code: "unrecognized_keys", keys, path, input: command });
+    };
+    const { commands: commands3, ...own2 } = command;
+    if (commands3 !== void 0 && !addsNothing(commands3, own2))
+      refuse(["commands"]);
+    return commandAsRead(own2, refuse);
+  };
+  const call = asRecord(sent);
+  if (!call)
+    return sent;
+  const isList = call.op === "batch" || call.op === void 0 && "commands" in call;
+  if (!isList) {
+    if ("commands" in call && !editCommandOps.has(call.op)) {
+      ctx.addIssue({ code: "unrecognized_keys", keys: ["op"], path: [], input: call });
+      return call;
+    }
+    return { commands: [read(call, [])] };
+  }
+  const { commands: commands2 } = call;
+  return { commands: Array.isArray(commands2) ? commands2.map((held, at) => read(held, ["commands", at])) : commands2 };
+}
+const proposalSchema = object({
+  commands: array(editCommandSchema).min(1).max(maxBatchCommands).describe('Run in order. "#N" names the rule that the command at index N, counted from 0, made.')
+});
+const proposeEditInputSchema = preprocess(proposalAsRead, proposalSchema);
+const compileInputSchema = object({});
+const scenarioInputSchema = object({
+  kind: string().min(1).describe("What to deliver, from the input kinds this target reads."),
+  at: number().int().min(0).describe("Zero-based think this input is applied before."),
+  value: union([number(), boolean(), string()]).describe("What the kind is set to; a level holds until another entry of the same kind changes it.")
+});
+const simulateInputSchema = object({
+  scenario: object({
+    seed: number().int().describe("Seed for every random choice the run makes."),
+    subject: string().describe("Population role the brain under study drives, from the scenario catalog."),
+    inputs: array(scenarioInputSchema).optional().describe("Percepts to script into the run; omit to script none.")
+  }).describe("Staged world description; the run is a bounded, deterministic rehearsal."),
+  thinks: number().int().min(1).max(5e3).describe("Number of fixed-step thinks to run; an action that takes time to play out needs many of them to finish, so size the run to what the brain does.")
+});
+const toolInputSchemas = {
+  compile: compileInputSchema,
+  offer_libraries: offerLibrariesInputSchema,
+  propose_edit: proposeEditInputSchema,
+  read_catalog: readCatalogInputSchema,
+  read_libraries: readLibrariesInputSchema,
+  read_project: readProjectInputSchema,
+  simulate: simulateInputSchema,
+  suggest_tiles: suggestTilesInputSchema
+};
+const toolDescriptions = {
+  compile: "Build the whole brain and return its diagnostics.",
+  offer_libraries: "Show the person a card to add each of these libraries from. A coordinate comes back `listed`, and its card stands at the end of your message, or `unknown`, with no card and a code saying why.",
+  propose_edit: `Change the brain. This is the only way to. The commands run in order as one edit: only the brain they leave is judged, all of them land or none do, and one undo takes them all back.
+
+An edit is refused when it leaves a problem the brain did not have before. The answer then holds the diagnostic \`code\` and what it is about. A command that cannot run at all is refused with an \`error\`, what it \`named\`, and its \`commandIndex\`. A refused edit changes nothing, so send all its commands again, corrected.
+
+Put in one call what only works together. An expression has to be finished: place an operator, an opening parenthesis, \`not\` or a parameter in the same call as the tiles that complete it.
+
+A factory tile mints the tile that is placed. Write it as an object: \`tileId\` and \`value\` for a literal, \`tileId\` and \`name\` for a variable. A literal may take a \`name\` to read by, and must when its value is not readable in itself, such as a drawing. A number may take a \`displayFormat\`: default, percent, percent:N, fixed:N, thousands, time_seconds, time_seconds:N, time_ms or time_ms:N, where N is the number of decimals.
+
+addPage puts a page last, with one empty rule on it. "#N" names that rule, and "#N.page" is the page's own tile, to place after switch-page.
+
+deleteRule and moveRule take the rules nested under theirs along. Move a rule instead of deleting it and building it again: it keeps its ruleId.
+
+Before deletePage, change every other rule that switches to that page; the same call will do. The pages after it move down one pageIndex. A brain keeps at least one page.`,
+  read_catalog: "List the tiles this brain can use: what each does, its arguments, and where it may stand. `environment` holds the tiles this world installs, `document` the pages, variables and literals this brain made. A group with no match is left out.",
+  read_libraries: "List the libraries the person can add to this project: what each adds, and whether it is installed. The tiles of an installed one are in read_catalog. Those of any other cannot be read until the person adds it.",
+  read_project: "Read the brain as it stands: its pages, their rules, and the tiles on each side of a rule. Call it when the brain may have changed since you last saw it.",
+  simulate: "Run the compiled brain in a bounded rehearsal and return what happened: which rules fired, what their WHEN evaluated to, which actions ran, and how the state of the thing changed. Call before claiming the brain does something. A call reported as pending had not finished when the run ended: run more thinks before concluding anything from what did not appear.",
+  suggest_tiles: "List the tiles that fit at one position of a rule side. Only the tiles before the position are read. `insert` asks for a tile to put in there, `replace` for one to put in place of the tile there. Call it when you are not certain that a tile fits. A tile offered may leave the expression unfinished, or the tiles behind it wrong: complete or change those in the same propose_edit call."
+};
+const jsonSchemaTarget = "draft-2020-12";
+function discriminatorOf(branches) {
+  var _a2;
+  const first = ((_a2 = branches[0]) == null ? void 0 : _a2.properties) ?? {};
+  return Object.keys(first).find((name) => branches.every((branch) => {
+    var _a3, _b;
+    return typeof ((_b = (_a3 = branch.properties) == null ? void 0 : _a3[name]) == null ? void 0 : _b.const) === "string";
+  }));
+}
+function takenProperties(branch, discriminator) {
+  return branchProperties(branch, discriminator).map((name) => {
+    var _a2;
+    return ((_a2 = branch.required) == null ? void 0 : _a2.includes(name)) ? name : `${name}?`;
+  });
+}
+function branchProperties(branch, discriminator) {
+  return Object.keys(branch.properties ?? {}).filter((name) => name !== discriminator);
+}
+function branchValue(branch, discriminator) {
+  var _a2;
+  return ((_a2 = branch.properties) == null ? void 0 : _a2[discriminator]).const;
+}
+function mergedDescription(branches, discriminator, property) {
+  const described = branches.flatMap((branch) => {
+    var _a2;
+    const { description } = ((_a2 = branch.properties) == null ? void 0 : _a2[property]) ?? {};
+    return description === void 0 ? [] : [{ value: branchValue(branch, discriminator), description }];
+  });
+  if (described.length === 0)
+    return void 0;
+  const wordings = new Set(described.map((entry) => entry.description));
+  if (wordings.size === 1)
+    return described[0].description;
+  return described.map((entry) => `${entry.value}: ${entry.description}`).join(" ");
+}
+function flattenUnion(branches, discriminator) {
+  var _a2;
+  const properties = {
+    [discriminator]: {
+      type: "string",
+      enum: branches.map((branch) => branchValue(branch, discriminator)),
+      description: branches.map((branch) => `${branchValue(branch, discriminator)} takes ${takenProperties(branch, discriminator).join(", ")}`).join("; ")
+    }
+  };
+  for (const branch of branches) {
+    for (const name of branchProperties(branch, discriminator)) {
+      if (name in properties)
+        continue;
+      const shape = (_a2 = branch.properties) == null ? void 0 : _a2[name];
+      const description = mergedDescription(branches, discriminator, name);
+      properties[name] = flattenedShape(description === void 0 ? shape : { ...shape, description });
+    }
+  }
+  return { type: "object", properties, required: [discriminator], additionalProperties: false };
+}
+function flattenedShape(shape) {
+  const { oneOf, ...rest } = shape;
+  const discriminator = oneOf && discriminatorOf(oneOf);
+  if (discriminator)
+    return { ...rest, ...flattenUnion(oneOf, discriminator) };
+  const { items, properties } = shape;
+  return {
+    ...shape,
+    ...items ? { items: flattenedShape(items) } : {},
+    ...properties ? { properties: Object.fromEntries(Object.entries(properties).map(([key, held]) => [key, flattenedShape(held)])) } : {}
+  };
+}
+function inputSchemaOf(name) {
+  const { $schema: _draft, ...schema } = toJSONSchema(toolInputSchemas[name], {
+    target: jsonSchemaTarget,
+    override: ({ jsonSchema }) => {
+      if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER)
+        delete jsonSchema.maximum;
+      if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER)
+        delete jsonSchema.minimum;
+    }
+  });
+  return flattenedShape(schema);
+}
+Object.keys(toolInputSchemas).sort().map((name) => ({
+  name,
+  description: toolDescriptions[name],
+  inputSchema: inputSchemaOf(name)
+}));
+var compilerExports = /* @__PURE__ */ requireCompiler();
+({
+  ...compilerExports.ParseDiagCode,
+  ...compilerExports.TypeDiagCode,
+  ...compilerExports.CompilationDiagCode,
+  ...compilerExports.LinkDiagCode
+});
+const acceptedDiagCodes = [compilerExports.TypeDiagCode.DataTypeConverted];
+function codesOf(enumObject) {
+  const codes = [];
+  for (const value2 of Object.values(enumObject)) {
+    if (typeof value2 === "number")
+      codes.push(value2);
+  }
+  return codes;
+}
+function proposalVerdict(code) {
+  return acceptedDiagCodes.includes(code) ? "accept" : "reject";
+}
+[
+  ...codesOf(compilerExports.ParseDiagCode),
+  ...codesOf(compilerExports.TypeDiagCode),
+  ...codesOf(compilerExports.CompilationDiagCode),
+  ...codesOf(compilerExports.LinkDiagCode)
+].map((code) => ({
+  code,
+  coreSeverity: compilerExports.diagnosticSeverity(code),
+  verdict: proposalVerdict(code)
+}));
+/* @__PURE__ */ new Map([
+  [runtimeExports.CoreTypeIds.Number, "number"],
+  [runtimeExports.CoreTypeIds.String, "string"],
+  [runtimeExports.CoreTypeIds.Boolean, "boolean"]
+]);
+/* @__PURE__ */ new Set([
+  compilerExports.ParseDiagCode.UnexpectedExpressionAfterExpression,
+  compilerExports.ParseDiagCode.UnexpectedActionCallAfterExpression,
+  compilerExports.ParseDiagCode.UnexpectedTokenKindInExpression,
+  compilerExports.ParseDiagCode.UnexpectedOperatorInExpression,
+  compilerExports.ParseDiagCode.UnexpectedControlFlowInExpression,
+  compilerExports.ParseDiagCode.ShaperWithoutSignal,
+  compilerExports.ParseDiagCode.ShaperOutsideChain,
+  compilerExports.ParseDiagCode.ValueShaperAfterChain
+]);
 var EcosimFuncId = /* @__PURE__ */ ((EcosimFuncId2) => {
   EcosimFuncId2[EcosimFuncId2["Vector2Add"] = 1024] = "Vector2Add";
   EcosimFuncId2[EcosimFuncId2["Vector2Sub"] = 1025] = "Vector2Sub";
@@ -34013,6 +40945,7 @@ var EcosimFuncId = /* @__PURE__ */ ((EcosimFuncId2) => {
   EcosimFuncId2[EcosimFuncId2["ActuatorSay"] = 1047] = "ActuatorSay";
   EcosimFuncId2[EcosimFuncId2["ActuatorShoot"] = 1048] = "ActuatorShoot";
   EcosimFuncId2[EcosimFuncId2["ActuatorTurn"] = 1049] = "ActuatorTurn";
+  EcosimFuncId2[EcosimFuncId2["ConvActorRefToString"] = 1050] = "ConvActorRefToString";
   return EcosimFuncId2;
 })(EcosimFuncId || {});
 var EcosimTypeAtomId = /* @__PURE__ */ ((EcosimTypeAtomId2) => {
@@ -34265,6 +41198,19 @@ function registerTypes(api) {
           return mkVector2Value(ctx, new appExports.Vector2(actor.sprite.x, actor.sprite.y));
         }
         return mkVector2Value(ctx, new appExports.Vector2(0, 0));
+      }
+    }
+  });
+  api.registerConversion({
+    id: EcosimFuncId.ConvActorRefToString,
+    fromType: EcosimTypeIds.ActorRef,
+    toType: appExports.CoreTypeIds.String,
+    cost: 3,
+    fn: {
+      exec: (ctx, args) => {
+        const value2 = args.get(0);
+        const actor = resolveActor(value2, ctx);
+        return { t: appExports.NativeType.String, v: actor ? `${actor.archetype} ${actor.actorId}` : "" };
       }
     }
   });
@@ -34569,6 +41515,26 @@ function resolveTargetActor(ctx, args, actorRefSlotId) {
   const targetId = targetActorVar == null ? void 0 : targetActorVar.v;
   return targetId !== void 0 ? getActor(ctx, targetId) : void 0;
 }
+const RULE_TARGET_VARIABLES = ["targetActor", "targetPos", "targetActors", "targetPositions"];
+function setRuleTarget(ctx, target, found) {
+  var _a2;
+  const targetPos = new appExports.Vector2(target.sprite.x, target.sprite.y);
+  const live = found.filter((actor) => !!actor.sprite.body);
+  appExports.setRuleVariable(ctx, "targetActors", appExports.mkListValue("", appExports.List.from(live.map((actor) => appExports.mkNumberValue(actor.actorId)))));
+  appExports.setRuleVariable(
+    ctx,
+    "targetPositions",
+    appExports.mkListValue("", appExports.List.from(live.map((actor) => mkVector2Value(ctx, new appExports.Vector2(actor.sprite.x, actor.sprite.y)))))
+  );
+  appExports.setRuleVariable(ctx, "targetActor", appExports.mkNumberValue(target.actorId));
+  appExports.setRuleVariable(ctx, "targetPos", mkVector2Value(ctx, targetPos));
+  (_a2 = getSelf(ctx)) == null ? void 0 : _a2.debugTargetPositions.set(target.actorId, targetPos);
+}
+function clearRuleTarget(ctx) {
+  for (const name of RULE_TARGET_VARIABLES) {
+    appExports.setRuleVariable(ctx, name, appExports.NIL_VALUE);
+  }
+}
 const __vite_import_meta_env__ = { "BASE_URL": "/" };
 function staticAssetUrl(path) {
   const env = __vite_import_meta_env__;
@@ -34620,49 +41586,36 @@ const callDef$6 = appExports.mkCallDef(appExports.bag(appExports.optional(appExp
 const kActorKindCarnivoreSlotId$1 = appExports.getSlotId(callDef$6, Carnivore$1);
 const kActorKindHerbivoreSlotId$1 = appExports.getSlotId(callDef$6, Herbivore$1);
 const kActorKindPlantSlotId$1 = appExports.getSlotId(callDef$6, Plant$1);
+function findBumpedActor(self2, args) {
+  let archetypeFilter;
+  if (hasArg(args, kActorKindCarnivoreSlotId$1)) {
+    archetypeFilter = "carnivore";
+  } else if (hasArg(args, kActorKindHerbivoreSlotId$1)) {
+    archetypeFilter = "herbivore";
+  } else if (hasArg(args, kActorKindPlantSlotId$1)) {
+    archetypeFilter = "plant";
+  }
+  for (const otherActorId of self2.bumpQueue) {
+    const otherActor = self2.engine.getActorById(otherActorId);
+    if (!otherActor) continue;
+    if (archetypeFilter !== void 0 && otherActor.archetype !== archetypeFilter) continue;
+    return otherActor;
+  }
+  return void 0;
+}
 function execBump(ctx, args) {
   try {
     const self2 = getSelf(ctx);
-    if (!self2) {
-      return appExports.FALSE_VALUE;
+    const bumped = self2 ? findBumpedActor(self2, args) : void 0;
+    if (bumped) {
+      setRuleTarget(ctx, bumped, [bumped]);
+      return appExports.TRUE_VALUE;
     }
-    const hasBumped = self2.bumpQueue.size > 0;
-    if (!hasBumped) {
-      return appExports.FALSE_VALUE;
-    }
-    const bHasCarnivoreFilter = hasArg(args, kActorKindCarnivoreSlotId$1);
-    const bHasHerbivoreFilter = hasArg(args, kActorKindHerbivoreSlotId$1);
-    const bHasPlantFilter = hasArg(args, kActorKindPlantSlotId$1);
-    let filteredBumps = self2.bumpQueue;
-    let archetypeFilter;
-    if (bHasCarnivoreFilter) {
-      archetypeFilter = "carnivore";
-    } else if (bHasHerbivoreFilter) {
-      archetypeFilter = "herbivore";
-    } else if (bHasPlantFilter) {
-      archetypeFilter = "plant";
-    }
-    if (archetypeFilter) {
-      const filtered = Array.from(self2.bumpQueue).filter((otherActorId) => {
-        const otherActor = self2.engine.getActorById(otherActorId);
-        return (otherActor == null ? void 0 : otherActor.archetype) === archetypeFilter;
-      });
-      if (filtered.length === 0) {
-        return appExports.FALSE_VALUE;
-      }
-      filteredBumps = filtered;
-    }
-    const bumpedActorId = filteredBumps[Symbol.iterator]().next().value;
-    appExports.setRuleVariable(ctx, "targetActor", appExports.mkNumberValue(bumpedActorId));
-    const bumpedActor = self2.engine.getActorById(bumpedActorId);
-    if (bumpedActor) {
-      self2.debugTargetPositions.set(bumpedActor.actorId, new appExports.Vector2(bumpedActor.sprite.x, bumpedActor.sprite.y));
-    }
-    return appExports.TRUE_VALUE;
   } catch (error2) {
     appExports.logger.error("Error executing bump sensor:", error2);
-    return appExports.FALSE_VALUE;
   }
+  clearRuleTarget(ctx);
+  return appExports.FALSE_VALUE;
 }
 const fnBump = {
   ...EcosimHostActions.Bump,
@@ -34701,6 +41654,8 @@ const AnonActorRef$3 = appExports.param(TileIds.Parameter.AnonymousActorRef, {
 const callDef$5 = appExports.mkCallDef(appExports.bag(appExports.optional(AnonActorRef$3)));
 const kAnonActorRefSlotId$3 = appExports.getSlotId(callDef$5, AnonActorRef$3);
 const EAT_COOLDOWN_MS = 1e3;
+const BITE_ENERGY = 30;
+const EAT_REACH_PX = 10;
 function initEat(ctx) {
   appExports.setCallSiteState(ctx, { nextEatTime: 0 });
 }
@@ -34725,7 +41680,12 @@ function execEat(ctx, args) {
     if (!prey.includes(actor.archetype)) {
       return appExports.FALSE_VALUE;
     }
-    const BITE_ENERGY = 30;
+    const dx = actor.sprite.x - self2.sprite.x;
+    const dy = actor.sprite.y - self2.sprite.y;
+    const gap = Math.sqrt(dx * dx + dy * dy) - actorBodyRadius(self2.archetype) - actorBodyRadius(actor.archetype);
+    if (gap > EAT_REACH_PX) {
+      return appExports.FALSE_VALUE;
+    }
     const gained = actor.drainEnergy(BITE_ENERGY);
     self2.gainEnergy(gained);
     state.nextEatTime = now + EAT_COOLDOWN_MS;
@@ -34879,11 +41839,12 @@ class Mover {
     };
   }
 }
+const HALF_TURN_TOLERANCE = 1e-9;
 function angleDiff(from, to) {
   let diff = to - from;
   while (diff > Math.PI) diff -= 2 * Math.PI;
   while (diff < -Math.PI) diff += 2 * Math.PI;
-  return diff;
+  return Math.PI - Math.abs(diff) < HALF_TURN_TOLERANCE ? Math.PI : diff;
 }
 function steerToward(self2, targetPos, weight, speedMultiplier = 1) {
   const dx = targetPos.X - self2.sprite.x;
@@ -34927,12 +41888,10 @@ function steerAvoid(self2, targetPos, weight, speedMultiplier = 1) {
     return { turn: 0, forward: 0, weight: 0, label: "steerAvoid" };
   }
   const linearT = clamp((outerRadius - dist) / (outerRadius - innerRadius), 0, 1);
-  const angleToTarget = Math.atan2(dy, dx);
-  const diff = angleDiff(self2.sprite.rotation, angleToTarget);
-  const turnAway = diff >= 0 ? -1 : 1;
-  const turn = turnAway * linearT;
   const awayAngle = Math.atan2(-dy, -dx);
   const awayDiff = angleDiff(self2.sprite.rotation, awayAngle);
+  const turnAway = awayDiff >= 0 ? 1 : -1;
+  const turn = turnAway * linearT;
   const forwardEscape = dist < innerRadius ? clamp(1 - Math.abs(awayDiff) / Math.PI, 0, 1) * linearT : 0;
   return {
     turn,
@@ -35324,94 +42283,76 @@ const kDistanceNearbySlotId = appExports.getSlotId(callDef$2, Nearby);
 const kDistanceFarAwaySlotId = appExports.getSlotId(callDef$2, FarAway);
 const kNearbyDistanceThresholdSq = 100 * 100;
 const kFarAwayDistanceThresholdSq = 300 * 300;
+function findSighting(self2, args) {
+  if (self2.sightQueue.length === 0) {
+    return void 0;
+  }
+  const bHasCarnivoreFilter = hasArg(args, kActorKindCarnivoreSlotId);
+  const bHasHerbivoreFilter = hasArg(args, kActorKindHerbivoreSlotId);
+  const bHasPlantFilter = hasArg(args, kActorKindPlantSlotId);
+  let nearbyThresholdSq = kNearbyDistanceThresholdSq;
+  let farAwayThresholdSq = kFarAwayDistanceThresholdSq;
+  const nearbyCount = appExports.extractNumberValue(args.at(kDistanceNearbySlotId)) ?? 0;
+  const farAwayCount = appExports.extractNumberValue(args.at(kDistanceFarAwaySlotId)) ?? 0;
+  if (nearbyCount > 0) {
+    nearbyThresholdSq = kNearbyDistanceThresholdSq / nearbyCount;
+  }
+  if (farAwayCount > 0) {
+    farAwayThresholdSq = kFarAwayDistanceThresholdSq * farAwayCount;
+  }
+  let archetype;
+  if (bHasCarnivoreFilter) {
+    archetype = "carnivore";
+  } else if (bHasHerbivoreFilter) {
+    archetype = "herbivore";
+  } else if (bHasPlantFilter) {
+    archetype = "plant";
+  }
+  const filteredSightQueue = [];
+  const needsArchetypeFilter = archetype !== void 0;
+  const needsNearby = nearbyCount > 0;
+  const needsFarAway = !needsNearby && farAwayCount > 0;
+  for (let i = 0; i < self2.sightQueue.length; i++) {
+    const sr = self2.sightQueue[i];
+    if (sr.actor.isDying) continue;
+    if (needsArchetypeFilter && sr.actor.archetype !== archetype) continue;
+    if (needsNearby && sr.distanceSq > nearbyThresholdSq) continue;
+    if (needsFarAway && sr.distanceSq < farAwayThresholdSq) continue;
+    filteredSightQueue.push(sr);
+  }
+  if (filteredSightQueue.length === 0) {
+    return void 0;
+  }
+  let nearestIdx = 0;
+  let nearestDistSq = filteredSightQueue[0].distanceSq;
+  for (let i = 1; i < filteredSightQueue.length; i++) {
+    if (filteredSightQueue[i].distanceSq < nearestDistSq) {
+      nearestDistSq = filteredSightQueue[i].distanceSq;
+      nearestIdx = i;
+    }
+  }
+  return { nearest: filteredSightQueue[nearestIdx], passed: filteredSightQueue };
+}
 function execSee(ctx, args) {
   try {
     const self2 = getSelf(ctx);
     if (!self2) {
       console.warn("See sensor invoked without an actor in context");
-      return appExports.FALSE_VALUE;
     }
-    const hasSeen = self2.sightQueue.length > 0;
-    if (!hasSeen) {
-      return appExports.FALSE_VALUE;
+    const sighting = self2 ? findSighting(self2, args) : void 0;
+    if (sighting) {
+      setRuleTarget(
+        ctx,
+        sighting.nearest.actor,
+        sighting.passed.map((sr) => sr.actor)
+      );
+      return appExports.TRUE_VALUE;
     }
-    const bHasCarnivoreFilter = hasArg(args, kActorKindCarnivoreSlotId);
-    const bHasHerbivoreFilter = hasArg(args, kActorKindHerbivoreSlotId);
-    const bHasPlantFilter = hasArg(args, kActorKindPlantSlotId);
-    let nearbyThresholdSq = kNearbyDistanceThresholdSq;
-    let farAwayThresholdSq = kFarAwayDistanceThresholdSq;
-    const nearbyCount = appExports.extractNumberValue(args.at(kDistanceNearbySlotId)) ?? 0;
-    const farAwayCount = appExports.extractNumberValue(args.at(kDistanceFarAwaySlotId)) ?? 0;
-    if (nearbyCount > 0) {
-      nearbyThresholdSq = kNearbyDistanceThresholdSq / nearbyCount;
-    }
-    if (farAwayCount > 0) {
-      farAwayThresholdSq = kFarAwayDistanceThresholdSq * farAwayCount;
-    }
-    let sightResult;
-    let archetype;
-    if (bHasCarnivoreFilter) {
-      archetype = "carnivore";
-    } else if (bHasHerbivoreFilter) {
-      archetype = "herbivore";
-    } else if (bHasPlantFilter) {
-      archetype = "plant";
-    }
-    const filteredSightQueue = [];
-    const needsArchetypeFilter = archetype !== void 0;
-    const needsNearby = nearbyCount > 0;
-    const needsFarAway = !needsNearby && farAwayCount > 0;
-    for (let i = 0; i < self2.sightQueue.length; i++) {
-      const sr = self2.sightQueue[i];
-      if (sr.actor.isDying) continue;
-      if (needsArchetypeFilter && sr.actor.archetype !== archetype) continue;
-      if (needsNearby && sr.distanceSq > nearbyThresholdSq) continue;
-      if (needsFarAway && sr.distanceSq < farAwayThresholdSq) continue;
-      filteredSightQueue.push(sr);
-    }
-    if (filteredSightQueue.length > 0) {
-      let nearestIdx = 0;
-      let nearestDistSq = filteredSightQueue[0].distanceSq;
-      for (let i = 1; i < filteredSightQueue.length; i++) {
-        if (filteredSightQueue[i].distanceSq < nearestDistSq) {
-          nearestDistSq = filteredSightQueue[i].distanceSq;
-          nearestIdx = i;
-        }
-      }
-      sightResult = filteredSightQueue[nearestIdx];
-    }
-    if (!sightResult) {
-      return appExports.FALSE_VALUE;
-    }
-    const seenActor = sightResult.actor;
-    let targetPos;
-    try {
-      targetPos = new appExports.Vector2(seenActor.sprite.x, seenActor.sprite.y);
-    } catch (error2) {
-      return appExports.FALSE_VALUE;
-    }
-    const seenActors = filteredSightQueue.filter((sr) => !!sr.actor.sprite.body).map((sr) => sr.actor);
-    appExports.setRuleVariable(
-      ctx,
-      "targetActors",
-      appExports.mkListValue("", appExports.List.from(seenActors.map((actor) => appExports.mkNumberValue(actor.actorId))))
-    );
-    appExports.setRuleVariable(
-      ctx,
-      "targetPositions",
-      appExports.mkListValue(
-        "",
-        appExports.List.from(seenActors.map((actor) => mkVector2Value(ctx, new appExports.Vector2(actor.sprite.x, actor.sprite.y))))
-      )
-    );
-    appExports.setRuleVariable(ctx, "targetActor", appExports.mkNumberValue(seenActor.actorId));
-    appExports.setRuleVariable(ctx, "targetPos", mkVector2Value(ctx, targetPos));
-    self2.debugTargetPositions.set(seenActor.actorId, targetPos);
-    return appExports.TRUE_VALUE;
   } catch (error2) {
     appExports.logger.error("Error executing see sensor:", error2);
-    return appExports.FALSE_VALUE;
   }
+  clearRuleTarget(ctx);
+  return appExports.FALSE_VALUE;
 }
 const fnSee = {
   ...EcosimHostActions.See,
@@ -35482,17 +42423,16 @@ function launchBlip(ctx, args) {
   try {
     const self2 = getSelf(ctx);
     if (!self2) return false;
+    let rate = DEFAULT_SHOOT_RATE;
+    const rateValue = args.at(kRateSlotId);
+    if (rateValue && appExports.isNumberValue(rateValue)) {
+      rate = clampShootRate(rateValue.v);
+    }
+    if (rate <= 0) return false;
     const now = self2.engine.simTime;
     const state = appExports.getCallSiteState(ctx);
     if (now < state.nextShootTime) return false;
-    let cooldown2 = 1e3 / DEFAULT_SHOOT_RATE;
-    const rateValue = args.at(kRateSlotId);
-    if (rateValue && appExports.isNumberValue(rateValue)) {
-      cooldown2 = 1e3 / clampShootRate(rateValue.v);
-    }
     const target = resolveTargetActor(ctx, args, kAnonActorRefSlotId$1);
-    if (self2.energy < SHOOT_ENERGY_COST) return false;
-    self2.drainEnergy(SHOOT_ENERGY_COST);
     let dirX;
     let dirY;
     if (target) {
@@ -35507,8 +42447,10 @@ function launchBlip(ctx, args) {
       dirX = Math.cos(angle);
       dirY = Math.sin(angle);
     }
+    if (self2.energy < SHOOT_ENERGY_COST) return false;
     const blip = self2.engine.spawnBlip(self2.actorId, self2.sprite.x, self2.sprite.y, dirX, dirY);
     if (!blip) return false;
+    self2.drainEnergy(SHOOT_ENERGY_COST);
     const body = self2.sprite.body;
     if (body) {
       const dv = SHOOT_KICKBACK_IMPULSE / body.mass;
@@ -35520,7 +42462,7 @@ function launchBlip(ctx, args) {
         self2.sprite.setVelocity(body.velocity.x + kickX, body.velocity.y + kickY);
       }
     }
-    state.nextShootTime = now + cooldown2;
+    state.nextShootTime = now + 1e3 / rate;
     return true;
   } catch (error2) {
     appExports.logger.error("Error executing shoot action:", error2);
@@ -35628,6 +42570,18 @@ const ANGLE_NORTH = -Math.PI / 2;
 const ANGLE_SOUTH = Math.PI / 2;
 const ANGLE_EAST = 0;
 const ANGLE_WEST = Math.PI;
+function initTurn(ctx) {
+  appExports.setCallSiteState(ctx, { aroundGoal: void 0, aroundTick: -1 });
+}
+function turnAround(ctx, self2, weight, speedMultiplier) {
+  const state = appExports.getCallSiteState(ctx);
+  const tick = self2.engine.tickCount;
+  if (state.aroundGoal === void 0 || tick - state.aroundTick > 1) {
+    state.aroundGoal = self2.sprite.rotation + Math.PI;
+  }
+  state.aroundTick = tick;
+  return turnToAngle(self2, state.aroundGoal, weight, speedMultiplier);
+}
 function computeSteering(ctx, args, self2) {
   const speedMultiplier = getSpeedMultiplier(args);
   const weight = getWeight(args);
@@ -35640,8 +42594,7 @@ function computeSteering(ctx, args, self2) {
     return targetPos ? turnAwayFrom(self2, targetPos, weight, speedMultiplier) : void 0;
   }
   if (hasArg(args, kAroundSlotId)) {
-    const oppositeAngle = self2.sprite.rotation + Math.PI;
-    return turnToAngle(self2, oppositeAngle, weight, speedMultiplier);
+    return turnAround(ctx, self2, weight, speedMultiplier);
   }
   if (hasArg(args, kLeftSlotId)) {
     return { turn: -1, forward: 0, weight, speedMultiplier, label: "turnLeft" };
@@ -35673,7 +42626,7 @@ function execTurn(ctx, args) {
 const fnTurn = {
   ...EcosimHostActions.Turn,
   callDef,
-  fn: { exec: execTurn },
+  fn: { onInitialized: initTurn, exec: execTurn },
   isAsync: false,
   metadata: { label: "turn", iconUrl: `${ICON_BASE}/turn.svg` }
 };
@@ -35989,166 +42942,182 @@ const appTileDocs = [
   // -- Sensors ---------------------------------------------------------------
   {
     tileId: "tile.sensor->sensor.see",
-    tags: ["vision", "detection", "perception"],
+    tags: ["vision", "sight", "target"],
     category: "Sensors",
     contentKey: "see"
   },
   {
     tileId: "tile.sensor->sensor.bump",
-    tags: ["contact", "collision", "perception"],
+    tags: ["touch", "contact", "collision", "target"],
     category: "Sensors",
     contentKey: "bump"
   },
   // -- Actuators -------------------------------------------------------------
   {
     tileId: "tile.actuator->actuator.move",
-    tags: ["movement", "locomotion", "action"],
+    tags: ["movement", "speed", "steering", "wander"],
     category: "Actuators",
     contentKey: "move"
   },
   {
     tileId: "tile.actuator->actuator.eat",
-    tags: ["feeding", "consumption", "action"],
+    tags: ["food", "bite", "energy"],
     category: "Actuators",
     contentKey: "eat"
   },
   {
     tileId: "tile.actuator->actuator.turn",
-    tags: ["rotation", "direction", "action"],
+    tags: ["rotation", "direction", "facing", "compass"],
     category: "Actuators",
     contentKey: "turn"
   },
   {
     tileId: "tile.actuator->actuator.say",
-    tags: ["speech", "display", "action"],
+    tags: ["speech bubble", "text", "message"],
     category: "Actuators",
     contentKey: "say"
   },
   {
     tileId: "tile.actuator->actuator.shoot",
-    tags: ["projectile", "attack", "action"],
+    tags: ["blip", "projectile", "energy"],
     category: "Actuators",
     contentKey: "shoot"
   },
   // -- Outputs ---------------------------------------------------------------
   {
     tileId: "tile.out->boolean:<boolean>.shot fired",
-    tags: ["projectile", "outcome", "output"],
+    tags: ["shoot", "blip", "output"],
     category: "Actuators",
     contentKey: "output-shot-fired"
   },
-  // -- Parameters & Modifiers: entity type modifiers -------------------------
+  // -- Parameters & Modifiers: kind modifiers ---------------------------------
   {
     tileId: "tile.modifier->modifier.actor_kind.carnivore",
-    tags: ["entity type", "carnivore", "filter"],
+    tags: ["kind", "carnivore", "actor"],
     category: "Parameters & Modifiers",
     contentKey: "modifier-carnivore"
   },
   {
     tileId: "tile.modifier->modifier.actor_kind.herbivore",
-    tags: ["entity type", "herbivore", "filter"],
+    tags: ["kind", "herbivore", "actor"],
     category: "Parameters & Modifiers",
     contentKey: "modifier-herbivore"
   },
   {
     tileId: "tile.modifier->modifier.actor_kind.plant",
-    tags: ["entity type", "plant", "filter"],
+    tags: ["kind", "plant", "actor"],
     category: "Parameters & Modifiers",
     contentKey: "modifier-plant"
   },
   // -- Parameters & Modifiers: distance modifiers ----------------------------
   {
     tileId: "tile.modifier->modifier.distance.nearby",
-    tags: ["distance", "range", "filter"],
+    tags: ["distance", "range", "see"],
     category: "Parameters & Modifiers",
     contentKey: "modifier-nearby"
   },
   {
     tileId: "tile.modifier->modifier.distance.faraway",
-    tags: ["distance", "range", "filter"],
+    tags: ["distance", "range", "see"],
     category: "Parameters & Modifiers",
     contentKey: "modifier-faraway"
   },
   // -- Parameters & Modifiers: parameters ------------------------------------
   {
     tileId: "tile.parameter->parameter.duration",
-    tags: ["time", "duration", "parameter"],
+    tags: ["time", "seconds", "speech bubble"],
     category: "Parameters & Modifiers",
     contentKey: "parameter-duration"
   },
   {
     tileId: "tile.parameter->parameter.priority",
-    tags: ["priority", "rules", "parameter"],
+    tags: ["priority", "steering", "weight"],
     category: "Parameters & Modifiers",
     contentKey: "parameter-priority"
   },
   {
     tileId: "tile.parameter->parameter.rate",
-    tags: ["rate", "frequency", "parameter"],
+    tags: ["rate", "shots per second", "shoot"],
     category: "Parameters & Modifiers",
     contentKey: "parameter-rate"
   },
   // -- Variables: app-type variable factories --------------------------------
   {
     tileId: "tile.var.factory->struct:<Vector2>",
-    tags: ["variables", "vector2", "position", "factory"],
+    tags: ["variable", "vector2", "vec2", "position", "place", "x", "y"],
     category: "Variables",
     contentKey: "var-factory-vector2"
   },
   {
     tileId: "tile.var.factory->struct:<ActorRef>",
-    tags: ["variables", "actor", "reference", "factory"],
+    tags: ["variable", "actor", "remember", "target"],
     category: "Variables",
     contentKey: "var-factory-actorRef"
   },
   // -- Accessors: Vector2 fields ---------------------------------------------
   {
     tileId: "tile.accessor->struct:<Vector2>->x",
-    tags: ["accessor", "vector2", "x", "position"],
+    tags: ["vector2", "position", "horizontal", "left", "right"],
     category: "Accessors",
     contentKey: "accessor-vector2-x"
   },
   {
     tileId: "tile.accessor->struct:<Vector2>->y",
-    tags: ["accessor", "vector2", "y", "position"],
+    tags: ["vector2", "position", "vertical", "up", "down"],
     category: "Accessors",
     contentKey: "accessor-vector2-y"
   },
   // -- Accessors: ActorRef fields --------------------------------------------
   {
     tileId: "tile.accessor->struct:<ActorRef>->id",
-    tags: ["accessor", "actor", "id", "identity"],
+    tags: ["actor", "number", "identity", "same actor"],
     category: "Accessors",
     contentKey: "accessor-actorRef-id"
   },
   {
     tileId: "tile.accessor->struct:<ActorRef>->position",
-    tags: ["accessor", "actor", "position", "location"],
+    tags: ["actor", "vector2", "location", "place", "move to", "teleport"],
     category: "Accessors",
     contentKey: "accessor-actorRef-position"
   },
   {
     tileId: "tile.accessor->struct:<ActorRef>->energy pct",
-    tags: ["accessor", "actor", "energy", "health"],
+    tags: ["actor", "energy", "health", "hungry", "percent"],
     category: "Accessors",
     contentKey: "accessor-actorRef-energy-pct"
   },
   // -- Literals: actor references --------------------------------------------
   {
     tileId: "tile.literal->struct:<ActorRef>->me",
-    tags: ["literal", "actor", "self", "reference"],
+    tags: ["actor", "self", "myself"],
     category: "Literals",
     contentKey: "literal-me"
   },
   {
     tileId: "tile.literal->struct:<ActorRef>->it",
-    tags: ["literal", "actor", "target", "reference"],
+    tags: ["actor", "target", "see", "bump"],
     category: "Literals",
     contentKey: "literal-it"
   }
 ];
+const manifest = {
+  target: "ecosim, a top-down world of creatures",
+  thing: "their creature",
+  provides: [
+    "A creature can see other creatures in front of it and can feel a bump when one touches it.",
+    "A creature can move, turn, eat, shoot, and say something out loud.",
+    "Creatures come in three kinds: carnivores, herbivores, and plants."
+  ]
+};
+function ecosimTargetFacts(tileDocContent) {
+  return {
+    manifest: () => manifest,
+    modules: () => [createEcosimModule()],
+    tileDocs: () => pairTileDocs(tileDocContent, appTileDocs)
+  };
+}
 var define_SHIPPED_BRAIN_DEFS_default = { carnivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJDYXJuaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJjaG9tcCEiLAogICAgICAidmFsdWVMYWJlbCI6ICJjaG9tcCEiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAicGFnZSIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJsYWJlbCI6ICJIdW50IgogICAgfQogIF0sCiAgInBhZ2VzIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJuYW1lIjogIkh1bnQiLAogICAgICAicnVsZXMiOiBbCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLmJ1bXAiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5jaG9tcCEiLAogICAgICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIuZHVyYXRpb24iLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+bnVtYmVyOjxudW1iZXI+LT4wLjVbdGltZV9zZWNvbmRzXSIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICJjb21tZW50IjogIlNheSBcImNob21wIVwiIGJyaWVmbHkiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJXaGVuIEkgYnVtcCBhIGhlcmJpdm9yZSwgZWF0IGl0LiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5zZWUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IubW92ZSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIKICAgICAgICAgIF0sCiAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAiZG8iOiBbCiAgICAgICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+c3dpdGNoLXBhZ2UiLAogICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5hbmQgc3RvcCBleGVjdXRpbmcgcnVsZXMuIHJlc3RhcnQgYXQgdGhlIHRvcCBvZiB0aGUgcGFnZSBpbiB0aGUgbmV4dCBmcmFtZSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBzZWUgYSBoZXJiaXZvcmUsIG1vdmUgdG93YXJkIGl0IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", herbivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJIZXJiaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJub20hIiwKICAgICAgInZhbHVlTGFiZWwiOiAibm9tISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogIm51bWJlcjo8bnVtYmVyPiIsCiAgICAgICJ2YWx1ZSI6IDAuNzUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNzUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJwZXJjZW50IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAic3RyaW5nOjxzdHJpbmc+IiwKICAgICAgInZhbHVlIjogInlpa2VzISIsCiAgICAgICJ2YWx1ZUxhYmVsIjogInlpa2VzISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogInBhZ2UiLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibGFiZWwiOiAiRm9yYWdlICYgU3Vydml2ZSIKICAgIH0KICBdLAogICJwYWdlcyI6IFsKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibmFtZSI6ICJGb3JhZ2UgJiBTdXJ2aXZlIiwKICAgICAgInJ1bGVzIjogWwogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQucGxhbnQiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5ub20hIiwKICAgICAgICAgICAgICAgICJ0aWxlLnBhcmFtZXRlci0+cGFyYW1ldGVyLmR1cmF0aW9uIiwKICAgICAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41W3RpbWVfc2Vjb25kc10iCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5zYXkgXCJub20hXCIgYnJpZWZseSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBidW1wIGEgcGxhbnQsIHRha2UgYSBiaXRlLiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQuYXdheWZyb20iLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5xdWlja2x5IiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnF1aWNrbHkiCiAgICAgICAgICBdLAogICAgICAgICAgImNoaWxkcmVuIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNheSIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5zdHJpbmc6PHN0cmluZz4tPnlpa2VzISIsCiAgICAgICAgICAgICAgICAidGlsZS5wYXJhbWV0ZXItPnBhcmFtZXRlci5kdXJhdGlvbiIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5udW1iZXI6PG51bWJlcj4tPjAuNVt0aW1lX3NlY29uZHNdIgogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNoaWxkcmVuIjogW10sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiLi4uYW5kIHNheSBcInlpa2VzIVwiIgogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgImNvbW1lbnQiOiAiSWYgYSBjYXJuaXZvcmUgYnVtcHMgbWUsIGZsZWUhIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPnN0cnVjdDo8QWN0b3JSZWY+LT5tZSIsCiAgICAgICAgICAgICJ0aWxlLmFjY2Vzc29yLT5zdHJ1Y3Q6PEFjdG9yUmVmPi0+ZW5lcmd5IHBjdCIsCiAgICAgICAgICAgICJ0aWxlLm9wLT5sdCIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC43NVtwZXJjZW50XSIKICAgICAgICAgIF0sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLnNlZSIsCiAgICAgICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5wbGFudCIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5tb3ZlIiwKICAgICAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5zd2l0Y2gtcGFnZSIsCiAgICAgICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICAgICAiY29tbWVudCI6ICJpZiBpIHNhdyBhIHBsYW50LCB0aGVuIEknbSBtb3ZpbmcgdG93YXJkIGl0LCBzbyBkb24ndCBydW4gYW55IG1vcmUgcnVsZXMuIgogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiaWYgaSBzZWUgYSBwbGFudCwgbW92ZSB0b3dhcmQgaXQiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJpZiBteSBlbmVyZ3kgaXMgYmVsb3cgNzUlLCBydW4gdGhlIGNoaWxkIHJ1bGVzIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnNsb3dseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5zbG93bHkiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuc2xvd2x5IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIHZlcnkgc2xvd2x5IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", plant: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJQbGFudCBCcmFpbiIsCiAgImNhdGFsb2ciOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAibnVtYmVyOjxudW1iZXI+IiwKICAgICAgInZhbHVlIjogMC41LAogICAgICAidmFsdWVMYWJlbCI6ICIwLjUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJwYWdlIiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgImxhYmVsIjogIlByb3RlY3QiCiAgICB9CiAgXSwKICAicGFnZXMiOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgIm5hbWUiOiAiUHJvdGVjdCIsCiAgICAgICJydWxlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5zZW5zb3Iuc2VlIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNob290IiwKICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIucmF0ZSIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiU2hvb3QgY2Fybml2b3Jlcy4gV2UgZG9uJ3QgbGlrZSB0aGVtISIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXQp9" };
-var define_TILE_DOC_CONTENT_default = { bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nFires when this actor collides with another actor.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` on the **WHEN** side of a rule to detect contact with other actors. Add entity type modifiers to filter to specific kinds of actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "If a carnivore bumps me, flee!"\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->yikes!",\n      "valueType": "string:<string>",\n      "value": "yikes!",\n      "valueLabel": "yikes!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## Modifiers\n\n| Modifier | Description |\n|------|------|\n|`tile:tile.modifier->modifier.actor_kind.plant` | Only fire if bumping a plant|\n|`tile:tile.modifier->modifier.actor_kind.herbivore` | Only fire if bumping a herbivore|\n|`tile:tile.modifier->modifier.actor_kind.carnivore` | Only fire if bumping a carnivore|\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.say`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nConsume energy from the target actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the DO side to take a bite of another actor. This action consumes some of the target actor\'s energy. If the target\'s energy goes to zero, they will die.\n\n**Eat** has a cooldown period. An actor won\'t be able to continuously eat every frame.\n\nCarnivores may eat only herbivores; herbivores may eat only plants.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nFilters detection to carnivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.carnivore` to a sensor or actuator\nto restrict it to carnivores. Carnivores are predator actors that eat herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "Flee from visible carnivores."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '# Far Away\n\nLimits a sensor to creatures AT LEAST a distance away and ignores every creature closer than that. It is a cutoff: when no creature is at least that far away, the sensor does not fire at all. One far away keeps creatures at least 300 pixels away, two at least about 424, three at least about 520 -- each extra tile multiplies the squared distance, so the distance itself grows by the square root of the count. Three is the most you can add, and sight reaches only 600 pixels, so with three, only creatures from about 520 to 600 pixels away can be seen.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.faraway` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are off in the distance.\n\n## It is a cutoff\n\nFar away does not mean "pick the most distant one you can find". It is a cutoff: creatures closer\nthan the distance are ignored. If the only carnivore around is 200 pixels away and you added far\naway, the rule does not fire, because no carnivore is at least 300 pixels away.\n\nAmong the creatures far enough away, the target is still the **nearest** of them: the nearest\ncreature that is far enough away.\n\n## Adding more than one\n\n| Far away tiles | Keeps creatures at least | Visible distances      |\n| -------------- | ------------------------ | ---------------------- |\n| 1              | 300 px                   | 300 to 600 px          |\n| 2              | about 424 px             | 424 to 600 px          |\n| 3              | about 520 px             | 520 to 600 px          |\n\nA second far away does not double 300 to 600. The tile works on the **squared** distance and\nmultiplies that by the number of tiles, so the distance you actually get is 300 times the square\nroot of the count: 300, then 300 * sqrt(2) = 424.3, then 300 * sqrt(3) = 519.6.\n\nSight itself reaches only 600 pixels, so each extra tile narrows the range of distances at which a\ncreature can be seen, instead of extending it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is seen far away, move away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nFilters detection to herbivore actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.herbivore` to a sensor or actuator\nto restrict it to herbivores. Herbivores eat plants and are eaten by carnivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a distant herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-nearby": '# Nearby\n\nLimits a sensor to creatures WITHIN a distance and ignores every creature farther away. It is a cutoff: when no creature is within the distance, the sensor does not fire at all. One nearby keeps creatures within 100 pixels, two within about 71, three within about 58 -- each extra tile divides the squared distance, so the distance itself shrinks by the square root of the count. Three is the most you can add.\n\n---\n\nAttach `tile:tile.modifier->modifier.distance.nearby` to `tile:tile.sensor->sensor.see` to notice\nonly the creatures that are close by.\n\n## It is a cutoff\n\nNearby does not mean "pick the closest one you can find". It is a cutoff: creatures farther than\nthe distance are ignored. If the nearest carnivore is 150 pixels away and you added nearby, the\nrule does not fire, because no carnivore is within 100 pixels.\n\nAmong the creatures within the distance, the target is the nearest of them.\n\n## Adding more than one\n\n| Nearby tiles | Keeps creatures within |\n| ------------ | ---------------------- |\n| 1            | 100 px                 |\n| 2            | about 71 px            |\n| 3            | about 58 px            |\n\nA second nearby does not halve 100 to 50. The tile works on the **squared** distance and divides\nthat by the number of tiles, so the distance you actually get is 100 divided by the square root of\nthe count: 100, then 100 / sqrt(2) = 70.7, then 100 / sqrt(3) = 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is close by, move toward it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nFilters detection to plant actors only.\n\n---\n\nAttach `tile:tile.modifier->modifier.actor_kind.plant` to a sensor or actuator\nto restrict it to plants. Plants are stationary and are eaten by herbivores.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "Take a bite of the bumped plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nTells the actor to move.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule to make the actor move.\nCombine with modifiers to move toward or away from other actors, or move in a specific direction.\n\nWithout modifiers, the actor moves forward in the direction it is facing.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward the seen plant."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                           |\n| ------------------------------------------------ | ------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Move forward                                                                          |\n| `tile:tile.modifier->modifier.movement.toward`   | Move toward the target                                                                |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Move away from the target                                                             |\n| `tile:tile.modifier->modifier.movement.avoid`    | Move to avoid the target                                                              |\n| `tile:tile.modifier->modifier.movement.wander`   | Wander around the map                                                                 |\n| `tile:tile.modifier->modifier.quickly`           | Move quickly. Up to three instances of this tile may be added, to increase the effect |\n| `tile:tile.modifier->modifier.slowly`            | Move slowly. Up to three instances of this tile may be added, to increase the effect  |\n\n| Parameter                                 | Type     | Description                                                                                                                                                 |\n| ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to move toward or away from. If not provided, the best target will be inferred from context. Default: `tile:tile.literal->struct:<actorRef>->it` |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                                                                               |\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.sensor->sensor.see`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The shot fired\n\nTrue when the `shoot` call just made actually launched a blip, and false when it\nlaunched nothing because the rate cooldown was still running, the shooter could\nnot pay the energy, or no blip was available.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` after the `shoot` call on the DO\nside of the rule that shoots, or anywhere in a rule nested under that rule, as in the\nexample below. Every `shoot`\ncall sets it, so a creature can count the blips it really sent instead of the times\nit tried.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.actuator->actuator.turn",\n            "tile.modifier->modifier.turn.around"\n          ],\n          "children": [],\n          "comment": "Turn around, but only on the frames where a blip was actually launched."\n        }\n      ],\n      "comment": "Shoot at every carnivore in sight."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nDisplays a text bubble above the actor.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule to show a message to show a speech bubble. If you omit something to say, any existing speech bubble will be closed.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "Say \\"Bumped!\\" when bumping another actor."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                          |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------ |\n| (anonymous)                               | `Text`   | The text to show in the speech bubble. If omitted, closes the current speech bubble. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the speech bubble should show, in seconds. Default: `5`                     |\n\n## See Also\n\n`tile:tile.lit.factory->string`\n`tile:tile.var.factory->string`\n`tile:tile.parameter->parameter.duration`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nFires when this creature can see another one. Sight is a cone pointing wherever the creature faces, reaching 600 pixels: carnivores and herbivores see 234 degrees wide, plants see all the way around. When several creatures pass the modifiers, the target is the nearest of them. What a creature sees is updated every third frame, so the result can be up to two frames old. In the game world crates block the view; boundary walls never do, and a rehearsal arena holds no crates at all.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` on the **WHEN** side of a rule to detect other actors in visible range.\nCombine with modifier tiles like `tile:tile.modifier->modifier.actor_kind.carnivore` or\n`tile:tile.modifier->modifier.actor_kind.plant` to filter what is detected.\n\n## What a creature can see\n\nSight is a cone, not a circle. The cone points wherever the creature is facing, and it stops at\n600 pixels -- a bit over half the width of the 1024-pixel-wide world.\n\n| Creature  | How wide the cone is    | How far it reaches |\n| --------- | ----------------------- | ------------------ |\n| carnivore | 234 degrees             | 600 px             |\n| herbivore | 234 degrees             | 600 px             |\n| plant     | all around, 360 degrees | 600 px             |\n\nSo a creature can be standing very close and still be invisible, if it is behind you.\n\n## Only one target, and it is the nearest\n\nSeveral creatures can pass the modifiers at the same time. `tile:tile.sensor->sensor.see` picks the\n**nearest** of them as the target, and that is the one\n`tile:tile.modifier->modifier.movement.toward` steers at. The others are still used:\n`tile:tile.actuator->actuator.move` with `tile:tile.modifier->modifier.movement.awayfrom` backs off\nfrom the middle of the two nearest instead of just the one.\n\n## Crates block the view\n\nIn the game world, crates block line of sight. A creature standing behind a crate is not seen, even\nwhen it is well inside the cone and well inside 600 pixels. The boundary walls around the edge of\nthe world never block sight.\n\nA rehearsal arena holds no crates. If a rehearsal sees nothing, the reason is distance or facing --\nnever a crate.\n\n## Sight updates every third frame\n\nA creature updates what it can see every third frame, and uses the last result in between. A\ncreature that dies in between is removed from that result at once, so see never targets one that is\ngone. For a creature right at the edge of a distance cutoff, this can make a rule seem to fire only\nsome of the time. The cause is the update every third frame, not chance.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Move toward a nearby herbivore in vision range."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers\n\n| Tile                                                | Description                                                                                              |\n| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only see carnivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only see herbivores                                                                                      |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only see plants                                                                                          |\n| `tile:tile.modifier->modifier.distance.nearby`      | Keep only creatures within 100 px. Add up to three to shorten the distance: 100 px, then about 71, then about 58. |\n| `tile:tile.modifier->modifier.distance.faraway`     | Keep only creatures at least 300 px away. Add up to three to lengthen the distance: 300 px, then about 424, then about 520. |\n\nYou may add more than one nearby or more than one far away, but not both on the same `tile:tile.sensor->sensor.see`.\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.actuator->actuator.shoot`\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nLaunch a blip projectile.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule to launch blips. Launching blips consumes energy. If the actor doesn\'t have enough energy, it will not be able to shoot.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "Shoot blips at the nearby carnivore at a rate of 3 per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## Parameters\n\n| Parameter                             | Type   | Description                                              |\n| ------------------------------------- | ------ | -------------------------------------------------------- |\n| `tile:tile.parameter->parameter.rate` | Number | The per-second rate of fire. Maximum: `5`. Default: `2`. |\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nChanges the actor\'s facing direction.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule to change facing direction.\nWithout modifiers, the actor turns continuously around. Combine with modifiers to turn\ntoward or away from specific actors.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "Turns toward the detected carnivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## Modifiers & Parameters\n\n| Modifier                                         | Description                                                                            |\n| ------------------------------------------------ | -------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turn toward the target                                                                 |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turn away from the target                                                              |\n| `tile:tile.modifier->modifier.turn.around`       | Turn around                                                                            |\n| `tile:tile.modifier->modifier.turn.left`         | Turn left                                                                              |\n| `tile:tile.modifier->modifier.turn.right`        | Turn right                                                                             |\n| `tile:tile.modifier->modifier.direction.north`   | Turn north (screen up)                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turn south (screen down)                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turn north (screen right)                                                              |\n| `tile:tile.modifier->modifier.direction.west`    | Turn north (screen left)                                                               |\n| `tile:tile.modifier->modifier.quickly`           | Turn quickly. Up to three instances of this tile may be added, to increase the effect. |\n| `tile:tile.modifier->modifier.slowly`            | Turn slowly. Up to three instances of this tile may be added, to increase the effect.  |\n\n| Parameter                                 | Type     | Description                                                                                             |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The target to turn toward or away from. If not provided, the best target will be inferred from context. |\n| `tile:tile.parameter->parameter.priority` | `Number` | Priority of this action in relation to other queued movements                                           |\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.sensor->sensor.see`\n' };
+var define_TILE_DOC_CONTENT_default = { "accessor-actorRef-energy-pct": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Energy Pct\n\nReturns how full the energy of the actor before it is, as a number from 0 to 1: 0 when it has no energy left, 1 when its energy is at the most it can hold.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->energy pct` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`. It returns a number, which can go wherever a number can go, most often in a comparison on the **WHEN** side.\n\n## The Number\n\nThe number is the actor\'s energy divided by the most energy it can hold, which is 100 for every kind of actor. So it is a fraction from 0 to 1, not a percentage from 0 to 100: an actor with 30 energy returns 0.3. To compare it with a percentage, compare with the percentage divided by 100: half full is 0.5.\n\n| Actor     | Starts with   | Over time                                    |\n| --------- | ------------- | -------------------------------------------- |\n| Carnivore | 0.8 (80 energy) | Loses 4 energy per second, more while moving |\n| Herbivore | 0.8 (80 energy) | Loses 1 energy per second, more while moving |\n| Plant     | 0.6 (60 energy) | Gains 2 energy per second, up to 100         |\n\nA bite from `tile:tile.actuator->actuator.eat` moves up to 30 energy from the actor eaten to the actor eating, and a hit by a blip from `tile:tile.actuator->actuator.shoot` takes 10. An actor whose energy reaches 0 dies.\n\nThe value is read only: the editor does not offer `tile:tile.op->assign` after it.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, energy pct returns nothing, and a comparison with it is false. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.3"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Hungry"\n      ],\n      "children": [],\n      "comment": "While the actor\'s energy is below 30 of 100, shows Hungry."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.3",\n      "valueType": "number:<number>",\n      "value": 0.3,\n      "valueLabel": "0.3",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Hungry",\n      "valueType": "string:<string>",\n      "value": "Hungry",\n      "valueLabel": "Hungry",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->gt",\n        "tile.literal->number:<number>->0.5"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When the nearest plant in sight is more than half full, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.eat`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "accessor-actorRef-id": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Id\n\nReturns the id of the actor before it: a whole number that no other actor in the world has.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->id` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`. It returns a number, which can go wherever a number can go.\n\n## The Number\n\nThe actors are numbered in the order they appear in the world, starting at 0 when the world starts. A new actor that appears later, such as one that replaces an actor that died, gets the next number, never the number of an actor that was in the world before. An actor keeps its id for as long as it lives.\n\nTwo actors are the same actor when their ids are equal, so comparing ids tells whether `tile:tile.literal->struct:<ActorRef>->it` is still the actor a variable holds.\n\nThe id is read only: the editor does not offer `tile:tile.op->assign` after it.\n\nAn actor placed where a number is expected, without `tile:tile.accessor->struct:<ActorRef>->id`, is converted to its id. Placed where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to its kind followed by its id, such as `herbivore 12`.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, id returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->id",\n        "tile.op->eq",\n        "tile.var->xPrey00000000001",\n        "tile.accessor->struct:<ActorRef>->id"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When the nearest herbivore in sight is the one that prey holds, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xPrey00000000001",\n      "varName": "prey",\n      "varType": "struct:<ActorRef>",\n      "uniqueId": "xPrey00000000001"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.var.factory->struct:<ActorRef>`\n', "accessor-actorRef-position": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Position\n\nReturns where the actor before it is in the world, as a vector2: x and y in pixels, measured to the actor\'s center. Assigning a vector2 to it moves the actor to that place at once.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->position` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`.\n\n## The Vector2 It Returns\n\n- **x** is the distance from the left edge of the world: 0 at the left edge, 1024 at the right edge.\n- **y** is the distance from the top edge of the world: 0 at the top edge, 768 at the bottom edge, so y grows down the screen.\n\nPlace `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y` after it to read one of the two numbers, or assign the whole vector2 to a vector2 variable. The position is read on the frame the tile is evaluated: a variable assigned it keeps that place while the actor moves on.\n\nAn actor placed where a vector2 is expected, without `tile:tile.accessor->struct:<ActorRef>->position`, is converted to its position.\n\n## Moving an Actor\n\nPlace the actor, `tile:tile.accessor->struct:<ActorRef>->position`, `tile:tile.op->assign`, then a vector2: a vector2 variable, `tile:tile.literal->struct:<Vector2>->origin`, or another actor\'s position. The actor is moved to that place on that frame, without traveling there and without any energy cost.\n\n- The walls keep every actor inside the world: an actor moved to a place outside it, or right at its edge, is pushed back inside.\n- A plant is pulled back to the place where it stood, as it is after another actor pushes it.\n- After the position of an actor variable, `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y` can be assigned alone: the actor moves to that x, or that y, and keeps the other. After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, only the whole position can be assigned: the editor does not offer `tile:tile.op->assign` after its x or y.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, position returns nothing, and assigning to it has no effect. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->on-page-entered"\n      ],\n      "do": [\n        "tile.var->xHome00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position"\n      ],\n      "children": [],\n      "comment": "When the page is entered, stores the place where the actor is in home."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.timeout",\n        "tile.literal->number:<number>->10[time_seconds]"\n      ],\n      "do": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.op->assign",\n        "tile.var->xHome00000000001"\n      ],\n      "children": [],\n      "comment": "Every 10 seconds, moves the actor back to the place home holds."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xHome00000000001",\n      "varName": "home",\n      "varType": "struct:<Vector2>",\n      "uniqueId": "xHome00000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->10[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 10,\n      "valueLabel": "10",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.var.factory->struct:<Vector2>`\n`tile:tile.literal->struct:<ActorRef>->me`\n', "accessor-vector2-x": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# X\n\nReturns the x number of the vector2 before it. For a place in the world, x is the distance in pixels from the left edge of the world: 0 at the left edge, 1024 at the right edge.\n\n---\n\nPlace `tile:tile.accessor->struct:<Vector2>->x` directly after a vector2, on either side of a rule:\n\n- a vector2 variable, created with `tile:tile.var.factory->struct:<Vector2>`;\n- an actor\'s `tile:tile.accessor->struct:<ActorRef>->position`, such as the position of `tile:tile.literal->struct:<ActorRef>->me`;\n- `tile:tile.literal->struct:<Vector2>->origin`, whose x is 0.\n\nIt returns a number, which can go wherever a number can go: in a comparison, in math, or after `tile:tile.actuator->actuator.say`.\n\n## Assigning X\n\nx can be assigned on the **DO** side: place the vector2, `tile:tile.accessor->struct:<Vector2>->x`, `tile:tile.op->assign`, then a number. x changes, and y keeps its value.\n\n- After a vector2 variable, the variable\'s x changes.\n- After the position of an actor variable, the actor that variable holds moves sideways to that x, at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes.\n- After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, and after `tile:tile.literal->struct:<Vector2>->origin`, x is read only: the editor does not offer `tile:tile.op->assign` after it. To move the actor, assign a whole vector2 to its position.\n\n## Behavior\n\n- If the vector2 before it is a value that is **nothing**, which means there is no value at all, such as the position of an actor that has died, x returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->gt",\n        "tile.literal->number:<number>->512"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->East side"\n      ],\n      "children": [],\n      "comment": "While the actor is in the right half of the world, shows East side."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->512",\n      "valueType": "number:<number>",\n      "value": 512,\n      "valueLabel": "512",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->East side",\n      "valueType": "string:<string>",\n      "value": "East side",\n      "valueLabel": "East side",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<Vector2>`\n', "accessor-vector2-y": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Y\n\nReturns the y number of the vector2 before it. For a place in the world, y is the distance in pixels from the top edge of the world: 0 at the top edge, 768 at the bottom edge, so y grows down the screen.\n\n---\n\nPlace `tile:tile.accessor->struct:<Vector2>->y` directly after a vector2, on either side of a rule:\n\n- a vector2 variable, created with `tile:tile.var.factory->struct:<Vector2>`;\n- an actor\'s `tile:tile.accessor->struct:<ActorRef>->position`, such as the position of `tile:tile.literal->struct:<ActorRef>->me`;\n- `tile:tile.literal->struct:<Vector2>->origin`, whose y is 0.\n\nIt returns a number, which can go wherever a number can go: in a comparison, in math, or after `tile:tile.actuator->actuator.say`.\n\n## Assigning Y\n\ny can be assigned on the **DO** side: place the vector2, `tile:tile.accessor->struct:<Vector2>->y`, `tile:tile.op->assign`, then a number. y changes, and x keeps its value.\n\n- After a vector2 variable, the variable\'s y changes.\n- After the position of an actor variable, the actor that variable holds moves up or down to that y, at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes.\n- After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, and after `tile:tile.literal->struct:<Vector2>->origin`, y is read only: the editor does not offer `tile:tile.op->assign` after it. To move the actor, assign a whole vector2 to its position.\n\n## Behavior\n\n- If the vector2 before it is a value that is **nothing**, which means there is no value at all, such as the position of an actor that has died, y returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->y",\n        "tile.op->lt",\n        "tile.literal->number:<number>->100"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.direction.south"\n      ],\n      "children": [],\n      "comment": "While the actor is within 100 pixels of the top edge, turns to face south, down the screen."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->100",\n      "valueType": "number:<number>",\n      "value": 100,\n      "valueLabel": "100",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<Vector2>`\n', bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nReturns true while the actor is touching another actor that its modifier allows, and false when it is not. When it returns true, the actor it touches becomes the rule\'s target.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` at the start of the **WHEN** side of a rule, with its modifier directly after it. It can go nowhere else: the editor reports it as a problem anywhere but the first place on a WHEN side. It can be the first tile of a child rule\'s WHEN side. A condition can follow it, joined with `tile:tile.op->and` or `tile:tile.op->or`, and so can a shaper such as `tile:tile.shaper->once`.\n\n## Output\n\nTrue or false.\n\n- True on every frame on which the actor\'s body is touching the body of another actor that its modifier allows. It stays true, frame after frame, for as long as the two touch.\n- False on the first frame they no longer touch, and on every frame the actor touches no other actor.\n\nOnly other actors count. Touching a wall or an obstacle does not make it true, and neither does being hit by a blip from `tile:tile.actuator->actuator.shoot`. When two actors touch, `tile:tile.sensor->sensor.bump` returns true for both of them.\n\nWhen it returns true, it also sets the rule\'s **target**: the actor it touches. The **DO** side receives true. The target is the actor that `tile:tile.literal->struct:<ActorRef>->it` stands for, in the rule and in its child rules, and the actor that `tile:tile.actuator->actuator.move`, `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat` and `tile:tile.actuator->actuator.shoot` act on when no actor is placed after them.\n\nWhen it returns false, the rule has no target, even if bump found an actor on the frame before: `it` is **nothing**, and those actions, with no actor placed after them, act as they do with no target. That matters only in a rule that fires while bump returns false, such as one whose WHEN side is `tile:tile.op->not` followed by bump, and in its child rules.\n\n## When Two Actors Touch\n\nEach actor\'s body is a circle: 14.25 pixels in radius for a carnivore, 15 pixels for a herbivore, and 7.5 pixels for a plant. Two actors touch when their circles overlap. Two herbivores held 27 pixels apart, center to center, touch; held 29.5 pixels apart, they do not.\n\nWhen the actor touches several actors that its modifier allows on one frame, the target is the first of them the physics of the world reports on that frame. It is not chosen by distance.\n\n## Modifiers\n\n| Modifier                                            | Description              |\n| --------------------------------------------------- | ------------------------ |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only carnivores count.   |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only herbivores count.   |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only plants count.       |\n\nWith no modifier, actors of every kind count. At most one modifier can be placed: the editor reports a second one as a problem.\n\n## Behavior\n\n- It keeps no state: on each frame it is evaluated, it returns whether the actor is touching another actor on that frame, and sets the rule\'s target from what it touches.\n- A plant does not move, but other actors can bump into it, so a plant\'s `tile:tile.sensor->sensor.bump` returns true too.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "While touching a carnivore, moves away from it as fast as possible."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.literal->struct:<ActorRef>->it`\n`concept:rule-evaluation`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nTakes a bite of the target when it is within reach, 10 pixels or less from the edge of the actor\'s body: up to 30 energy moves from the target to the actor. A carnivore can eat only herbivores and a herbivore only plants, and after a bite the same eat tile waits 1 second before it can bite again.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the **DO** side of a rule, with the actor to eat directly after it, or with no actor after it, to eat the rule\'s target.\n\n## Parameters\n\n| Parameter   | Type    | Description                                                                                                                                                                                                                  |\n| ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous) | `Actor` | The actor to take a bite of. Optional. Default: the rule\'s target, the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. |\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the rule\'s target, so placing it after eat is the same as placing no actor. `tile:tile.actuator->actuator.move` describes the rule\'s target in full.\n\n## Who Eats Whom\n\n| Actor     | Can eat           |\n| --------- | ----------------- |\n| Carnivore | Herbivores        |\n| Herbivore | Plants            |\n| Plant     | No actor: on a plant, eat has no effect. |\n\nNo actor can eat an actor of its own kind, and no actor can eat a carnivore.\n\n## Behavior\n\n- **A bite.** On a frame where it fires and can take a bite, eat takes 30 energy from the target, or all the target has when it has less than 30, and adds the same amount to the actor. An actor\'s energy is at most 100: energy the actor takes beyond 100 is lost.\n- **The wait.** After a bite, the same eat tile does not take another bite until 1 second of simulation time has passed. On frames where its rule fires in between, it has no effect. Each placed eat tile keeps its own wait, also when the brain goes to another page.\n- **Distance.** Eat reaches 10 pixels: it takes a bite only when the gap between the two bodies, edge to edge, is 10 pixels or less. Touching counts. Each body is a circle: a carnivore\'s reaches 14.25 pixels from its center to its edge, a herbivore\'s 15 and a plant\'s 7.5, so a carnivore reaches a herbivore whose center is up to 39.25 pixels from its own, and a herbivore reaches a plant up to 32.5 pixels away. A target farther than that is out of reach, even one `tile:tile.sensor->sensor.see` finds. To bite what the actor touches, use `tile:tile.sensor->sensor.bump` on the WHEN side; to chase what the actor sees and bite it once it is in reach, combine the two as the second example below does.\n- **A target that cannot be eaten.** When there is no target, the target is out of reach, or the target is not of a kind the actor can eat, eat has no effect, and its wait does not start.\n- **A target that is nothing.** If the actor placed after eat is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, eat does not act. `concept:nothing` has the details.\n- **Energy reaching 0.** An actor whose energy reaches 0 dies at the end of that frame. Every carnivore loses 4 energy per second and every herbivore 1 energy per second, so they need to eat to stay alive; a plant gains 2 energy per second.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it, at most once a second."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.sensor->sensor.bump",\n            "tile.modifier->modifier.actor_kind.herbivore"\n          ],\n          "do": [\n            "tile.actuator->actuator.eat"\n          ],\n          "children": [],\n          "comment": "While touching a herbivore, takes a bite of the one it touches."\n        }\n      ],\n      "comment": "When a herbivore is in sight, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "literal-it": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# It\n\nStands for the rule\'s target: the actor that `see` or `bump` found, on the rule\'s WHEN side or on the WHEN side of a rule above it.\n\n---\n\nPlace `tile:tile.literal->struct:<ActorRef>->it` wherever an actor can go, in a rule that has a target:\n\n- on the **DO** side of a rule whose **WHEN** side holds `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`;\n- on that WHEN side, after the sensor, such as after `tile:tile.op->and`;\n- on either side of a child rule of such a rule, at any depth.\n\nIn a rule with no `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` on its WHEN side or above it, and before the sensor on its WHEN side, the tile picker does not offer it, and the editor reports it as a problem.\n\n## Which Actor It Is\n\n- After `tile:tile.sensor->sensor.see`, the target is the nearest actor in sight that its modifiers allow.\n- After `tile:tile.sensor->sensor.bump`, the target is the actor it is touching that its modifier allows.\n- In a child rule whose WHEN side holds neither, the target is that of its parent rule, or of the nearest rule above it that has one.\n\nThe sensor sets the target on every frame it is evaluated. On a frame where it returns true, the target is the actor it found; on a frame where it returns false, the rule has no target, and `it` is **nothing**, even if the sensor found an actor on the frame before. That matters only in a rule that fires while its sensor returns false, such as one whose WHEN side is `tile:tile.op->not` followed by `tile:tile.sensor->sensor.see`, and in the child rules of such a rule. A child rule whose own WHEN side holds see or bump has its own target, so while its sensor returns false, `it` is nothing in it even when the rule above it has a target.\n\n## What It Is Used For\n\n- **After an action.** After toward, away from or avoid of `tile:tile.actuator->actuator.move`, toward or away from of `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat`, and `tile:tile.actuator->actuator.shoot`, placing `it` is the same as placing no actor: each of them acts on the rule\'s target. One exception: `tile:tile.actuator->actuator.move` with away from, after `tile:tile.sensor->sensor.see`, moves away from the point midway between the two nearest actors seen when no actor is placed, and away from the target alone when `it` is placed.\n- **Reading the target\'s values.** Followed by `tile:tile.accessor->struct:<ActorRef>->energy pct`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->id`, it returns that value of the target.\n- **Remembering the target.** Assigned to an actor variable with `tile:tile.op->assign`, it stores that actor: the variable keeps holding it after the rule\'s target changes, and after it is out of sight.\n\nPlaced where a number is expected, `it` is converted to the target\'s id; where a vector2 is expected, to its position; and where text is expected, to its kind and its id, separated by a space, such as `herbivore 12`. So `tile:tile.actuator->actuator.say` followed by `it` shows which actor the rule\'s target is.\n\n## Behavior\n\n- `it` is **nothing**, which means there is no value at all, on a frame where the sensor returns false, and once the actor it stands for has died. A move, turn, eat or shoot with `it` placed after it then does not act, an accessor after it returns nothing, and a variable assigned it holds nothing. `concept:nothing` has the details.\n- `it` is read on each frame it is evaluated, so it follows the target as the target moves.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.5"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.literal->struct:<ActorRef>->it"\n      ],\n      "children": [],\n      "comment": "When the nearest herbivore in sight is less than half full, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.var.factory->struct:<ActorRef>`\n`tile:tile.actuator->actuator.move`\n', "literal-me": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Me\n\nStands for the actor running the brain. Every actor runs its own copy of its kind\'s brain, so in each copy `me` is a different actor: the one that copy belongs to.\n\n---\n\nPlace `tile:tile.literal->struct:<ActorRef>->me` wherever an actor can go, on either side of any rule. The tile picker offers it in every rule, with or without a sensor.\n\n## What It Is Used For\n\n- **Reading the actor\'s own values.** Followed by `tile:tile.accessor->struct:<ActorRef>->energy pct`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->id`, it returns that value of the actor running the brain.\n- **Moving the actor to a place.** `me`, `tile:tile.accessor->struct:<ActorRef>->position`, `tile:tile.op->assign`, then a vector2 moves the actor there at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes. The x or the y of its position cannot be assigned alone: the editor does not offer `tile:tile.op->assign` after them.\n- **Storing the actor in an actor variable,** with `tile:tile.op->assign`, for example to compare its id with the id of another actor later.\n- **Showing which actor it is.** `tile:tile.actuator->actuator.say` followed by `me` shows the actor\'s kind and id, such as `herbivore 12`, in a speech bubble above it.\n\nPlaced where a number is expected, `me` is converted to the actor\'s id; where a vector2 is expected, to its position; and where text is expected, to its kind and its id, separated by a space, such as `herbivore 12`.\n\n## Behavior\n\n- While the brain runs, the actor running it is alive, so `me` is never **nothing**.\n- An action aimed at the actor itself has no useful effect. `tile:tile.actuator->actuator.eat` followed by `me` has no effect, because no actor can eat an actor of its own kind. `tile:tile.actuator->actuator.shoot` followed by `me` puts no blip into flight and costs no energy.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.3"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander",\n        "tile.modifier->modifier.slowly"\n      ],\n      "children": [],\n      "comment": "While the actor\'s energy is below 30 of 100, wanders slowly, which costs less energy."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.3",\n      "valueType": "number:<number>",\n      "value": 0.3,\n      "valueLabel": "0.3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.accessor->struct:<ActorRef>->energy pct`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<ActorRef>`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nMakes `see` or `bump` count only carnivores: the sensor returns true only when it finds a carnivore, and its target is a carnivore.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.carnivore` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other tile takes it. Only one of carnivore, herbivore and plant can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA carnivore is one of the three kinds of actor. It eats herbivores, and no actor eats it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.distance.faraway",\n  "catalog": []\n}\n```\n\n# Far Away\n\nMakes `see` count only actors at least 300 pixels away, and ignore every actor closer than that. Two far away tiles lengthen the distance to 424.3 pixels, and three to 519.6 pixels.\n\n---\n\nPlace `tile:tile.modifier->modifier.distance.faraway` after `tile:tile.sensor->sensor.see`. No other tile takes it. Up to three can be placed after one `tile:tile.sensor->sensor.see`, and it cannot be combined with `tile:tile.modifier->modifier.distance.nearby`: the editor reports a fourth far away, or far away and nearby together, as a problem.\n\nThe distance is measured from the actor\'s center to the other actor\'s center.\n\n## It Is a Cutoff\n\nFar away does not mean "the farthest one". It removes every actor closer than the distance from the ones that count. When no actor is at least that far away, `tile:tile.sensor->sensor.see` returns false. If the only carnivore in sight is 200 pixels away, `tile:tile.sensor->sensor.see` with carnivore and far away returns false, because no carnivore is at least 300 pixels away.\n\nAmong the actors far enough away, the target is the nearest one.\n\n## More Than One\n\n| Far away tiles | Counts actors at least | Distances that count |\n| -------------- | ---------------------- | -------------------- |\n| 1              | 300 px away            | 300 to 600 px        |\n| 2              | 424.3 px away          | 424.3 to 600 px      |\n| 3              | 519.6 px away          | 519.6 to 600 px      |\n\nA second far away does not double 300 pixels to 600. The distance is 300 pixels times the square root of the number of far away tiles: 300, then 300 times the square root of 2, which is 424.3, then 300 times the square root of 3, which is 519.6.\n\nSight reaches only 600 pixels, so each far away tile narrows the distances at which an actor can be seen, instead of reaching farther.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight at least 300 pixels away, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nMakes `see` or `bump` count only herbivores: the sensor returns true only when it finds a herbivore, and its target is a herbivore.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.herbivore` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other tile takes it. Only one of carnivore, herbivore and plant can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA herbivore is one of the three kinds of actor. It eats plants, and carnivores eat it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is in sight at least 300 pixels away, moves toward the nearest such herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-nearby": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.distance.nearby",\n  "catalog": []\n}\n```\n\n# Nearby\n\nMakes `see` count only actors within 100 pixels, and ignore every actor farther away. Two nearby tiles shorten the distance to 70.7 pixels, and three to 57.7 pixels.\n\n---\n\nPlace `tile:tile.modifier->modifier.distance.nearby` after `tile:tile.sensor->sensor.see`. No other tile takes it. Up to three can be placed after one `tile:tile.sensor->sensor.see`, and it cannot be combined with `tile:tile.modifier->modifier.distance.faraway`: the editor reports a fourth nearby, or nearby and far away together, as a problem.\n\nThe distance is measured from the actor\'s center to the other actor\'s center.\n\n## It Is a Cutoff\n\nNearby does not mean "the closest one". It removes every actor farther than the distance from the ones that count. When no actor is within the distance, `tile:tile.sensor->sensor.see` returns false. If the nearest carnivore is 150 pixels away, `tile:tile.sensor->sensor.see` with carnivore and nearby returns false, because no carnivore is within 100 pixels.\n\nAmong the actors within the distance, the target is the nearest one.\n\n## More Than One\n\n| Nearby tiles | Counts actors within |\n| ------------ | -------------------- |\n| 1            | 100 px               |\n| 2            | 70.7 px              |\n| 3            | 57.7 px              |\n\nA second nearby does not halve 100 pixels to 50. The distance is 100 pixels divided by the square root of the number of nearby tiles: 100, then 100 divided by the square root of 2, which is 70.7, then 100 divided by the square root of 3, which is 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is within 100 pixels, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nMakes `see` or `bump` count only plants: the sensor returns true only when it finds a plant, and its target is a plant.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.plant` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other tile takes it. Only one of carnivore, herbivore and plant can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA plant is one of the three kinds of actor. It stays at the place where it appears: it cannot move or turn, and when another actor pushes it, it springs back to its place. It eats no other actor, and gains 2 energy per second, up to 100. Herbivores eat it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it, at most once a second."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nMoves the actor on each frame its rule fires: straight ahead, toward or away from a target, away from a target that comes close, or toward random places. Its modifiers set the direction and the speed, and its priority sets how much it counts when other moves and turns act on the same frame.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule, with its modifiers and parameters after it. A plant cannot move: on a plant, `tile:tile.actuator->actuator.move` has no effect.\n\n## Modifiers\n\n| Modifier                                         | Description                                                                                                                                                                                             |\n| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Moves straight ahead, the way the actor faces, without turning. Move does the same with no direction modifier.                                                                                         |\n| `tile:tile.modifier->modifier.movement.toward`   | Turns toward the target and moves forward at the same time.                                                                                                                                            |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turns away from the target and moves forward at the same time.                                                                                                                                         |\n| `tile:tile.modifier->modifier.movement.avoid`    | Turns away from the target while the target is within 120 pixels, and has no effect while it is farther away. Within 40 pixels, it also moves forward, harder the more it faces away from the target.  |\n| `tile:tile.modifier->modifier.movement.wander`   | Moves toward a place in the world chosen at random, and chooses a new place every 2 to 7 seconds.                                                                                                     |\n| `tile:tile.modifier->modifier.quickly`           | Moves and turns faster. Up to three can be placed. See "Speed" below.                                                                                                                                  |\n| `tile:tile.modifier->modifier.slowly`            | Moves and turns slower. Up to three can be placed. See "Speed" below.                                                                                                                                  |\n\n- At most one of forward, toward, away from, avoid and wander can be placed. With none, the actor moves forward.\n- Quickly and slowly cannot both be placed.\n- The editor reports a second direction modifier, a fourth quickly or slowly, and quickly and slowly together as a problem.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                                       |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The actor to move toward, away from, or avoid, placed directly after toward, away from or avoid. Optional. Default: the rule\'s target, described under "The Target" below.                         |\n| `tile:tile.parameter->parameter.priority` | `Number` | How much this move counts when other moves and turns act on the same frame, described under "Priority" below. Optional. Default: `0.5`.                                                            |\n\nAn actor can be placed only after toward, away from or avoid. After forward, after wander, or with no direction modifier, the editor reports it as a problem.\n\n## Speed\n\nSpeeds are in pixels per second of simulation time, measured while the actor moves straight ahead. At a **Time Scale** of 1.0x, a second of simulation time is one second.\n\n| Speed modifiers | Carnivore | Herbivore |\n| --------------- | --------- | --------- |\n| None            | 147       | 303       |\n| Quickly         | 166       | 320       |\n| Quickly x2      | 184       | 337       |\n| Quickly x3      | 203       | 353       |\n| Slowly          | 129       | 167       |\n| Slowly x2       | 123       | 111       |\n| Slowly x3       | 115       | 83        |\n\nEach quickly or slowly multiplies how hard the actor pushes itself forward, and how fast it turns while it moves: one, two and three quickly multiply them by 1.5, 2 and 2.5, and one, two and three slowly by 1/2, 1/3 and 1/4. The speeds do not grow in the same proportion, because each kind of actor has a top speed that quickly pushes it only a little past.\n\nAn actor takes a moment to speed up when its move starts to fire, and slows to a stop once no move fires.\n\n## The Target\n\nToward, away from and avoid act on a target. With an actor placed after the modifier, that actor is the target. With none placed, the target is the rule\'s target:\n\n- the actor that `tile:tile.sensor->sensor.see` on the rule\'s **WHEN** side found: the nearest one that its modifiers allowed;\n- the actor that `tile:tile.sensor->sensor.bump` on the rule\'s WHEN side is touching;\n- in a child rule whose WHEN side holds neither, the target of its parent rule, or of the nearest rule above it that has one.\n\nIn a rule with no `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` on its WHEN side or above it, there is no target, and move with toward, away from or avoid has no effect. On a frame where the see or bump that sets the rule\'s target returns false, there is no target either, even if the sensor found an actor on the frame before; that matters in a rule that fires while its sensor returns false, such as one whose WHEN side is `tile:tile.op->not` followed by see. `tile:tile.literal->struct:<ActorRef>->it`, placed after the modifier, stands for the rule\'s target; the editor reports it as a problem in a rule with no target.\n\n**Away from with `see` and no actor placed** moves away from the point midway between the two nearest actors that `tile:tile.sensor->sensor.see` found, of those that its modifiers allowed, or from the one actor when it found only one. With `tile:tile.sensor->sensor.bump`, or with an actor placed after it, including `tile:tile.literal->struct:<ActorRef>->it`, it moves away from that one actor.\n\nThe target\'s position is read on each frame the rule fires, so the actor follows a target that moves.\n\n## How It Steers\n\n- **Toward** and **away from** turn the shorter way round toward the direction they aim for. When that direction is exactly behind the actor, neither way round is shorter, and they turn clockwise. They turn at the actor\'s full turn speed while that direction is 90 degrees or more to one side, and more slowly as the actor lines up with it. The farther the actor has to turn, the more slowly it moves forward; with the direction it aims for straight behind it, it turns without moving forward.\n- **Avoid** turns the actor toward the direction straight away from the target, the same way round as toward and away from, and more strongly the closer the target is: not at all at 120 pixels, and fully at 40 pixels and closer.\n- **Wander** chooses a place at least 40 pixels from the edges of the world and clear of the obstacles, and moves toward it as toward does. When the time it chose, from 2 to 7 seconds of simulation time, has passed, it chooses a new place the next time it is evaluated, whether or not the actor got there. Each wander keeps its own place, also when the brain goes to another page.\n\n## Priority\n\nOn each frame, every `tile:tile.actuator->actuator.move` and `tile:tile.actuator->actuator.turn` whose rule fires adds a request, and the requests are combined into one movement. No request replaces another. How much each one counts is the square of its priority:\n\n- Priority 1 counts four times as much as the default priority of 0.5, and priority 10 counts 400 times as much.\n- The turning, the push forward, and the speed from quickly and slowly are each averaged this way. A move forward and a turn left at the same priority make the actor turn at half its turn speed and push forward half as hard.\n- A move with a priority of 0 or less has no effect.\n\nTo make one move win over another, set its priority much higher.\n\nAn actor within 60 pixels of a wall or an obstacle also steers away from it, whatever its rules do. The steering away counts for more the closer the actor is, up to as much as a move with priority 1 when the actor touches the wall or obstacle.\n\n## Behavior\n\n- Move acts only on frames its rule fires, and finishes on that frame. To keep the actor moving, its rule has to fire on every frame.\n- **Energy.** Moving costs energy, in proportion to how hard the actor pushes forward. Moving straight ahead costs a carnivore 1 energy per second and a herbivore 2.5 energy per second, multiplied by 1.5, 2 or 2.5 for one, two or three quickly, and by 1/2, 1/3 or 1/4 for one, two or three slowly. That is on top of the energy every carnivore loses (4 per second) and every herbivore loses (1 per second) whether it moves or not. An actor whose energy reaches 0 dies.\n- If the actor placed after the modifier is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, move does not act on that frame. If the priority is nothing, move does not act either. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is in sight, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander"\n      ],\n      "children": [],\n      "comment": "On every frame, wanders, at the default priority of 0.5."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.parameter->parameter.priority",\n        "tile.literal->number:<number>->5"\n      ],\n      "children": [],\n      "comment": "When a carnivore is within 100 pixels, moves quickly away from it. Priority 5 counts 100 times as much as the wandering."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->5",\n      "valueType": "number:<number>",\n      "value": 5,\n      "valueLabel": "5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.parameter->parameter.priority`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The Shot Fired\n\nReturns true when the shoot tile of the rule above put a blip into flight on this frame, and false when it put no blip into flight.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` in a child rule of a rule whose **DO** side holds `tile:tile.actuator->actuator.shoot`, or in a child rule of that child rule, at any depth. It can go on either side of the child rule, wherever a true/false value can go. Anywhere else, the editor reports it as a problem: on the shooting rule\'s own sides, and in a rule that is not below a rule that shoots.\n\n## Output\n\nTrue or false: the result of the `tile:tile.actuator->actuator.shoot` above it, on the frame that `tile:tile.actuator->actuator.shoot` was evaluated.\n\n- True when it put a blip into flight.\n- False when it put no blip into flight. That happens when:\n  - its rate is 0 or less;\n  - the wait set by its rate has not passed: less than 1 divided by the rate seconds of simulation time have passed since it last fired;\n  - the actor has less than 5 energy;\n  - the target is the actor itself, or stands within 1 pixel of the actor\'s center;\n  - the world already holds 2000 blips in flight.\n\nA child rule is evaluated only on frames where its parent rule fires, and after the parent\'s **DO** side, so on those frames it reads the result of the shoot that has just been evaluated.\n\nUse it to count the blips an actor really fired, rather than the frames its rule fired.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.var->xShots0000000001",\n            "tile.op->assign",\n            "tile.var->xShots0000000001",\n            "tile.op->add",\n            "tile.literal->number:<number>->1"\n          ],\n          "children": [],\n          "comment": "On the frames a blip was put into flight, adds 1 to shots."\n        }\n      ],\n      "comment": "When a carnivore is in sight, shoots at the nearest one, up to 2 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xShots0000000001",\n      "varName": "shots",\n      "varType": "number:<number>",\n      "uniqueId": "xShots0000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->1",\n      "valueType": "number:<number>",\n      "value": 1,\n      "valueLabel": "1",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n`concept:rule-evaluation`\n', "parameter-duration": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.duration",\n  "catalog": []\n}\n```\n\n# Duration\n\nSets how long the speech bubble of `say` shows, in seconds.\n\n---\n\nPlace `tile:tile.parameter->parameter.duration` after `tile:tile.actuator->actuator.say`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is a number of seconds of simulation time. It is optional and defaults to 5 seconds. At a **Time Scale** of 1.0x a second of simulation time is one second; at 2.0x it passes in half a second, and while the simulation is paused it does not pass at all.\n\nA number tile with the **Time (s)** display format shows the duration in seconds, such as `2s`. The number can also be a variable or any other value that returns a number. If it is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, `tile:tile.actuator->actuator.say` does not act on that frame.\n\nWhen `tile:tile.actuator->actuator.say` fires with the same text the bubble already shows, the bubble starts its time over with the duration of that say, so the newest duration counts.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.shaper->once"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Ouch!",\n        "tile.parameter->parameter.duration",\n        "tile.literal->number:<number>->1[time_seconds]"\n      ],\n      "children": [],\n      "comment": "When the actor starts touching another actor, shows Ouch! for 1 second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Ouch!",\n      "valueType": "string:<string>",\n      "value": "Ouch!",\n      "valueLabel": "Ouch!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->1[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 1,\n      "valueLabel": "1",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.say`\n', "parameter-priority": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.priority",\n  "catalog": []\n}\n```\n\n# Priority\n\nSets how much a `move` or `turn` counts when other moves and turns act on the same frame. A higher number counts more, in proportion to its square.\n\n---\n\nPlace `tile:tile.parameter->parameter.priority` after `tile:tile.actuator->actuator.move` or `tile:tile.actuator->actuator.turn`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is optional and defaults to 0.5. It has no unit. It can also be a variable or any other value that returns a number.\n\n## How Priorities Combine\n\nOn each frame, every move and turn whose rule fires adds a request, and the requests are combined into one movement. No request replaces another: each counts in proportion to the square of its priority.\n\n| Priorities on one frame | How much each counts |\n| ----------------------- | -------------------- |\n| 0.5 and 0.5             | Half each            |\n| 1 and 0.5               | 4 to 1               |\n| 2 and 1                 | 4 to 1               |\n| 10 and 0.5              | 400 to 1             |\n\nThe turning, the push forward, and the speed set by quickly and slowly are each averaged this way. A move forward and a turn left at the same priority make the actor turn at half its turn speed and push forward half as hard.\n\n- A priority of 0 or less makes that move or turn have no effect.\n- If the priority is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, the move or turn does not act on that frame.\n- An actor within 60 pixels of a wall or an obstacle also steers away from it, whatever its rules do. The steering away counts for more the closer the actor is, up to as much as a priority of 1.\n- With avoid, the priority counts in full while the target is within 40 pixels, and less the farther the target is, and not at all from 120 pixels.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander"\n      ],\n      "children": [],\n      "comment": "On every frame, wanders, at the default priority of 0.5."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.parameter->parameter.priority",\n        "tile.literal->number:<number>->10"\n      ],\n      "children": [],\n      "comment": "When a plant is in sight, moves toward the nearest one. Priority 10 counts 400 times as much as the wandering."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->10",\n      "valueType": "number:<number>",\n      "value": 10,\n      "valueLabel": "10",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "parameter-rate": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.rate",\n  "catalog": []\n}\n```\n\n# Per/Sec\n\nSets the most shots per second that `shoot` fires: at most 5, and 2 by default. At 0 or less, shoot does not fire.\n\n---\n\nPlace `tile:tile.parameter->parameter.rate` after `tile:tile.actuator->actuator.shoot`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is a number of shots per second of simulation time. It is optional and defaults to 2. It can also be a variable or any other value that returns a number.\n\n- After a shot, that `tile:tile.actuator->actuator.shoot` does not fire again until 1 divided by the rate seconds have passed: half a second at 2, a fifth of a second at 5.\n- A number above 5 counts as 5.\n- With 0 or a negative number, `tile:tile.actuator->actuator.shoot` does not fire, and it starts no wait: on a later frame where the rate is above 0, it fires again.\n- The rate is read each time `tile:tile.actuator->actuator.shoot` fires, and sets the wait before its next shot.\n- If the rate is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, `tile:tile.actuator->actuator.shoot` does not act on that frame.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->5"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, shoots at the nearest one, up to 5 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->5",\n      "valueType": "number:<number>",\n      "value": 5,\n      "valueLabel": "5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.out->boolean:<boolean>.shot fired`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nShows a speech bubble with text above the actor, for 5 seconds unless a duration is placed after it. With no text placed after it, it closes the bubble the actor is showing.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule, with the text directly after it, and the duration after that if you want one.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                     |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Text`   | The text to show. A number or a true/false value is converted to text, as `concept:data-types` describes. An actor, such as `tile:tile.literal->struct:<ActorRef>->me`, is converted to its kind and its id, such as `herbivore 12`, and a vector2 to its x and y, such as `(512.00, 384.00)`. Optional. Default: no text, which closes the bubble the actor is showing. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the bubble shows, in seconds of simulation time. Optional. Default: `5`.                                                                                               |\n\n- The text can be any value that returns text, such as a text variable or text joined with `tile:tile.op->add`.\n- `tile:tile.parameter->parameter.duration` needs a number after it: on its own, the editor reports it as a problem.\n\n## The Bubble\n\n- The bubble shows above the actor and moves with it. Text wider than 140 pixels wraps onto more lines.\n- An actor shows one bubble at a time.\n- The bubble closes when its duration has passed, when a `tile:tile.actuator->actuator.say` with no text or with empty text fires, and when the actor dies.\n\n## Behavior\n\n- **Different text.** A say whose text differs from the bubble\'s replaces the bubble at once, with the new text and the new duration.\n- **The same text.** A say whose text is the same as the bubble\'s keeps the bubble and starts its time over, with the new say\'s own duration: the bubble now closes that many seconds after this say, whether that is sooner or later than before. So a rule that fires on every frame with the same text keeps the bubble showing for as long as it fires, and for its duration after it stops.\n- **Simulation time.** The duration counts seconds of simulation time, like every other time in the simulation: at a **Time Scale** of 2.0x a 5-second bubble shows for 2.5 seconds, and while the simulation is paused the bubble stays open.\n- If the text or the duration is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, say does not act on that frame, and a bubble that is showing stays as it is. `concept:nothing` has the details.\n- Every actor can say something, plants included.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "While touching another actor, shows Bumped!, and keeps showing it for 5 seconds after."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.shaper->once"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Run!",\n        "tile.parameter->parameter.duration",\n        "tile.literal->number:<number>->2[time_seconds]"\n      ],\n      "children": [],\n      "comment": "When a carnivore comes into sight, shows Run! for 2 seconds."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Run!",\n      "valueType": "string:<string>",\n      "value": "Run!",\n      "valueLabel": "Run!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->2[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 2,\n      "valueLabel": "2",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->struct:<ActorRef>->me"\n      ],\n      "children": [],\n      "comment": "While touching another actor, shows its own kind and id, such as herbivore 12."\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.parameter->parameter.duration`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.var.factory->string`\n`tile:tile.lit.factory->string`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nReturns true when the actor can see another actor that its modifiers allow, and false when it cannot. When it returns true, the nearest actor it sees becomes the rule\'s target.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` at the start of the **WHEN** side of a rule, with its modifiers directly after it. It can go nowhere else: the editor reports it as a problem anywhere but the first place on a WHEN side. It can be the first tile of a child rule\'s WHEN side. A condition can follow it, joined with `tile:tile.op->and` or `tile:tile.op->or`, and so can a shaper such as `tile:tile.shaper->once`.\n\n## Output\n\nTrue or false.\n\n- True on a frame where the actor can see at least one other actor that its modifiers allow.\n- False on every other frame.\n\nWhen it returns true, it also sets the rule\'s **target**: the nearest of the actors it sees that its modifiers allow, by the distance between their centers. The **DO** side receives true. The target is the actor that `tile:tile.literal->struct:<ActorRef>->it` stands for, in the rule and in its child rules, and the actor that `tile:tile.actuator->actuator.move`, `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat` and `tile:tile.actuator->actuator.shoot` act on when no actor is placed after them.\n\nWhen it returns false, the rule has no target, even if see found an actor on the frame before: `it` is **nothing**, and those actions, with no actor placed after them, act as they do with no target. That matters only in a rule that fires while see returns false, such as one whose WHEN side is `tile:tile.op->not` followed by see, and in its child rules.\n\n## What an Actor Can See\n\nSight is a cone that points the way the actor faces. It reaches 600 pixels, measured from the actor\'s center to the other actor\'s center. The world is 1024 pixels wide and 768 pixels tall.\n\n| Actor     | Width of the cone                                         | Reach  |\n| --------- | --------------------------------------------------------- | ------ |\n| Carnivore | 234 degrees: 117 degrees to either side of the way it faces | 600 px |\n| Herbivore | 234 degrees: 117 degrees to either side of the way it faces | 600 px |\n| Plant     | 360 degrees: all the way around                           | 600 px |\n\nA carnivore or a herbivore does not see an actor in the 126 degrees behind it, however close that actor is. An actor never sees itself.\n\nThe obstacles in the world (the gray rectangles) block sight: an actor behind an obstacle is not seen, even inside the cone and within 600 pixels. An obstacle blocks sight across the whole upright rectangle that encloses it, so an obstacle that is turned at an angle blocks a little more than its own shape. The walls around the edge of the world do not block sight.\n\n## Modifiers\n\n| Modifier                                            | Description                                                                                                                                       |\n| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only carnivores count.                                                                                                                            |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only herbivores count.                                                                                                                            |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only plants count.                                                                                                                                |\n| `tile:tile.modifier->modifier.distance.nearby`      | Only actors within 100 pixels count. Up to three can be placed: with two, only actors within 70.7 pixels count, and with three, within 57.7 pixels. |\n| `tile:tile.modifier->modifier.distance.faraway`     | Only actors at least 300 pixels away count. Up to three can be placed: with two, at least 424.3 pixels, and with three, at least 519.6 pixels.     |\n\n- With no kind modifier, actors of every kind count. At most one of carnivore, herbivore and plant can be placed.\n- With no distance modifier, every actor in sight counts, up to 600 pixels away. Nearby and far away cannot both be placed.\n- The editor reports a second kind modifier, a fourth nearby or far away, and nearby and far away together as a problem.\n- Each modifier removes actors from the ones that count; it does not choose among them. Among the actors that are left, the target is always the nearest one: with far away, it is the nearest of the actors that are far enough away.\n\nThe pages for `tile:tile.modifier->modifier.distance.nearby` and `tile:tile.modifier->modifier.distance.faraway` describe their distances in detail.\n\n## Behavior\n\n- **Sight is updated every third frame.** Which actors are in sight, and how far away they are, is updated on one frame out of every three, and between updates `tile:tile.sensor->sensor.see` uses the last update. So the result can be up to two frames old: an actor right at the edge of a distance can seem to be seen on some frames and not on others. An actor that dies between two updates is not seen after it dies.\n- Sight is updated only while the active page holds a `tile:tile.sensor->sensor.see` tile. When the brain goes to a page that holds one, it can return false for up to two frames, until sight is next updated.\n- Apart from the last update of sight, it keeps no state: on each frame it is evaluated, it returns what that update holds and sets the rule\'s target from it.\n- The target\'s position is read on the frame the rule fires, so a **DO** side that moves toward the target follows the target as it moves.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is within 100 pixels, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "When any carnivore is in sight, moves quickly away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.literal->struct:<ActorRef>->it`\n`concept:rule-evaluation`\n\n```assistant\n- Sight is refreshed every third think, each creature on its own phase, so a creature right on a distance line can read true on some thinks and false on others.\n```\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nFires a blip, a small projectile, at the target, or straight ahead when there is no target, at most 2 times per second unless a rate is placed after it. Each blip costs the actor 5 energy and takes 10 energy from the first actor it hits.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule, with the actor to shoot at directly after it, or with no actor after it, to shoot at the rule\'s target. The rate goes after that.\n\n## Parameters\n\n| Parameter                             | Type     | Description                                                                                                                                                                                                                                                     |\n| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                           | `Actor`  | The actor to shoot at. Optional. Default: the rule\'s target, the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. With no target, the blip goes straight ahead, the way the actor faces. |\n| `tile:tile.parameter->parameter.rate` | `Number` | The most shots per second this tile fires. Optional. Default: `2`. A number above 5 counts as 5. With 0 or less, it does not fire, and starts no wait: on a later frame with a rate above 0, it fires again.                                                                                                            |\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the rule\'s target, so placing it after shoot is the same as placing no actor. `tile:tile.actuator->actuator.move` describes the rule\'s target in full.\n\n## Output\n\nEach time it is evaluated, shoot sets `tile:tile.out->boolean:<boolean>.shot fired`, a true/false value that the child rules below the shooting rule can read. It is true when this shoot put a blip into flight on that frame, and false when it did not. The page for `tile:tile.out->boolean:<boolean>.shot fired` lists every case where it is false.\n\n## Behavior\n\n- **The rate.** After it fires, the same shoot tile does not fire again until 1 divided by the rate seconds of simulation time have passed: half a second at the default rate of 2, and a fifth of a second at the highest rate of 5. On frames where its rule fires in between, it fires no blip. Each placed shoot tile keeps its own wait, also when the brain goes to another page.\n- **The cost.** Each blip costs the actor 5 energy, taken on the frame the blip goes into flight. An actor with less than 5 energy does not fire. A frame on which shoot puts no blip into flight costs nothing and starts no wait. An actor whose energy reaches 0 dies.\n- **The direction.** The blip goes toward where the target is on the frame it fires; it does not aim ahead of a target that is moving. It starts 16 pixels from the actor\'s center, on the way it goes.\n- **The blip.** A blip travels in a straight line at 360 pixels per second of simulation time. It disappears when it hits an actor other than the one that fired it, a wall or an obstacle, or after 3 seconds.\n- **A hit.** The first actor a blip hits loses 10 energy. That can be any actor but the one that fired it: one of the same kind included, and a plant included.\n- **Kickback.** Each shot pushes the actor a little backward, opposite the way the blip goes.\n- **Shooting at itself.** With `tile:tile.literal->struct:<ActorRef>->me` placed after it, shoot puts no blip into flight and costs nothing. The same holds for any target whose center is less than 1 pixel from the actor\'s.\n- If the actor placed after shoot, or the rate, is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, shoot does not act on that frame. `concept:nothing` has the details.\n- Every actor can shoot, plants included.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "When a carnivore is within 100 pixels, shoots at the nearest one, up to 3 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.out->boolean:<boolean>.shot fired`\n`tile:tile.parameter->parameter.rate`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nTurns the actor in place on each frame its rule fires: toward or away from a target, to the left or right, or to face north, south, east or west. With no modifier, it turns clockwise.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule, with its modifiers and parameters after it. Turning changes the way the actor faces, which is the way `tile:tile.actuator->actuator.move` with forward goes, the way the cone of `tile:tile.sensor->sensor.see` points, and the way `tile:tile.actuator->actuator.shoot` fires when it has no target. A plant cannot turn: on a plant, `tile:tile.actuator->actuator.turn` has no effect.\n\n## Modifiers\n\n| Modifier                                         | Description                                                                                                                         |\n| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turns to face the target.                                                                                                           |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turns to face directly away from the target.                                                                                        |\n| `tile:tile.modifier->modifier.turn.left`         | Turns counterclockwise at full turn speed.                                                                                          |\n| `tile:tile.modifier->modifier.turn.right`        | Turns clockwise at full turn speed. Turn does the same with no direction modifier.                                                 |\n| `tile:tile.modifier->modifier.turn.around`       | Turns half a turn from the way the actor faced when its rule started to fire, then keeps facing that way. See "Turn Around" below.   |\n| `tile:tile.modifier->modifier.direction.north`   | Turns to face north: up the screen.                                                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turns to face south: down the screen.                                                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turns to face east: to the right of the screen.                                                                                     |\n| `tile:tile.modifier->modifier.direction.west`    | Turns to face west: to the left of the screen.                                                                                      |\n| `tile:tile.modifier->modifier.quickly`           | Turns faster. Up to three can be placed. See "Turn Speed" below.                                                                    |\n| `tile:tile.modifier->modifier.slowly`            | Turns slower. Up to three can be placed. See "Turn Speed" below.                                                                    |\n\n- At most one of toward, away from, left, right, around, north, south, east and west can be placed. With none, the actor turns clockwise, as with right.\n- Quickly and slowly cannot both be placed.\n- The editor reports a second direction modifier, a fourth quickly or slowly, and quickly and slowly together as a problem.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                            |\n| ----------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The actor to turn toward or away from, placed directly after toward or away from. Optional. Default: the rule\'s target, as described for `tile:tile.actuator->actuator.move`.            |\n| `tile:tile.parameter->parameter.priority` | `Number` | How much this turn counts when other moves and turns act on the same frame. Optional. Default: `0.5`.                                                                                  |\n\nAn actor can be placed only after toward or away from; anywhere else, the editor reports it as a problem.\n\n## Turn Speed\n\nTurn speeds are in degrees per second of simulation time. At a **Time Scale** of 1.0x, a second of simulation time is one second.\n\n| Speed modifiers | Carnivore | Herbivore |\n| --------------- | --------- | --------- |\n| None            | 401       | 286       |\n| Quickly         | 602       | 430       |\n| Quickly x2      | 802       | 573       |\n| Quickly x3      | 1003      | 716       |\n| Slowly          | 200       | 143       |\n| Slowly x2       | 134       | 95        |\n| Slowly x3       | 100       | 72        |\n\nOne, two and three quickly multiply the turn speed by 1.5, 2 and 2.5; one, two and three slowly by 1/2, 1/3 and 1/4. An actor takes a moment to reach its turn speed when its turn starts to fire, and to stop turning once no turn fires.\n\n## How It Turns\n\n- **Left, right, and no direction modifier** turn at full turn speed on every frame the rule fires, without stopping.\n- **Toward, away from, north, south, east and west** aim for a direction. They turn the shorter way round, at full turn speed while that direction is 90 degrees or more to one side, and more slowly as the actor lines up with it. When that direction is exactly behind the actor, neither way round is shorter, and they turn clockwise. Once the actor faces that way, it stops turning and keeps facing that way while the rule fires.\n- Turn does not move the actor forward, and turning costs no energy.\n\n### Turn Around\n\nAround turns the actor half a turn and stops. On the first frame its rule fires, around takes the way opposite the one the actor faces on that frame as its aim, and keeps that aim on every following frame the rule fires, one frame after another. It turns toward that aim as north, south, east and west turn toward theirs, and once the actor faces it, keeps facing that way for as long as the rule keeps firing. On the first frame the aim is exactly behind the actor, so it turns clockwise. With no speed modifier, a carnivore comes within 2 degrees of its aim after about 0.75 seconds of simulation time, and a herbivore after about 1.2 seconds, as it slows down while it lines up.\n\nA frame on which the rule does not fire ends the half turn. The next frame the rule fires starts a new one, from the way the actor faces on that frame. So a rule that fires on every frame turns the actor around once; a rule that fires again after a pause turns it around again. Each placed around tile keeps its own aim. To face away from a target, use away from.\n\n## The Target\n\nToward and away from act on a target: the actor placed after the modifier, or, with none placed, the rule\'s target, the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. `tile:tile.actuator->actuator.move` describes the rule\'s target in full. Away from turns away from that one actor, also when `tile:tile.sensor->sensor.see` found several.\n\nIn a rule with no target, turn with toward or away from has no effect.\n\n## Behavior\n\n- Turn acts only on frames its rule fires. With around, it also remembers its aim from one frame to the next, as "Turn Around" describes; every other turn finishes on the frame it acts.\n- When a move or another turn fires on the same frame, they are combined, each counting by the square of its priority, as described for `tile:tile.parameter->parameter.priority`. A turn and a move forward at the same priority make the actor turn at half its turn speed and push forward half as hard.\n- If the actor placed after the modifier is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, turn does not act on that frame. If the priority is nothing, turn does not act either. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, turns to face directly away from the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is in sight, turns to face the nearest one."\n    },\n    {\n      "version": 1,\n      "trigger": "otherwise",\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.turn.left",\n        "tile.modifier->modifier.slowly"\n      ],\n      "children": [],\n      "comment": "On every other frame, turns counterclockwise at half its turn speed, to look around."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.parameter->parameter.priority`\n`tile:tile.sensor->sensor.see`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "var-factory-actorRef": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Create an Actor Variable\n\nOpens a dialog for naming a new actor variable, then creates the variable and places its tile where you were adding a tile. An actor variable holds one actor, such as the actor `see` found, so that the brain can keep acting on it on later frames.\n\n---\n\n## Steps\n\n1. In the tile picker, choose `tile:tile.var.factory->struct:<ActorRef>`.\n2. In the dialog that opens, type the variable\'s name in the **Name** box. A name is required, and spaces at the start and end of it are removed.\n3. Choose **Create**. The variable\'s tile is placed where you were adding a tile. **Cancel** closes the dialog without creating a variable.\n\nFrom then on, the tile picker offers the new variable by its name, wherever an actor can go. If the brain already has an actor variable with the same name, that variable is placed instead of a new one. If the brain already has a variable of another type with that name, the name is not accepted: the dialog says so, and **Create** cannot be chosen until you type another name.\n\n## What the Variable Holds\n\nAn actor variable holds one actor: a carnivore, a herbivore or a plant. When the brain starts, it holds **nothing**, which means there is no value at all, until a rule assigns it an actor with `tile:tile.op->assign`. It keeps its value from one frame to the next, and when the brain goes to another page or restarts a page.\n\nTo assign it an actor, place the variable on the **DO** side, then `tile:tile.op->assign`, then the actor:\n\n- `tile:tile.literal->struct:<ActorRef>->it`, the rule\'s target: the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found;\n- `tile:tile.literal->struct:<ActorRef>->me`, the actor running the brain;\n- another actor variable.\n\nThe variable holds that actor itself, not the rule\'s target: after the rule\'s target changes, the variable still holds the actor it was assigned.\n\n## Using the Variable\n\nPlace the variable wherever an actor can go, on either side of a rule:\n\n- after `tile:tile.modifier->modifier.movement.toward`, `tile:tile.modifier->modifier.movement.awayfrom` or `tile:tile.modifier->modifier.movement.avoid` of `tile:tile.actuator->actuator.move`, and after toward or away from of `tile:tile.actuator->actuator.turn`;\n- after `tile:tile.actuator->actuator.eat` or `tile:tile.actuator->actuator.shoot`;\n- followed by `tile:tile.accessor->struct:<ActorRef>->id`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->energy pct`, to read that value of the actor it holds.\n\nAs the whole **WHEN** side, the variable is true while it holds an actor that is alive, and false while it holds nothing or an actor that has died.\n\nPlaced where a number is expected, the actor is converted to its id, the number `tile:tile.accessor->struct:<ActorRef>->id` returns. Placed where a vector2 is expected, it is converted to its position, the vector2 `tile:tile.accessor->struct:<ActorRef>->position` returns. Placed where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to text: its kind (carnivore, herbivore or plant) and its id, separated by a space, such as `herbivore 12`.\n\n## When the Actor Dies\n\nAn actor dies when its energy reaches 0. From then on, a variable holding it is treated as holding **nothing**, which means there is no value at all:\n\n- a WHEN side made of the variable is false;\n- `tile:tile.accessor->struct:<ActorRef>->id`, `tile:tile.accessor->struct:<ActorRef>->position` and `tile:tile.accessor->struct:<ActorRef>->energy pct` after it return nothing;\n- a move, turn, eat or shoot with the variable placed after it does not act on that frame.\n\nNone of these is an error: the rule continues, and the brain keeps running. A new actor that appears in the world later is a different actor, so the variable does not hold it until a rule assigns it. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.var->xPrey00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->it"\n      ],\n      "children": [],\n      "comment": "When a herbivore is within 100 pixels, stores the nearest one in prey."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.var->xPrey00000000001"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.var->xPrey00000000001"\n      ],\n      "children": [],\n      "comment": "While prey holds a herbivore that is alive, moves toward it, even after it is out of sight."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xPrey00000000001",\n      "varName": "prey",\n      "varType": "struct:<ActorRef>",\n      "uniqueId": "xPrey00000000001"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.op->assign`\n`concept:variables`\n`concept:nothing`\n', "var-factory-vector2": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Create a Vector2 Variable\n\nOpens a dialog for naming a new vector2 variable, then creates the variable and places its tile where you were adding a tile. A vector2 is a pair of numbers, x and y, such as a place in the world.\n\n---\n\n## Steps\n\n1. In the tile picker, choose `tile:tile.var.factory->struct:<Vector2>`.\n2. In the dialog that opens, type the variable\'s name in the **Name** box. A name is required, and spaces at the start and end of it are removed.\n3. Choose **Create**. The variable\'s tile is placed where you were adding a tile. **Cancel** closes the dialog without creating a variable.\n\nFrom then on, the tile picker offers the new variable by its name, wherever a vector2 can go. If the brain already has a vector2 variable with the same name, that variable is placed instead of a new one. If the brain already has a variable of another type with that name, the name is not accepted: the dialog says so, and **Create** cannot be chosen until you type another name.\n\n## What the Variable Holds\n\nA vector2 variable holds two numbers, x and y. When it holds a place in the world, they are in pixels: x from 0 at the left edge of the world to 1024 at the right edge, and y from 0 at the top edge to 768 at the bottom edge. `tile:tile.accessor->struct:<ActorRef>->position` returns an actor\'s place this way.\n\nWhen the brain starts, the variable holds 0 for both x and y, the same value as the `tile:tile.literal->struct:<Vector2>->origin` tile. It keeps its value from one frame to the next, and when the brain goes to another page or restarts a page.\n\n## Assigning the Variable\n\n- **The whole value.** Place the variable on the **DO** side, then `tile:tile.op->assign`, then a vector2: another vector2 variable, `tile:tile.literal->struct:<Vector2>->origin`, or an actor\'s `tile:tile.accessor->struct:<ActorRef>->position`. An actor placed there, such as `tile:tile.literal->struct:<ActorRef>->me`, is converted to its position.\n- **One number.** Place the variable, then `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y`, then `tile:tile.op->assign`, then a number. Only that number changes; the other keeps its value. This works from the first frame, before the variable has been assigned anything else.\n\nThe variable holds a copy of the value assigned to it. Assigning it an actor\'s position stores where the actor is on that frame: the variable does not follow the actor as it moves.\n\n## Using the Variable\n\n- Followed by `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y`, it returns that number, which can go wherever a number can go.\n- After an actor\'s `tile:tile.accessor->struct:<ActorRef>->position` and `tile:tile.op->assign`, it moves that actor to the place it holds.\n- Where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to text: x and y with two decimals, in parentheses, such as `(512.00, 384.00)`.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->on-page-entered"\n      ],\n      "do": [\n        "tile.var->xHome00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position"\n      ],\n      "children": [],\n      "comment": "When the page is entered, stores the place where the actor is in home."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->sub",\n        "tile.var->xHome00000000001",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->gt",\n        "tile.literal->number:<number>->300"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Far from home"\n      ],\n      "children": [],\n      "comment": "While the actor is more than 300 pixels to the right of home, shows Far from home."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xHome00000000001",\n      "varName": "home",\n      "varType": "struct:<Vector2>",\n      "uniqueId": "xHome00000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->300",\n      "valueType": "number:<number>",\n      "value": 300,\n      "valueLabel": "300",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Far from home",\n      "valueType": "string:<string>",\n      "value": "Far from home",\n      "valueLabel": "Far from home",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.op->assign`\n`concept:variables`\n' };
 function injectedContent() {
   if (typeof define_TILE_DOC_CONTENT_default !== "object" || typeof define_SHIPPED_BRAIN_DEFS_default !== "object") {
     throw new Error(
@@ -36333,14 +43302,14 @@ function requireCommon() {
       Common.get(obj, path, 0, -1)[parts[parts.length - 1]] = val;
       return val;
     };
-    Common.shuffle = function(array) {
-      for (var i = array.length - 1; i > 0; i--) {
+    Common.shuffle = function(array2) {
+      for (var i = array2.length - 1; i > 0; i--) {
         var j = Math.floor(Common.random() * (i + 1));
-        var temp = array[i];
-        array[i] = array[j];
-        array[j] = temp;
+        var temp = array2[i];
+        array2[i] = array2[j];
+        array2[j] = temp;
       }
-      return array;
+      return array2;
     };
     Common.choose = function(choices) {
       return choices[Math.floor(Common.random() * choices.length)];
@@ -36454,16 +43423,16 @@ function requireCommon() {
     };
     Common.topologicalSort = function(graph) {
       var result = [], visited = [], temp = [];
-      for (var node in graph) {
-        if (!visited[node] && !temp[node]) {
-          Common._topologicalSort(node, visited, temp, graph, result);
+      for (var node2 in graph) {
+        if (!visited[node2] && !temp[node2]) {
+          Common._topologicalSort(node2, visited, temp, graph, result);
         }
       }
       return result;
     };
-    Common._topologicalSort = function(node, visited, temp, graph, result) {
-      var neighbors = graph[node] || [];
-      temp[node] = true;
+    Common._topologicalSort = function(node2, visited, temp, graph, result) {
+      var neighbors = graph[node2] || [];
+      temp[node2] = true;
       for (var i = 0; i < neighbors.length; i += 1) {
         var neighbor = neighbors[i];
         if (temp[neighbor]) {
@@ -36473,9 +43442,9 @@ function requireCommon() {
           Common._topologicalSort(neighbor, visited, temp, graph, result);
         }
       }
-      temp[node] = false;
-      visited[node] = true;
-      result.push(node);
+      temp[node2] = false;
+      visited[node2] = true;
+      result.push(node2);
     };
     Common.chain = function() {
       var funcs = [];
@@ -36757,40 +43726,40 @@ function requireEvents() {
   Events_1 = Events;
   var Common = requireCommon();
   (function() {
-    Events.on = function(object, eventNames, callback) {
+    Events.on = function(object2, eventNames, callback) {
       var names = eventNames.split(" "), name;
       for (var i = 0; i < names.length; i++) {
         name = names[i];
-        object.events = object.events || {};
-        object.events[name] = object.events[name] || [];
-        object.events[name].push(callback);
+        object2.events = object2.events || {};
+        object2.events[name] = object2.events[name] || [];
+        object2.events[name].push(callback);
       }
       return callback;
     };
-    Events.off = function(object, eventNames, callback) {
+    Events.off = function(object2, eventNames, callback) {
       if (!eventNames) {
-        object.events = {};
+        object2.events = {};
         return;
       }
       if (typeof eventNames === "function") {
         callback = eventNames;
-        eventNames = Common.keys(object.events).join(" ");
+        eventNames = Common.keys(object2.events).join(" ");
       }
       var names = eventNames.split(" ");
       for (var i = 0; i < names.length; i++) {
-        var callbacks = object.events[names[i]], newCallbacks = [];
+        var callbacks = object2.events[names[i]], newCallbacks = [];
         if (callback && callbacks) {
           for (var j = 0; j < callbacks.length; j++) {
             if (callbacks[j] !== callback)
               newCallbacks.push(callbacks[j]);
           }
         }
-        object.events[names[i]] = newCallbacks;
+        object2.events[names[i]] = newCallbacks;
       }
     };
-    Events.trigger = function(object, eventNames, event) {
+    Events.trigger = function(object2, eventNames, event) {
       var names, name, callbacks, eventClone;
-      var events2 = object.events;
+      var events2 = object2.events;
       if (events2 && Common.keys(events2).length > 0) {
         if (!event)
           event = {};
@@ -36801,9 +43770,9 @@ function requireEvents() {
           if (callbacks) {
             eventClone = Common.clone(event, false);
             eventClone.name = name;
-            eventClone.source = object;
+            eventClone.source = object2;
             for (var j = 0; j < callbacks.length; j++) {
-              callbacks[j].apply(object, [eventClone]);
+              callbacks[j].apply(object2, [eventClone]);
             }
           }
         }
@@ -37633,9 +44602,9 @@ function requireComposite() {
         }
       }
     };
-    Composite.add = function(composite, object) {
-      var objects = [].concat(object);
-      Events.trigger(composite, "beforeAdd", { object });
+    Composite.add = function(composite, object2) {
+      var objects = [].concat(object2);
+      Events.trigger(composite, "beforeAdd", { object: object2 });
       for (var i = 0; i < objects.length; i++) {
         var obj = objects[i];
         switch (obj.type) {
@@ -37657,12 +44626,12 @@ function requireComposite() {
             break;
         }
       }
-      Events.trigger(composite, "afterAdd", { object });
+      Events.trigger(composite, "afterAdd", { object: object2 });
       return composite;
     };
-    Composite.remove = function(composite, object, deep) {
-      var objects = [].concat(object);
-      Events.trigger(composite, "beforeRemove", { object });
+    Composite.remove = function(composite, object2, deep) {
+      var objects = [].concat(object2);
+      Events.trigger(composite, "beforeRemove", { object: object2 });
       for (var i = 0; i < objects.length; i++) {
         var obj = objects[i];
         switch (obj.type) {
@@ -37680,7 +44649,7 @@ function requireComposite() {
             break;
         }
       }
-      Events.trigger(composite, "afterRemove", { object });
+      Events.trigger(composite, "afterRemove", { object: object2 });
       return composite;
     };
     Composite.addComposite = function(compositeA, compositeB) {
@@ -37810,7 +44779,7 @@ function requireComposite() {
       return composites;
     };
     Composite.get = function(composite, id3, type) {
-      var objects, object;
+      var objects, object2;
       switch (type) {
         case "body":
           objects = Composite.allBodies(composite);
@@ -37824,10 +44793,10 @@ function requireComposite() {
       }
       if (!objects)
         return null;
-      object = objects.filter(function(object2) {
-        return object2.id.toString() === id3.toString();
+      object2 = objects.filter(function(object3) {
+        return object3.id.toString() === id3.toString();
       });
-      return object.length === 0 ? null : object[0];
+      return object2.length === 0 ? null : object2[0];
     };
     Composite.move = function(compositeA, objects, compositeB) {
       Composite.remove(compositeA, objects);
@@ -37841,15 +44810,15 @@ function requireComposite() {
       }
       return composite;
     };
-    Composite.translate = function(composite, translation, recursive) {
-      var bodies = recursive ? Composite.allBodies(composite) : composite.bodies;
+    Composite.translate = function(composite, translation, recursive2) {
+      var bodies = recursive2 ? Composite.allBodies(composite) : composite.bodies;
       for (var i = 0; i < bodies.length; i++) {
         Body.translate(bodies[i], translation);
       }
       return composite;
     };
-    Composite.rotate = function(composite, rotation, point, recursive) {
-      var cos = Math.cos(rotation), sin = Math.sin(rotation), bodies = recursive ? Composite.allBodies(composite) : composite.bodies;
+    Composite.rotate = function(composite, rotation, point, recursive2) {
+      var cos = Math.cos(rotation), sin = Math.sin(rotation), bodies = recursive2 ? Composite.allBodies(composite) : composite.bodies;
       for (var i = 0; i < bodies.length; i++) {
         var body = bodies[i], dx = body.position.x - point.x, dy = body.position.y - point.y;
         Body.setPosition(body, {
@@ -37860,8 +44829,8 @@ function requireComposite() {
       }
       return composite;
     };
-    Composite.scale = function(composite, scaleX, scaleY, point, recursive) {
-      var bodies = recursive ? Composite.allBodies(composite) : composite.bodies;
+    Composite.scale = function(composite, scaleX, scaleY, point, recursive2) {
+      var bodies = recursive2 ? Composite.allBodies(composite) : composite.bodies;
       for (var i = 0; i < bodies.length; i++) {
         var body = bodies[i], dx = body.position.x - point.x, dy = body.position.y - point.y;
         Body.setPosition(body, {
@@ -39994,10 +46963,10 @@ var Bucket = /* @__PURE__ */ (function() {
 })();
 var entityToId = /* @__PURE__ */ new WeakMap();
 var nextId = 0;
-var id = function id2(object) {
-  var id3 = entityToId.get(object);
+var id = function id2(object2) {
+  var id3 = entityToId.get(object2);
   if (id3 !== void 0) return id3;
-  entityToId.set(object, nextId);
+  entityToId.set(object2, nextId);
   return nextId++;
 };
 function createQueue() {
@@ -40049,12 +47018,12 @@ function _getPrototypeOf(o) {
   };
   return _getPrototypeOf(o);
 }
-function _superPropBase(object, property) {
-  while (!Object.prototype.hasOwnProperty.call(object, property)) {
-    object = _getPrototypeOf(object);
-    if (object === null) break;
+function _superPropBase(object2, property) {
+  while (!Object.prototype.hasOwnProperty.call(object2, property)) {
+    object2 = _getPrototypeOf(object2);
+    if (object2 === null) break;
   }
-  return object;
+  return object2;
 }
 function _get() {
   if (typeof Reflect !== "undefined" && Reflect.get) {
@@ -40150,12 +47119,12 @@ function _defineProperty(obj, key, value2) {
   }
   return obj;
 }
-function ownKeys(object, enumerableOnly) {
-  var keys = Object.keys(object);
+function ownKeys(object2, enumerableOnly) {
+  var keys = Object.keys(object2);
   if (Object.getOwnPropertySymbols) {
-    var symbols = Object.getOwnPropertySymbols(object);
+    var symbols = Object.getOwnPropertySymbols(object2);
     enumerableOnly && (symbols = symbols.filter(function(sym) {
-      return Object.getOwnPropertyDescriptor(object, sym).enumerable;
+      return Object.getOwnPropertyDescriptor(object2, sym).enumerable;
     })), keys.push.apply(keys, symbols);
   }
   return keys;
@@ -40295,8 +47264,8 @@ var World = /* @__PURE__ */ (function(_ref) {
     })(
       function(entity, update, value2) {
         if (typeof update === "function") {
-          var partial = update(entity);
-          partial && Object.assign(entity, partial);
+          var partial2 = update(entity);
+          partial2 && Object.assign(entity, partial2);
         } else if (typeof update === "string") {
           entity[update] = value2;
         } else if (update) {
@@ -40354,8 +47323,8 @@ var World = /* @__PURE__ */ (function(_ref) {
        * @param config The query configuration.
        * @returns A query that matches the given configuration.
        */
-      function query(config) {
-        var normalizedConfig = normalizeQueryConfiguration(config);
+      function query(config2) {
+        var normalizedConfig = normalizeQueryConfiguration(config2);
         var key = configKey(normalizedConfig);
         var _iterator = _createForOfIteratorHelper(this.queries), _step;
         try {
@@ -40499,14 +47468,14 @@ _Symbol$iterator = Symbol.iterator;
 var Query = /* @__PURE__ */ (function(_Bucket) {
   _inherits(Query2, _Bucket);
   var _super2 = _createSuper(Query2);
-  function Query2(world, config) {
+  function Query2(world, config2) {
     var _this2;
     _classCallCheck(this, Query2);
     _this2 = _super2.call(this);
     _defineProperty(_assertThisInitialized(_this2), "_isConnected", false);
     _this2.world = world;
-    _this2.config = config;
-    _this2.key = configKey(config);
+    _this2.config = config2;
+    _this2.key = configKey(config2);
     _this2.onEntityAdded.onSubscribe.subscribe(function() {
       return _this2.connect();
     });
@@ -40679,15 +47648,15 @@ var normalizeComponents = function normalizeComponents2(components) {
 function normalizePredicates(predicates) {
   return _toConsumableArray(new Set(predicates));
 }
-function normalizeQueryConfiguration(config) {
+function normalizeQueryConfiguration(config2) {
   return {
-    "with": normalizeComponents(config["with"]),
-    without: normalizeComponents(config.without),
-    predicates: normalizePredicates(config.predicates)
+    "with": normalizeComponents(config2["with"]),
+    without: normalizeComponents(config2.without),
+    predicates: normalizePredicates(config2.predicates)
   };
 }
-function configKey(config) {
-  return "".concat(config["with"].join(","), ":").concat(config.without.join(","), ":").concat(config.predicates.map(function(p) {
+function configKey(config2) {
+  return "".concat(config2["with"].join(","), ":").concat(config2.without.join(","), ":").concat(config2.predicates.map(function(p) {
     return id(p);
   }).join(","));
 }
@@ -40807,7 +47776,8 @@ class Actor {
     __publicField(this, "sightQueue", []);
     // Visible actors from the last vision check
     __publicField(this, "chatBubble");
-    __publicField(this, "chatBubbleTimer");
+    /** Simulation time in ms at which the chat bubble closes. */
+    __publicField(this, "chatBubbleExpiresAt", 0);
     __publicField(this, "chatBubbleText");
     __publicField(this, "animalComp");
     __publicField(this, "plantComp");
@@ -40900,17 +47870,15 @@ class Actor {
     this.brain.startup();
   }
   physicsTick(time2, dt) {
-    var _a, _b;
+    var _a2, _b;
     if (this.isBeingDragged) return;
-    (_a = this.plantComp) == null ? void 0 : _a.physicsTick(time2, dt);
+    (_a2 = this.plantComp) == null ? void 0 : _a2.physicsTick(time2, dt);
     (_b = this.animalComp) == null ? void 0 : _b.physicsTick(time2, dt);
   }
   tick(time2, dt) {
-    var _a, _b, _c;
+    var _a2, _b, _c;
     if (this.isBeingDragged) {
-      if (this.chatBubble) {
-        this.chatBubble.setPosition(this.sprite.x, this.sprite.y - 20);
-      }
+      this.updateChatBubble();
       return;
     }
     const dtSec = dt / 1e3;
@@ -40942,11 +47910,9 @@ class Actor {
         this.animalComp.steeringQueue.push(avoidance);
       }
     }
-    (_a = this.plantComp) == null ? void 0 : _a.gameplayTick(time2, dt);
+    (_a2 = this.plantComp) == null ? void 0 : _a2.gameplayTick(time2, dt);
     (_b = this.animalComp) == null ? void 0 : _b.gameplayTick(time2, dt);
-    if (this.chatBubble) {
-      this.chatBubble.setPosition(this.sprite.x, this.sprite.y - 20);
-    }
+    this.updateChatBubble();
     this.bumpQueue.clear();
     if (this.animalComp && this.animalComp.steeringQueue.length > 0) {
       this.lastIntent = this.mover.buildIntent(this.animalComp.steeringQueue);
@@ -40978,19 +47944,28 @@ class Actor {
   enqueueBump(otherActorId) {
     this.bumpQueue.add(otherActorId);
   }
+  /** Close the chat bubble once its simulation time is up; otherwise keep it above the sprite. */
+  updateChatBubble() {
+    if (!this.chatBubble) return;
+    if (this.engine.simTime >= this.chatBubbleExpiresAt) {
+      this.clearDisplayString();
+      return;
+    }
+    this.chatBubble.setPosition(this.sprite.x, this.sprite.y - 20);
+  }
   /**
-   * Display a chat bubble with the given text above the actor.
-   * The bubble auto-dismisses after the given duration, or is replaced if
-   * displayString is called again before the timer expires.
+   * Display a chat bubble with the given text above the actor, closing after
+   * `durationSecs` of simulation time. A call with the text already showing
+   * sets the closing time from its own duration; other text replaces the
+   * bubble, and absent or empty text closes it.
    *
    * @param text - The text to display in the bubble.
    * @param durationSecs - Seconds before auto-dismiss; {@link SAY_DEFAULT_DURATION_SECONDS} when absent.
    */
   displayString(text, durationSecs) {
+    const dismissMs = (durationSecs ?? SAY_DEFAULT_DURATION_SECONDS) * 1e3;
     if (this.chatBubble && this.chatBubbleText === text) {
-      if (this.chatBubbleTimer) {
-        this.chatBubbleTimer.elapsed = 0;
-      }
+      this.chatBubbleExpiresAt = this.engine.simTime + dismissMs;
       return;
     }
     this.clearDisplayString();
@@ -41029,10 +48004,7 @@ class Actor {
     container.setDepth(100);
     this.chatBubble = container;
     this.chatBubbleText = text;
-    const dismissMs = (durationSecs ?? SAY_DEFAULT_DURATION_SECONDS) * 1e3;
-    this.chatBubbleTimer = scene.time.delayedCall(dismissMs, () => {
-      this.clearDisplayString();
-    });
+    this.chatBubbleExpiresAt = this.engine.simTime + dismissMs;
   }
   /** Remove the current chat bubble, if any. */
   clearDisplayString() {
@@ -41041,12 +48013,9 @@ class Actor {
       this.chatBubble = void 0;
     }
     this.chatBubbleText = void 0;
-    if (this.chatBubbleTimer) {
-      this.chatBubbleTimer.remove(false);
-      this.chatBubbleTimer = void 0;
-    }
+    this.chatBubbleExpiresAt = 0;
   }
-  /** Clean up all owned resources (timers, graphics, bubbles). */
+  /** Clean up all owned resources (graphics, bubbles, brain). */
   destroy() {
     this.clearDisplayString();
     if (this.debugGraphics) {
@@ -41062,6 +48031,11 @@ class Actor {
   }
 }
 const ARCHETYPE_KEYS = ["carnivore", "herbivore", "plant"];
+function avgLifespan(s) {
+  if (s.deaths > 0) return s.totalLifespan / s.deaths;
+  if (s.aliveCount > 0) return s.totalSurvivalTime / s.aliveCount;
+  return 0;
+}
 function emptyStats() {
   return {
     deaths: 0,
@@ -41112,21 +48086,14 @@ class ScoreTracker {
   }
   /** Build a read-only snapshot of the current scores. */
   getSnapshot() {
-    const c = this.stats.carnivore;
-    const h = this.stats.herbivore;
-    const p = this.stats.plant;
-    const avgLifespan = (s) => {
-      if (s.deaths > 0) return s.totalLifespan / s.deaths;
-      if (s.aliveCount > 0) return s.totalSurvivalTime / s.aliveCount;
-      return 0;
-    };
-    const avgC = avgLifespan(c);
-    const avgH = avgLifespan(h);
-    const ecosystemScore = Math.round(((avgC + 1) * (avgH + 1)) ** (1 / 2) - 1);
+    const c = { ...this.stats.carnivore, avgLifespan: avgLifespan(this.stats.carnivore) };
+    const h = { ...this.stats.herbivore, avgLifespan: avgLifespan(this.stats.herbivore) };
+    const p = { ...this.stats.plant, avgLifespan: avgLifespan(this.stats.plant) };
+    const ecosystemScore = Math.round(((c.avgLifespan + 1) * (h.avgLifespan + 1)) ** (1 / 2) - 1);
     return {
-      carnivore: { ...c },
-      herbivore: { ...h },
-      plant: { ...p },
+      carnivore: c,
+      herbivore: h,
+      plant: p,
       ecosystemScore,
       elapsed: this.elapsed
     };
@@ -41430,11 +48397,11 @@ const _Engine = class _Engine {
    * down its plugins.
    */
   shutdown() {
-    var _a, _b;
+    var _a2, _b;
     if (this._isShutdown) return;
     this._isShutdown = true;
     this.brains = void 0;
-    (_a = this.matterWorld) == null ? void 0 : _a.off("afterupdate", this.onAfterPhysicsUpdate, this);
+    (_a2 = this.matterWorld) == null ? void 0 : _a2.off("afterupdate", this.onAfterPhysicsUpdate, this);
     this.matterWorld = void 0;
     this.blipPool.destroyAll();
     (_b = this.gridDebugGfx) == null ? void 0 : _b.destroy();
@@ -41443,6 +48410,10 @@ const _Engine = class _Engine {
       actor.destroy();
     }
     this.world.clear();
+  }
+  /** Whether {@link shutdown} has run. */
+  get isShutdown() {
+    return this._isShutdown;
   }
   async loadBrainDef(archetype) {
     const fromProject = await this.store.loadBrainFromProject(archetype);
@@ -41533,8 +48504,7 @@ const _Engine = class _Engine {
       if (!gfx) continue;
       gfx.clear();
       const ratio = actor.maxEnergy > 0 ? actor.energy / actor.maxEnergy : 1;
-      const physCfg = ARCHETYPES[actor.archetype].physics;
-      const visualRadius = physCfg.radius * physCfg.scale;
+      const visualRadius = actorBodyRadius(actor.archetype);
       const cx = actor.sprite.x;
       const barBottom = actor.sprite.y - visualRadius - 5;
       const barTop = barBottom - BAR_HEIGHT;
@@ -41584,8 +48554,8 @@ const _Engine = class _Engine {
    * has not resolved.
    */
   getBrainDef(archetype) {
-    var _a;
-    return (_a = this.brains) == null ? void 0 : _a[archetype];
+    var _a2;
+    return (_a2 = this.brains) == null ? void 0 : _a2[archetype];
   }
   /**
    * Replace the archetype's brain def and push it onto every live actor of
@@ -41635,7 +48605,7 @@ const _Engine = class _Engine {
    * @param self       The observing actor
    * @param range      Maximum sight distance in pixels
    * @param halfAngle  Half-angle of the vision cone in radians
-   * @returns          Visible actors sorted nearest-first
+   * @returns          Visible actors, unsorted
    */
   queryVisibleActors(self2, range, halfAngle) {
     return queryVisibleActors(self2, this.grid, range, halfAngle, this.precomputedObstacles, self2.sightQueue);
@@ -42008,8 +48978,8 @@ class HeadlessScene {
     __publicField(this, "add", {
       graphics: () => stubGraphics(),
       text: () => {
-        var _a, _b;
-        (_b = (_a = this.observer).onSay) == null ? void 0 : _b.call(_a);
+        var _a2, _b;
+        (_b = (_a2 = this.observer).onSay) == null ? void 0 : _b.call(_a2);
         return {
           width: 40,
           height: 12,
@@ -42023,9 +48993,6 @@ class HeadlessScene {
         setPosition: () => void 0,
         destroy: () => void 0
       })
-    });
-    __publicField(this, "time", {
-      delayedCall: () => ({ elapsed: 0, remove: () => void 0 })
     });
     __publicField(this, "listeners", /* @__PURE__ */ new Map());
     __publicField(this, "random");
@@ -42140,13 +49107,13 @@ class HeadlessScene {
   }
   /** Create the physical body and presentation resources for a newly spawned actor. */
   spawn(actor) {
-    var _a, _b;
-    const config = ARCHETYPES[actor.archetype].physics;
+    var _a2, _b;
+    const config2 = ARCHETYPES[actor.archetype].physics;
     const placed = this.placement;
     this.placement = void 0;
-    const pos = placed ? { X: placed.x, Y: placed.y } : this.randomPositionWithinBounds(config.radius);
-    const body = MatterBodies.circle(pos.X, pos.Y, actorBodyRadiusBeforeScale(config), actorBodyOptions(config));
-    MatterBody.scale(body, config.scale, config.scale);
+    const pos = placed ? { X: placed.x, Y: placed.y } : this.randomPositionWithinBounds(config2.radius);
+    const body = MatterBodies.circle(pos.X, pos.Y, actorBodyRadiusBeforeScale(config2), actorBodyOptions(config2));
+    MatterBody.scale(body, config2.scale, config2.scale);
     MatterBody.setAngle(body, placed ? placed.facing : randomFacing(this.random));
     MatterComposite.add(this.matterWorld, body);
     const sprite = new BodySprite(body, this);
@@ -42157,13 +49124,13 @@ class HeadlessScene {
     }
     actor.debugGraphics = stubGraphics();
     actor.healthBarGfx = stubGraphics();
-    (_b = (_a = this.observer).onSpawn) == null ? void 0 : _b.call(_a, actor);
+    (_b = (_a2 = this.observer).onSpawn) == null ? void 0 : _b.call(_a2, actor);
     return sprite;
   }
   /** Put a pooled blip into flight, creating its sensor body on first use. */
   activateBlip(blip, x, y, velX, velY) {
-    var _a, _b;
-    (_b = (_a = this.observer).onBlipFired) == null ? void 0 : _b.call(_a);
+    var _a2, _b;
+    (_b = (_a2 = this.observer).onBlipFired) == null ? void 0 : _b.call(_a2);
     if (!blip.sprite) {
       const body = MatterBodies.circle(x, y, BLIP_RADIUS, blipBodyOptions());
       MatterBody.setInertia(body, Number.POSITIVE_INFINITY);
@@ -42331,17 +49298,8 @@ async function createRehearsalWorld(options) {
     shutdown: () => engine.shutdown()
   };
 }
-var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "615ffa0e1734bb7fe23c38be0ae082afd75af3f802234642b3c9f1d1605c9dd8" };
+var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "2d74bc129a61442de368cbef59d7e7e5474234d70c9f1f4373662133c01c0f03" };
 const buildStamp = typeof define_BUILD_STAMP_default === "object" ? define_BUILD_STAMP_default : void 0;
-const MANIFEST = {
-  target: "ecosim, a top-down world of creatures",
-  thing: "their creature",
-  provides: [
-    "A creature can see other creatures in front of it and can feel a bump when one touches it.",
-    "A creature can move, turn, eat, shoot, and say something out loud.",
-    "Creatures come in three kinds: carnivores, herbivores, and plants."
-  ]
-};
 async function stage(shippedBrains, staging) {
   const role = staging.subject;
   let underStudy;
@@ -42377,20 +49335,21 @@ async function stage(shippedBrains, staging) {
     shutdown: () => world.shutdown()
   };
 }
-function createDriver(shippedBrains) {
+function createDriver(modules, shippedBrains) {
   return {
-    modules: () => [createEcosimModule()],
+    modules,
     subjects: () => [...ARCHETYPE_NAMES],
     inputKinds: () => SCENARIO_INPUT_KINDS,
     stage: (staging) => stage(shippedBrains, staging)
   };
 }
 function createTargetAdapter(content = injectedContent()) {
+  const facts = ecosimTargetFacts(content.tileDocs);
   return createRehearsalAdapter({
     targetIdentity: content.targetIdentity,
-    manifest: MANIFEST,
-    tileDocs: () => pairTileDocs(content.tileDocs, appTileDocs),
-    driver: createDriver(content.shippedBrains)
+    manifest: facts.manifest(),
+    tileDocs: facts.tileDocs,
+    driver: createDriver(facts.modules, content.shippedBrains)
   });
 }
 export {

@@ -1,6 +1,6 @@
 {
   "name": "Wendoo Ecosystem Simulator",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "identity": "wendoo-lang/trg-ecosim",
   "description": "Program the brains of carnivores, herbivores, and plants in a live 2D ecosystem.",
   "targets": {
@@ -11,6 +11,7 @@
   "hostApp": {
     "path": "app",
     "files": [
+      "app/assets/anthropic-transport-jqEuU18B.js",
       "app/assets/brain/defs/default-carnivore.brain",
       "app/assets/brain/defs/default-herbivore.brain",
       "app/assets/brain/defs/default-plant.brain",
@@ -107,16 +108,28 @@
       "app/assets/brain/icons/vector2_x.svg",
       "app/assets/brain/icons/vector2_y.svg",
       "app/assets/brain/icons/wander.svg",
+      "app/assets/channel-PdcMXP8z.js",
       "app/assets/fonts/latinmodern-math.woff2",
-      "app/assets/main-CioyLng_.js",
-      "app/assets/main-DerpTGDV.css",
+      "app/assets/index-B17KaBaD.js",
+      "app/assets/index-BzFnUlCn.js",
+      "app/assets/index-DQRzT28y.js",
+      "app/assets/index-kMm69h-t.js",
+      "app/assets/main-BV3ES0dc.js",
+      "app/assets/main-CdWEBpBt.css",
+      "app/assets/node.browser-BFb5SAJV.js",
+      "app/assets/node.browser-CzuC51yK.js",
+      "app/assets/node.browser-DBIpwvs0.js",
       "app/assets/phaser-BG365Q_w.js",
+      "app/assets/retry-after-Di78C_9B.js",
+      "app/assets/sign-in-NZKkXzgo.js",
+      "app/assets/tool-input-BTZMLfDX.js",
       "app/favicon.png",
       "app/favicon.svg",
       "app/index.html",
       "app/llms.txt",
       "app/og-image.png",
       "app/robots.txt",
+      "app/sign-in.html",
       "app/sitemap.xml"
     ]
   },
@@ -126,5 +139,5 @@
   "declaredSurface": {
     "path": "declared-surface.json"
   },
-  "buildVersion": "0.1.11"
+  "buildVersion": "0.1.12"
 }

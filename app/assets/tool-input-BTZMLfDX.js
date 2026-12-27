@@ -1,0 +1,1 @@
+function r(e){return e instanceof Error?void 0===e.cause?e.message:`${e.message} ${r(e.cause)}`:String(e)}function e(r){try{const e=JSON.parse(r);return"object"!=typeof e||null===e||Array.isArray(e)?void 0:e}catch{return}}export{e as p,r as w};

@@ -3,7 +3,7 @@
   "targetIdentity": "wendoo-lang/trg-ecosim",
   "buildStamp": {
     "coreVersion": "0.2.20",
-    "coreDistHash": "615ffa0e1734bb7fe23c38be0ae082afd75af3f802234642b3c9f1d1605c9dd8"
+    "coreDistHash": "2d74bc129a61442de368cbef59d7e7e5474234d70c9f1f4373662133c01c0f03"
   },
   "manifest": {
     "target": "ecosim, a top-down world of creatures",
