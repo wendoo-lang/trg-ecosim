@@ -34415,23 +34415,20 @@ function getSelf(ctx) {
   }
   return void 0;
 }
-function getActor(ctx, actorId) {
+function getReferent(ctx, id3) {
   if (!hasActorData(ctx)) {
     return void 0;
   }
   const self2 = ctx.data;
   const engine = self2.engine;
-  return engine.getActorById(actorId);
+  return id3 < 0 ? engine.getBarrierById(id3) : engine.getActorById(id3);
 }
-function getTargetActor(ctx) {
-  if (!hasActorData(ctx)) {
+function getRuleTarget(ctx) {
+  const targetId = appExports.getRuleVariable(ctx, "targetActor");
+  if (!appExports.isNumberValue(targetId)) {
     return void 0;
   }
-  const targetActorId = appExports.getRuleVariable(ctx, "targetActor");
-  if (!appExports.isNumberValue(targetActorId)) {
-    return void 0;
-  }
-  return getActor(ctx, targetActorId.v);
+  return getReferent(ctx, targetId.v);
 }
 const CATALOG_TILE_FIELDS = [
   "tileId",
@@ -40946,6 +40943,10 @@ var EcosimFuncId = /* @__PURE__ */ ((EcosimFuncId2) => {
   EcosimFuncId2[EcosimFuncId2["ActuatorShoot"] = 1048] = "ActuatorShoot";
   EcosimFuncId2[EcosimFuncId2["ActuatorTurn"] = 1049] = "ActuatorTurn";
   EcosimFuncId2[EcosimFuncId2["ConvActorRefToString"] = 1050] = "ConvActorRefToString";
+  EcosimFuncId2[EcosimFuncId2["EngineContextGetObstacles"] = 1051] = "EngineContextGetObstacles";
+  EcosimFuncId2[EcosimFuncId2["EngineContextGetWalls"] = 1052] = "EngineContextGetWalls";
+  EcosimFuncId2[EcosimFuncId2["ActorRefNearestPointOn"] = 1053] = "ActorRefNearestPointOn";
+  EcosimFuncId2[EcosimFuncId2["BrainContextSetTargetActor"] = 1054] = "BrainContextSetTargetActor";
   return EcosimFuncId2;
 })(EcosimFuncId || {});
 var EcosimTypeAtomId = /* @__PURE__ */ ((EcosimTypeAtomId2) => {
@@ -40997,6 +40998,334 @@ const EcosimHostActions = {
     /* ActuatorTurn */
   }
 };
+function isSightSide(name) {
+  return name === "front" || name === "left" || name === "right";
+}
+const OPEN_EDGE_TOLERANCE = 1e-9;
+function toFrame(self2, x, y) {
+  const dx = x - self2.sprite.x;
+  const dy = y - self2.sprite.y;
+  const facingX = Math.cos(self2.sprite.rotation);
+  const facingY = Math.sin(self2.sprite.rotation);
+  return { ahead: dx * facingX + dy * facingY, right: dy * facingX - dx * facingY };
+}
+function sightSideOf(self2, x, y) {
+  const { ahead, right } = toFrame(self2, x, y);
+  if (ahead > 0 && Math.abs(right) <= ahead) return "front";
+  return right < 0 ? "left" : "right";
+}
+function clip(shape, a, b) {
+  const kept = [];
+  for (let i = 0; i < shape.length; i++) {
+    const p = shape[i];
+    const q = shape[(i + 1) % shape.length];
+    const depthP = a * p.ahead + b * p.right;
+    const depthQ = a * q.ahead + b * q.right;
+    if (depthP >= 0) kept.push(p);
+    if (depthP >= 0 !== depthQ >= 0) {
+      const t = depthP / (depthP - depthQ);
+      kept.push({ ahead: p.ahead + (q.ahead - p.ahead) * t, right: p.right + (q.right - p.right) * t });
+    }
+  }
+  return kept;
+}
+function nearestOnSegment(p, q) {
+  const da = q.ahead - p.ahead;
+  const dr = q.right - p.right;
+  const lengthSq = da * da + dr * dr;
+  const along = lengthSq > 0 ? -(p.ahead * da + p.right * dr) / lengthSq : 0;
+  const t = Math.max(0, Math.min(1, along));
+  return { ahead: p.ahead + da * t, right: p.right + dr * t };
+}
+function nearestPointOnSide(self2, corners, side, halfAngle) {
+  const mirror = side === "left" ? -1 : 1;
+  let part = corners.map((corner) => {
+    const { ahead: ahead2, right: right2 } = toFrame(self2, corner.X, corner.Y);
+    return { ahead: ahead2, right: right2 * mirror };
+  });
+  if (side === "front") {
+    part = clip(clip(part, 1, 1), 1, -1);
+  } else {
+    part = clip(part, Math.sin(halfAngle), -Math.cos(halfAngle));
+    if (!part.some(({ ahead: ahead2, right: right2 }) => right2 - ahead2 > OPEN_EDGE_TOLERANCE)) return void 0;
+    part = clip(part, -1, 1);
+  }
+  let nearest;
+  let nearestDistSq = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < part.length; i++) {
+    const point = nearestOnSegment(part[i], part[(i + 1) % part.length]);
+    const distSq = point.ahead * point.ahead + point.right * point.right;
+    if (distSq >= nearestDistSq) continue;
+    nearestDistSq = distSq;
+    nearest = point;
+  }
+  if (!nearest) return void 0;
+  const ahead = nearest.ahead;
+  const right = nearest.right * mirror;
+  const facingX = Math.cos(self2.sprite.rotation);
+  const facingY = Math.sin(self2.sprite.rotation);
+  return new appExports.Vector2(
+    self2.sprite.x + ahead * facingX - right * facingY,
+    self2.sprite.y + ahead * facingY + right * facingX
+  );
+}
+function precomputeObstacles(obstacles) {
+  return obstacles.map((obs) => {
+    const halfW = obs.width / 2;
+    const halfH = obs.height / 2;
+    return {
+      minX: obs.x - halfW,
+      maxX: obs.x + halfW,
+      minY: obs.y - halfH,
+      maxY: obs.y + halfH,
+      cx: obs.x,
+      cy: obs.y,
+      cullRadiusSq: halfW * halfW + halfH * halfH
+    };
+  });
+}
+function precomputeObstacleFromBody(body) {
+  const bounds = body.bounds;
+  const minX = bounds.min.x;
+  const maxX = bounds.max.x;
+  const minY = bounds.min.y;
+  const maxY = bounds.max.y;
+  const halfW = (maxX - minX) / 2;
+  const halfH = (maxY - minY) / 2;
+  return {
+    minX,
+    maxX,
+    minY,
+    maxY,
+    cx: minX + halfW,
+    cy: minY + halfH,
+    cullRadiusSq: halfW * halfW + halfH * halfH
+  };
+}
+function refreshObstaclesFromBodies(bodies, out) {
+  if (out.length !== bodies.length) {
+    out.length = bodies.length;
+  }
+  for (let i = 0; i < bodies.length; i++) {
+    out[i] = precomputeObstacleFromBody(bodies[i]);
+  }
+}
+function isLineOfSightBlocked(ox, oy, tx, ty, obstacles) {
+  const dx = tx - ox;
+  const dy = ty - oy;
+  for (let idx = 0; idx < obstacles.length; idx++) {
+    const obs = obstacles[idx];
+    let tMin = 0;
+    let tMax = 1;
+    if (Math.abs(dx) < 1e-8) {
+      if (ox < obs.minX || ox > obs.maxX) continue;
+    } else {
+      const invDx = 1 / dx;
+      let t1 = (obs.minX - ox) * invDx;
+      let t2 = (obs.maxX - ox) * invDx;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      if (tMin > tMax) continue;
+    }
+    if (Math.abs(dy) < 1e-8) {
+      if (oy < obs.minY || oy > obs.maxY) continue;
+    } else {
+      const invDy = 1 / dy;
+      let t1 = (obs.minY - oy) * invDy;
+      let t2 = (obs.maxY - oy) * invDy;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      if (tMin > tMax) continue;
+    }
+    return true;
+  }
+  return false;
+}
+function queryVisibleActors(self2, grid, range, halfAngle, allObstacles, out) {
+  const ox = self2.sprite.x;
+  const oy = self2.sprite.y;
+  const facingX = Math.cos(self2.sprite.rotation);
+  const facingY = Math.sin(self2.sprite.rotation);
+  const rangeSq = range * range;
+  const cosThreshold = Math.cos(halfAngle);
+  const results = out ?? [];
+  results.length = 0;
+  let nearObstacles;
+  if (allObstacles.length === 0) {
+    nearObstacles = [];
+  } else {
+    nearObstacles = [];
+    for (let i = 0; i < allObstacles.length; i++) {
+      const obs = allObstacles[i];
+      const odx = obs.cx - ox;
+      const ody = obs.cy - oy;
+      const distSq = odx * odx + ody * ody;
+      const cullRadius = Math.sqrt(obs.cullRadiusSq);
+      const threshold2 = range + cullRadius;
+      if (distSq <= threshold2 * threshold2) {
+        nearObstacles.push(obs);
+      }
+    }
+  }
+  const hasObstacles = nearObstacles.length > 0;
+  const cellSize = grid.cellSize;
+  const minCol = Math.max(0, Math.floor((ox - range) / cellSize));
+  const maxCol = Math.min(grid.numCols - 1, Math.floor((ox + range) / cellSize));
+  const minRow = Math.max(0, Math.floor((oy - range) / cellSize));
+  const maxRow = Math.min(grid.numRows - 1, Math.floor((oy + range) / cellSize));
+  for (let row = minRow; row <= maxRow; row++) {
+    const rowOffset = row * grid.numCols;
+    for (let col = minCol; col <= maxCol; col++) {
+      const cell = grid.cells[col + rowOffset];
+      for (let i = 0; i < cell.length; i++) {
+        const other = cell[i];
+        if (other === self2) continue;
+        const dx = other.sprite.x - ox;
+        const dy = other.sprite.y - oy;
+        const distSq = dx * dx + dy * dy;
+        if (distSq > rangeSq || distSq === 0) continue;
+        const invDist = 1 / Math.sqrt(distSq);
+        const dot = dx * invDist * facingX + dy * invDist * facingY;
+        if (dot < cosThreshold) continue;
+        if (hasObstacles && isLineOfSightBlocked(ox, oy, other.sprite.x, other.sprite.y, nearObstacles)) {
+          continue;
+        }
+        results.push({ actor: other, distanceSq: distSq });
+      }
+    }
+  }
+  return results;
+}
+function queryVisibleBarriers(self2, barriers, kind, range, halfAngle, side) {
+  const ox = self2.sprite.x;
+  const oy = self2.sprite.y;
+  const facingX = Math.cos(self2.sprite.rotation);
+  const facingY = Math.sin(self2.sprite.rotation);
+  const cosThreshold = Math.cos(halfAngle);
+  const results = [];
+  for (const barrier of barriers) {
+    if (barrier.kind !== kind) continue;
+    const point = side === void 0 ? barrier.nearestPoint(ox, oy) : nearestPointOnSide(self2, barrier.corners(), side, halfAngle);
+    if (!point) continue;
+    const dx = point.X - ox;
+    const dy = point.Y - oy;
+    const distanceSq = dx * dx + dy * dy;
+    if (distanceSq > range * range) continue;
+    const dist = Math.sqrt(distanceSq);
+    if (side === void 0 && dx * facingX + dy * facingY < cosThreshold * dist) continue;
+    const blocked = barriers.some(
+      (other) => other !== barrier && other.kind === "obstacle" && other.crossesLine(ox, oy, point.X, point.Y)
+    );
+    if (!blocked) results.push({ target: barrier, distanceSq });
+  }
+  return results;
+}
+const WALL_COUNT = 4;
+class Barrier {
+  /**
+   * @param ordinal - Which of its kind it is, counted from 1.
+   * @param width - Size in pixels along the rectangle's own x axis.
+   * @param height - Size in pixels along the rectangle's own y axis.
+   */
+  constructor(kind, ordinal, pose, width, height) {
+    /** Negative, and unique among a world's barriers. Actor ids are never negative. */
+    __publicField(this, "id");
+    /** The rectangle in its own frame: centered on the origin and not turned. */
+    __publicField(this, "box");
+    this.kind = kind;
+    this.ordinal = ordinal;
+    this.pose = pose;
+    this.id = kind === "wall" ? -ordinal : -(WALL_COUNT + ordinal);
+    this.box = precomputeObstacles([{ x: 0, y: 0, width, height }]);
+  }
+  /** The point of the barrier nearest to (`x`, `y`): that point itself when it lies inside the rectangle. */
+  nearestPoint(x, y) {
+    const box = this.box[0];
+    const own2 = this.toLocal(x, y);
+    return this.toWorld(Math.max(box.minX, Math.min(own2.X, box.maxX)), Math.max(box.minY, Math.min(own2.Y, box.maxY)));
+  }
+  /** The rectangle's four corners, in order around it. */
+  corners() {
+    const { minX, minY, maxX, maxY } = this.box[0];
+    return [this.toWorld(minX, minY), this.toWorld(maxX, minY), this.toWorld(maxX, maxY), this.toWorld(minX, maxY)];
+  }
+  /** The barrier's position as a reader at (`x`, `y`) has it: an obstacle's center, or a wall's nearest point. */
+  positionFrom(x, y) {
+    if (this.kind === "wall") return this.nearestPoint(x, y);
+    return new appExports.Vector2(this.pose.position.x, this.pose.position.y);
+  }
+  /** Whether the line from (`ax`, `ay`) to (`bx`, `by`) meets the rectangle. */
+  crossesLine(ax, ay, bx, by) {
+    const a = this.toLocal(ax, ay);
+    const b = this.toLocal(bx, by);
+    return isLineOfSightBlocked(a.X, a.Y, b.X, b.Y, this.box);
+  }
+  /** The world position of (`x`, `y`) of the rectangle's own frame. */
+  toWorld(x, y) {
+    const cos = Math.cos(this.pose.angle);
+    const sin = Math.sin(this.pose.angle);
+    return new appExports.Vector2(this.pose.position.x + x * cos - y * sin, this.pose.position.y + x * sin + y * cos);
+  }
+  /** (`x`, `y`) in the rectangle's own frame. */
+  toLocal(x, y) {
+    const dx = x - this.pose.position.x;
+    const dy = y - this.pose.position.y;
+    const cos = Math.cos(this.pose.angle);
+    const sin = Math.sin(this.pose.angle);
+    return new appExports.Vector2(dx * cos + dy * sin, dy * cos - dx * sin);
+  }
+}
+function referentId(referent) {
+  return referent instanceof Barrier ? referent.id : referent.actorId;
+}
+function referentKind(referent) {
+  return referent instanceof Barrier ? referent.kind : referent.archetype;
+}
+function aimPoint(self2, target) {
+  if (target instanceof Barrier) return target.nearestPoint(self2.sprite.x, self2.sprite.y);
+  return new appExports.Vector2(target.sprite.x, target.sprite.y);
+}
+function nearestPointOn(self2, target, side) {
+  if (side === void 0) return aimPoint(self2, target);
+  if (target instanceof Barrier) return nearestPointOnSide(self2, target.corners(), side, Math.PI);
+  const { x, y } = target.sprite;
+  return sightSideOf(self2, x, y) === side ? new appExports.Vector2(x, y) : void 0;
+}
+function obstacleBarriers(bodies) {
+  return bodies.map((body, index) => {
+    const cos = Math.cos(body.angle);
+    const sin = Math.sin(body.angle);
+    let halfWidth = 0;
+    let halfHeight = 0;
+    for (const vertex of body.vertices ?? []) {
+      const dx = vertex.x - body.position.x;
+      const dy = vertex.y - body.position.y;
+      halfWidth = Math.max(halfWidth, Math.abs(dx * cos + dy * sin));
+      halfHeight = Math.max(halfHeight, Math.abs(dy * cos - dx * sin));
+    }
+    return new Barrier("obstacle", index + 1, body, halfWidth * 2, halfHeight * 2);
+  });
+}
+function wallBarriers(worldWidth, worldHeight) {
+  const midX = worldWidth / 2;
+  const midY = worldHeight / 2;
+  return [
+    new Barrier("wall", 1, { position: { x: 0, y: midY }, angle: 0 }, 0, worldHeight),
+    new Barrier("wall", 2, { position: { x: worldWidth, y: midY }, angle: 0 }, 0, worldHeight),
+    new Barrier("wall", 3, { position: { x: midX, y: 0 }, angle: 0 }, worldWidth, 0),
+    new Barrier("wall", 4, { position: { x: midX, y: worldHeight }, angle: 0 }, worldWidth, 0)
+  ];
+}
 const EcosimTypeNames = {
   ActorRef: "ActorRef",
   Vector2: "Vector2"
@@ -41055,50 +41384,71 @@ function extractVector2(ctx, value2) {
   }
   return void 0;
 }
-function resolveActor(source, ctx) {
+function resolveReferent(source, ctx) {
   const raw = source.native;
   if (raw === void 0 || raw === null) return void 0;
-  const actor = appExports.TypeUtils.isFunction(raw) ? raw(ctx) : raw;
-  return (actor == null ? void 0 : actor.isDying) ? void 0 : actor;
+  const referent = appExports.TypeUtils.isFunction(raw) ? raw(ctx) : raw;
+  if (referent instanceof Barrier) return referent;
+  return (referent == null ? void 0 : referent.isDying) ? void 0 : referent;
+}
+function referentPosition(referent, ctx) {
+  if (!(referent instanceof Barrier)) return new appExports.Vector2(referent.sprite.x, referent.sprite.y);
+  const self2 = getSelf(ctx);
+  return self2 ? referent.positionFrom(self2.sprite.x, self2.sprite.y) : void 0;
 }
 function actorRefSnapshotNative(source, ctx) {
   const raw = source.native;
   if (raw === void 0 || raw === null) return raw;
   if (appExports.TypeUtils.isFunction(raw)) {
-    const actor = raw(ctx);
-    return actor ?? void 0;
+    return raw(ctx);
   }
   return raw;
 }
 function actorRefExists(source, ctx) {
-  return resolveActor(source, ctx) !== void 0;
+  return resolveReferent(source, ctx) !== void 0;
 }
 function actorRefFieldGetter(source, fieldId, ctx) {
-  const actor = resolveActor(source, ctx);
-  if (!actor) return void 0;
+  const referent = resolveReferent(source, ctx);
+  if (!referent) return void 0;
+  const rotation = referent instanceof Barrier ? referent.pose.angle : referent.sprite.rotation;
   switch (fieldId) {
     case 0:
-      return appExports.mkNumberValue(actor.actorId);
-    case 1:
-      return mkVector2Value(ctx, new appExports.Vector2(actor.sprite.x, actor.sprite.y));
+      return appExports.mkNumberValue(referentId(referent));
+    case 1: {
+      const position = referentPosition(referent, ctx);
+      return position && mkVector2Value(ctx, position);
+    }
     case 2:
-      return appExports.mkNumberValue(actor.sprite.rotation);
+      return appExports.mkNumberValue(rotation);
     case 3:
-      return appExports.mkNumberValue(actor.energy / actor.maxEnergy);
+      return referent instanceof Barrier ? void 0 : appExports.mkNumberValue(referent.energy / referent.maxEnergy);
     case 4:
-      return mkVector2Value(ctx, new appExports.Vector2(Math.cos(actor.sprite.rotation), Math.sin(actor.sprite.rotation)));
+      return mkVector2Value(ctx, new appExports.Vector2(Math.cos(rotation), Math.sin(rotation)));
+    case 5:
+      return appExports.mkStringValue(referentKind(referent));
     default:
       return void 0;
   }
 }
+function placeInsideWorld(actor, place) {
+  const { sprite, engine } = actor;
+  const radius = actorBodyRadius(actor.archetype);
+  const x = appExports.MathOps.isNaN(place.X) ? sprite.x : place.X;
+  const y = appExports.MathOps.isNaN(place.Y) ? sprite.y : place.Y;
+  sprite.setPosition(
+    Math.max(radius, Math.min(x, engine.worldWidth - radius)),
+    Math.max(radius, Math.min(y, engine.worldHeight - radius))
+  );
+}
 function actorRefFieldSetter(source, fieldId, value2, ctx) {
-  const actor = resolveActor(source, ctx);
+  const actor = resolveReferent(source, ctx);
   if (!actor) return false;
+  if (actor instanceof Barrier) return fieldId === 1 || fieldId === 2;
   switch (fieldId) {
     case 1: {
       const vec = extractVector2(ctx, value2);
       if (!vec) return false;
-      actor.sprite.setPosition(vec.X, vec.Y);
+      placeInsideWorld(actor, vec);
       return true;
     }
     case 2: {
@@ -41110,6 +41460,9 @@ function actorRefFieldSetter(source, fieldId, value2, ctx) {
     default:
       return false;
   }
+}
+function mkActorRefDirect(referent) {
+  return appExports.mkNativeStructValue(EcosimTypeIds.ActorRef, referent);
 }
 function registerTypes(api) {
   api.defineType({
@@ -41154,6 +41507,7 @@ function registerTypes(api) {
         name: "energy pct",
         typeId: appExports.CoreTypeIds.Number,
         readOnly: true,
+        optional: true,
         fieldIndex: 3
         /* EnergyPct */
       },
@@ -41163,6 +41517,13 @@ function registerTypes(api) {
         readOnly: true,
         fieldIndex: 4
         /* Forward */
+      },
+      {
+        name: "kind",
+        typeId: appExports.CoreTypeIds.String,
+        readOnly: true,
+        fieldIndex: 5
+        /* Kind */
       }
     ]),
     fieldGetter: actorRefFieldGetter,
@@ -41180,8 +41541,8 @@ function registerTypes(api) {
     fn: {
       exec: (ctx, args) => {
         const value2 = args.get(0);
-        const actor = resolveActor(value2, ctx);
-        return appExports.mkNumberValue(actor ? actor.actorId : 0);
+        const referent = resolveReferent(value2, ctx);
+        return appExports.mkNumberValue(referent ? referentId(referent) : 0);
       }
     }
   });
@@ -41193,11 +41554,9 @@ function registerTypes(api) {
     fn: {
       exec: (ctx, args) => {
         const value2 = args.get(0);
-        const actor = resolveActor(value2, ctx);
-        if (actor) {
-          return mkVector2Value(ctx, new appExports.Vector2(actor.sprite.x, actor.sprite.y));
-        }
-        return mkVector2Value(ctx, new appExports.Vector2(0, 0));
+        const referent = resolveReferent(value2, ctx);
+        const position = referent && referentPosition(referent, ctx);
+        return mkVector2Value(ctx, position ?? new appExports.Vector2(0, 0));
       }
     }
   });
@@ -41209,8 +41568,11 @@ function registerTypes(api) {
     fn: {
       exec: (ctx, args) => {
         const value2 = args.get(0);
-        const actor = resolveActor(value2, ctx);
-        return { t: appExports.NativeType.String, v: actor ? `${actor.archetype} ${actor.actorId}` : "" };
+        const referent = resolveReferent(value2, ctx);
+        if (referent instanceof Barrier) {
+          return { t: appExports.NativeType.String, v: `${referent.kind} ${referent.ordinal}` };
+        }
+        return { t: appExports.NativeType.String, v: referent ? `${referent.archetype} ${referent.actorId}` : "" };
       }
     }
   });
@@ -41467,6 +41829,36 @@ function registerTypes(api) {
     },
     emptyCallDef
   );
+  types2.addStructMethods(
+    EcosimTypeIds.ActorRef,
+    appExports.List.from([
+      {
+        name: "nearestPointOn",
+        params: appExports.List.from([
+          { name: "target", typeId: EcosimTypeIds.ActorRef },
+          { name: "side", typeId: appExports.CoreTypeIds.String, optional: true }
+        ]),
+        returnTypeId: types2.addNullableType(EcosimTypeIds.Vector2)
+      }
+    ])
+  );
+  functions2.register(
+    EcosimFuncId.ActorRefNearestPointOn,
+    "ActorRef.nearestPointOn",
+    false,
+    {
+      exec: (ctx, args) => {
+        const looker = resolveReferent(args.get(0), ctx);
+        const target = resolveReferent(args.get(1), ctx);
+        if (!looker || looker instanceof Barrier || !target) return appExports.NIL_VALUE;
+        const side = appExports.extractStringValue(args.at(2));
+        if (side !== void 0 && !isSightSide(side)) return appExports.NIL_VALUE;
+        const point = nearestPointOn(looker, target, side);
+        return point ? mkVector2Value(ctx, point) : appExports.NIL_VALUE;
+      }
+    },
+    emptyCallDef
+  );
   types2.addStructFields(
     appExports.ContextTypeIds.Context,
     appExports.List.from([{ name: "self", typeId: EcosimTypeIds.ActorRef, fieldIndex: CONTEXT_SELF_FIELD_ID }]),
@@ -41484,51 +41876,49 @@ function hasArg(args, slotId) {
   const value2 = args.at(slotId);
   return value2 !== void 0 && !appExports.isNilValue(value2);
 }
-function resolveTargetPosition(ctx, args, actorRefSlotId) {
-  if (actorRefSlotId !== void 0) {
-    const targetActorValue = args.at(actorRefSlotId);
-    if (targetActorValue && !appExports.isNilValue(targetActorValue)) {
-      const targetActor = resolveActor(targetActorValue, ctx);
-      if (targetActor) {
-        return new appExports.Vector2(targetActor.sprite.x, targetActor.sprite.y);
-      }
-    }
-  }
+function getRuleTargetPosition(ctx) {
   const targetPosVar = appExports.getRuleVariable(ctx, "targetPos");
   if (targetPosVar && targetPosVar.typeId === EcosimTypeIds.Vector2) {
     const pos = extractVector2(ctx, targetPosVar);
     if (pos) return pos;
   }
-  const targetActorVar = appExports.getRuleVariable(ctx, "targetActor");
-  const targetId = targetActorVar == null ? void 0 : targetActorVar.v;
-  const target = targetId !== void 0 ? getActor(ctx, targetId) : void 0;
-  return target ? new appExports.Vector2(target.sprite.x, target.sprite.y) : void 0;
+  const self2 = getSelf(ctx);
+  const target = getRuleTarget(ctx);
+  return self2 && target ? aimPoint(self2, target) : void 0;
 }
-function resolveTargetActor(ctx, args, actorRefSlotId) {
-  if (actorRefSlotId !== void 0) {
-    const targetActorValue = args.at(actorRefSlotId);
-    if (targetActorValue !== void 0 && !appExports.isNilValue(targetActorValue)) {
-      return resolveActor(targetActorValue, ctx);
-    }
+function resolveTargetPosition(ctx, args, actorRefSlotId) {
+  if (actorRefSlotId !== void 0 && hasArg(args, actorRefSlotId)) {
+    const self2 = getSelf(ctx);
+    const target = resolveReferent(args.at(actorRefSlotId), ctx);
+    if (self2 && target) return aimPoint(self2, target);
   }
-  const targetActorVar = appExports.getRuleVariable(ctx, "targetActor");
-  const targetId = targetActorVar == null ? void 0 : targetActorVar.v;
-  return targetId !== void 0 ? getActor(ctx, targetId) : void 0;
+  return getRuleTargetPosition(ctx);
+}
+function resolveTarget(ctx, args, actorRefSlotId) {
+  if (actorRefSlotId !== void 0 && hasArg(args, actorRefSlotId)) {
+    return resolveReferent(args.at(actorRefSlotId), ctx);
+  }
+  return getRuleTarget(ctx);
 }
 const RULE_TARGET_VARIABLES = ["targetActor", "targetPos", "targetActors", "targetPositions"];
 function setRuleTarget(ctx, target, found) {
-  var _a2;
-  const targetPos = new appExports.Vector2(target.sprite.x, target.sprite.y);
-  const live = found.filter((actor) => !!actor.sprite.body);
-  appExports.setRuleVariable(ctx, "targetActors", appExports.mkListValue("", appExports.List.from(live.map((actor) => appExports.mkNumberValue(actor.actorId)))));
+  const self2 = getSelf(ctx);
+  if (!self2) return;
+  const targetPos = aimPoint(self2, target);
+  const live = found.filter((referent) => referent instanceof Barrier || !!referent.sprite.body);
+  appExports.setRuleVariable(
+    ctx,
+    "targetActors",
+    appExports.mkListValue("", appExports.List.from(live.map((referent) => appExports.mkNumberValue(referentId(referent)))))
+  );
   appExports.setRuleVariable(
     ctx,
     "targetPositions",
-    appExports.mkListValue("", appExports.List.from(live.map((actor) => mkVector2Value(ctx, new appExports.Vector2(actor.sprite.x, actor.sprite.y)))))
+    live.some((referent) => referent instanceof Barrier) ? appExports.NIL_VALUE : appExports.mkListValue("", appExports.List.from(live.map((referent) => mkVector2Value(ctx, aimPoint(self2, referent)))))
   );
-  appExports.setRuleVariable(ctx, "targetActor", appExports.mkNumberValue(target.actorId));
-  appExports.setRuleVariable(ctx, "targetPos", mkVector2Value(ctx, targetPos));
-  (_a2 = getSelf(ctx)) == null ? void 0 : _a2.debugTargetPositions.set(target.actorId, targetPos);
+  appExports.setRuleVariable(ctx, "targetActor", appExports.mkNumberValue(referentId(target)));
+  appExports.setRuleVariable(ctx, "targetPos", target instanceof Barrier ? appExports.NIL_VALUE : mkVector2Value(ctx, targetPos));
+  self2.debugTargetPositions.set(referentId(target), targetPos);
 }
 function clearRuleTarget(ctx) {
   for (const name of RULE_TARGET_VARIABLES) {
@@ -41562,6 +41952,11 @@ const TileIds = {
     ActorKindCarnivore: "modifier.actor_kind.carnivore",
     ActorKindHerbivore: "modifier.actor_kind.herbivore",
     ActorKindPlant: "modifier.actor_kind.plant",
+    BarrierKindObstacle: "modifier.barrier_kind.obstacle",
+    BarrierKindWall: "modifier.barrier_kind.wall",
+    SightSideFront: "modifier.sight_side.front",
+    SightSideLeft: "modifier.sight_side.left",
+    SightSideRight: "modifier.sight_side.right",
     Quickly: "modifier.quickly",
     Slowly: "modifier.slowly"
   },
@@ -41582,10 +41977,14 @@ const SeeSensorCapabilityBitSet = new appExports.BitSet().set(TileCapabilityBits
 const Carnivore$1 = appExports.mod(TileIds.Modifier.ActorKindCarnivore);
 const Herbivore$1 = appExports.mod(TileIds.Modifier.ActorKindHerbivore);
 const Plant$1 = appExports.mod(TileIds.Modifier.ActorKindPlant);
-const callDef$6 = appExports.mkCallDef(appExports.bag(appExports.optional(appExports.choice(Carnivore$1, Herbivore$1, Plant$1))));
+const Obstacle$1 = appExports.mod(TileIds.Modifier.BarrierKindObstacle);
+const Wall$1 = appExports.mod(TileIds.Modifier.BarrierKindWall);
+const callDef$6 = appExports.mkCallDef(appExports.bag(appExports.optional(appExports.choice(Carnivore$1, Herbivore$1, Plant$1, Obstacle$1, Wall$1))));
 const kActorKindCarnivoreSlotId$1 = appExports.getSlotId(callDef$6, Carnivore$1);
 const kActorKindHerbivoreSlotId$1 = appExports.getSlotId(callDef$6, Herbivore$1);
 const kActorKindPlantSlotId$1 = appExports.getSlotId(callDef$6, Plant$1);
+const kBarrierKindObstacleSlotId$1 = appExports.getSlotId(callDef$6, Obstacle$1);
+const kBarrierKindWallSlotId$1 = appExports.getSlotId(callDef$6, Wall$1);
 function findBumpedActor(self2, args) {
   let archetypeFilter;
   if (hasArg(args, kActorKindCarnivoreSlotId$1)) {
@@ -41603,10 +42002,32 @@ function findBumpedActor(self2, args) {
   }
   return void 0;
 }
+const TOUCH_GAP_PX = 1;
+function findBumpedBarrier(self2, kind) {
+  const reach = actorBodyRadius(self2.archetype) + TOUCH_GAP_PX;
+  let nearest;
+  let nearestDistSq = reach * reach;
+  for (const barrier of self2.engine.barriers) {
+    if (barrier.kind !== kind) continue;
+    const point = barrier.nearestPoint(self2.sprite.x, self2.sprite.y);
+    const dx = point.X - self2.sprite.x;
+    const dy = point.Y - self2.sprite.y;
+    const distSq = dx * dx + dy * dy;
+    if (distSq > nearestDistSq) continue;
+    nearestDistSq = distSq;
+    nearest = barrier;
+  }
+  return nearest;
+}
+function findBumped(self2, args) {
+  if (hasArg(args, kBarrierKindObstacleSlotId$1)) return findBumpedBarrier(self2, "obstacle");
+  if (hasArg(args, kBarrierKindWallSlotId$1)) return findBumpedBarrier(self2, "wall");
+  return findBumpedActor(self2, args);
+}
 function execBump(ctx, args) {
   try {
     const self2 = getSelf(ctx);
-    const bumped = self2 ? findBumpedActor(self2, args) : void 0;
+    const bumped = self2 ? findBumped(self2, args) : void 0;
     if (bumped) {
       setRuleTarget(ctx, bumped, [bumped]);
       return appExports.TRUE_VALUE;
@@ -41644,6 +42065,16 @@ const modifiers$3 = [
     id: TileIds.Modifier.ActorKindPlant,
     label: "plant",
     iconUrl: `${ICON_BASE}/plant.svg`
+  },
+  {
+    id: TileIds.Modifier.BarrierKindObstacle,
+    label: "obstacle",
+    iconUrl: `${ICON_BASE}/obstacle.svg`
+  },
+  {
+    id: TileIds.Modifier.BarrierKindWall,
+    label: "wall",
+    iconUrl: `${ICON_BASE}/wall.svg`
   }
 ];
 const AnonActorRef$3 = appExports.param(TileIds.Parameter.AnonymousActorRef, {
@@ -41672,8 +42103,8 @@ function execEat(ctx, args) {
     if (now < state.nextEatTime) {
       return appExports.FALSE_VALUE;
     }
-    const actor = resolveTargetActor(ctx, args, kAnonActorRefSlotId$3);
-    if (!actor) {
+    const actor = resolveTarget(ctx, args, kAnonActorRefSlotId$3);
+    if (!actor || actor instanceof Barrier) {
       return appExports.FALSE_VALUE;
     }
     const prey = ARCHETYPES[self2.archetype].energy.prey;
@@ -41802,7 +42233,6 @@ class Mover {
   }
   /**
    * Build the final movement intent from a set of steering contributions.
-   * Exposed publicly for debug visualization.
    */
   buildIntent(contribs) {
     if (!contribs.length) return { turn: 0, throttle: 0, speedMultiplier: 1 };
@@ -41902,51 +42332,39 @@ function steerAvoid(self2, targetPos, weight, speedMultiplier = 1) {
     label: "steerAvoid"
   };
 }
-function nearestPointOnAABB(px, py, cx, cy, halfW, halfH) {
-  return {
-    nx: clamp(px, cx - halfW, cx + halfW),
-    ny: clamp(py, cy - halfH, cy + halfH)
-  };
-}
-function steerAvoidObstacles(self2, obstacles, worldWidth, worldHeight, avoidRadius = 60, weight = 1) {
+const WANDER_AVOID_RADIUS = 60;
+const WANDER_AVOID_WEIGHT = 2;
+function steerFromBarriers(self2, barriers) {
   const px = self2.sprite.x;
   const py = self2.sprite.y;
   let repX = 0;
   let repY = 0;
-  const accumulate = (nx, ny) => {
-    const dx = px - nx;
-    const dy = py - ny;
+  for (const barrier of barriers) {
+    const near = barrier.nearestPoint(px, py);
+    const dx = px - near.X;
+    const dy = py - near.Y;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist >= avoidRadius || dist < 1e-4) return;
-    const strength = 1 - dist / avoidRadius;
+    if (dist >= WANDER_AVOID_RADIUS || dist < 1e-4) continue;
+    const strength = 1 - dist / WANDER_AVOID_RADIUS;
     repX += dx / dist * strength;
     repY += dy / dist * strength;
-  };
-  for (const obs of obstacles) {
-    const halfW = (obs.maxX - obs.minX) / 2;
-    const halfH = (obs.maxY - obs.minY) / 2;
-    const { nx, ny } = nearestPointOnAABB(px, py, obs.cx, obs.cy, halfW, halfH);
-    accumulate(nx, ny);
   }
-  accumulate(0, clamp(py, 0, worldHeight));
-  accumulate(worldWidth, clamp(py, 0, worldHeight));
-  accumulate(clamp(px, 0, worldWidth), 0);
-  accumulate(clamp(px, 0, worldWidth), worldHeight);
   const repMag = Math.sqrt(repX * repX + repY * repY);
   if (repMag < 1e-4) {
-    return { turn: 0, forward: 0, weight: 0, label: "steerAvoidObstacles" };
+    return { turn: 0, forward: 0, weight: 0, label: "steerFromBarriers" };
   }
-  const awayAngle = Math.atan2(repY, repX);
-  const diff = angleDiff(self2.sprite.rotation, awayAngle);
-  const turn = clamp(diff / Math.PI, -1, 1);
-  const forward = clamp(0.3 * repMag, 0, 0.5);
-  const effectiveWeight = clamp(repMag, 0, 1) * weight;
+  const diff = angleDiff(self2.sprite.rotation, Math.atan2(repY, repX));
   return {
-    turn,
-    forward,
-    weight: effectiveWeight,
-    label: "steerAvoidObstacles"
+    turn: clamp(diff / Math.PI, -1, 1),
+    // Small forward nudge so the actor slides along walls instead of stopping
+    forward: clamp(0.3 * repMag, 0, 0.5),
+    weight: clamp(repMag, 0, 1) * WANDER_AVOID_WEIGHT,
+    label: "steerFromBarriers"
   };
+}
+function steerWander(self2, targetPos, barriers, weight, speedMultiplier = 1) {
+  const intent = self2.mover.buildIntent([steerToward(self2, targetPos, 1), steerFromBarriers(self2, barriers)]);
+  return { turn: intent.turn, forward: intent.throttle, weight, speedMultiplier, label: "steerWander" };
 }
 function steerForward(self2, weight, speedMultiplier = 1) {
   return {
@@ -42092,17 +42510,28 @@ function getSpeedMultiplier$1(args) {
 function getWeight$1(args) {
   return appExports.extractNumberValue(args.at(kPrioritySlotId$1)) ?? DEFAULT_STEERING_PRIORITY;
 }
-function resolveAwayFromTarget(ctx, args) {
+function foundPositions(ctx, self2) {
+  const positions = appExports.getRuleVariable(ctx, "targetPositions");
+  if (appExports.isListValue(positions)) {
+    return appExports.extractListValue(positions).map((posVal) => extractVector2(ctx, posVal));
+  }
+  const found = appExports.getRuleVariable(ctx, "targetActors");
+  if (!appExports.isListValue(found)) return void 0;
+  const points = appExports.List.empty();
+  appExports.extractListValue(found).forEach((id3) => {
+    const referent = getReferent(ctx, id3.v);
+    if (referent) points.push(aimPoint(self2, referent));
+  });
+  return points;
+}
+function resolveAwayFromTarget(ctx, args, self2) {
   if (hasArg(args, kAnonActorRefSlotId$2)) {
     return resolveTargetPosition(ctx, args, kAnonActorRefSlotId$2);
   }
-  const targetPositionsVar = appExports.getRuleVariable(ctx, "targetPositions");
-  if (appExports.isListValue(targetPositionsVar)) {
-    const self2 = getSelf(ctx);
-    const sx = (self2 == null ? void 0 : self2.sprite.x) ?? 0;
-    const sy = (self2 == null ? void 0 : self2.sprite.y) ?? 0;
-    const targetPositionsList = appExports.extractListValue(targetPositionsVar);
-    const allPositions = targetPositionsList.map((posVal) => extractVector2(ctx, posVal));
+  const allPositions = foundPositions(ctx, self2);
+  if (allPositions) {
+    const sx = self2.sprite.x;
+    const sy = self2.sprite.y;
     let best1Idx = -1;
     let best1Dist = Number.POSITIVE_INFINITY;
     let best2Idx = -1;
@@ -42147,7 +42576,7 @@ function computeWanderSteering(ctx, self2, weight, speedMultiplier) {
     appExports.setCallSiteState(ctx, state);
   }
   const targetPos = extractVector2(ctx, state.wanderTargetPos);
-  return steerToward(self2, targetPos, weight, speedMultiplier);
+  return steerWander(self2, targetPos, self2.engine.barriers, weight, speedMultiplier);
 }
 function computeSteering$1(ctx, args, self2) {
   const speedMultiplier = getSpeedMultiplier$1(args);
@@ -42160,7 +42589,7 @@ function computeSteering$1(ctx, args, self2) {
     return targetPos ? steerToward(self2, targetPos, weight, speedMultiplier) : void 0;
   }
   if (hasArg(args, kAwayFromSlotId$1)) {
-    const targetPos = resolveAwayFromTarget(ctx, args);
+    const targetPos = resolveAwayFromTarget(ctx, args, self2);
     return targetPos ? steerAwayFrom(self2, targetPos, weight, speedMultiplier) : void 0;
   }
   if (hasArg(args, kAvoidSlotId)) {
@@ -42268,28 +42697,62 @@ const parameters$2 = [
 const Carnivore = appExports.mod(TileIds.Modifier.ActorKindCarnivore);
 const Herbivore = appExports.mod(TileIds.Modifier.ActorKindHerbivore);
 const Plant = appExports.mod(TileIds.Modifier.ActorKindPlant);
+const Obstacle = appExports.mod(TileIds.Modifier.BarrierKindObstacle);
+const Wall = appExports.mod(TileIds.Modifier.BarrierKindWall);
 const Nearby = appExports.mod(TileIds.Modifier.DistanceNearby);
 const FarAway = appExports.mod(TileIds.Modifier.DistanceFarAway);
+const Front = appExports.mod(TileIds.Modifier.SightSideFront);
+const Left$1 = appExports.mod(TileIds.Modifier.SightSideLeft);
+const Right$1 = appExports.mod(TileIds.Modifier.SightSideRight);
 const callDef$2 = appExports.mkCallDef(
   appExports.bag(
-    appExports.optional(appExports.choice(Carnivore, Herbivore, Plant)),
-    appExports.optional(appExports.choice(appExports.repeated(Nearby, { max: 3 }), appExports.repeated(FarAway, { max: 3 })))
+    appExports.optional(appExports.choice(Carnivore, Herbivore, Plant, Obstacle, Wall)),
+    appExports.optional(appExports.choice(appExports.repeated(Nearby, { max: 3 }), appExports.repeated(FarAway, { max: 3 }))),
+    appExports.optional(appExports.choice(Front, Left$1, Right$1))
   )
 );
 const kActorKindCarnivoreSlotId = appExports.getSlotId(callDef$2, Carnivore);
 const kActorKindHerbivoreSlotId = appExports.getSlotId(callDef$2, Herbivore);
 const kActorKindPlantSlotId = appExports.getSlotId(callDef$2, Plant);
+const kBarrierKindObstacleSlotId = appExports.getSlotId(callDef$2, Obstacle);
+const kBarrierKindWallSlotId = appExports.getSlotId(callDef$2, Wall);
 const kDistanceNearbySlotId = appExports.getSlotId(callDef$2, Nearby);
 const kDistanceFarAwaySlotId = appExports.getSlotId(callDef$2, FarAway);
+const kSightSideFrontSlotId = appExports.getSlotId(callDef$2, Front);
+const kSightSideLeftSlotId = appExports.getSlotId(callDef$2, Left$1);
+const kSightSideRightSlotId = appExports.getSlotId(callDef$2, Right$1);
 const kNearbyDistanceThresholdSq = 100 * 100;
 const kFarAwayDistanceThresholdSq = 300 * 300;
-function findSighting(self2, args) {
-  if (self2.sightQueue.length === 0) {
-    return void 0;
+function sightedActors(self2, args, side) {
+  let archetype;
+  if (hasArg(args, kActorKindCarnivoreSlotId)) {
+    archetype = "carnivore";
+  } else if (hasArg(args, kActorKindHerbivoreSlotId)) {
+    archetype = "herbivore";
+  } else if (hasArg(args, kActorKindPlantSlotId)) {
+    archetype = "plant";
   }
-  const bHasCarnivoreFilter = hasArg(args, kActorKindCarnivoreSlotId);
-  const bHasHerbivoreFilter = hasArg(args, kActorKindHerbivoreSlotId);
-  const bHasPlantFilter = hasArg(args, kActorKindPlantSlotId);
+  const sightings = [];
+  for (const { actor, distanceSq } of self2.sightQueue) {
+    if (actor.isDying) continue;
+    if (archetype !== void 0 && actor.archetype !== archetype) continue;
+    if (side !== void 0 && sightSideOf(self2, actor.sprite.x, actor.sprite.y) !== side) continue;
+    sightings.push({ target: actor, distanceSq });
+  }
+  return sightings;
+}
+function barrierKindOf(args) {
+  if (hasArg(args, kBarrierKindObstacleSlotId)) return "obstacle";
+  if (hasArg(args, kBarrierKindWallSlotId)) return "wall";
+  return void 0;
+}
+function sightSideArg(args) {
+  if (hasArg(args, kSightSideFrontSlotId)) return "front";
+  if (hasArg(args, kSightSideLeftSlotId)) return "left";
+  if (hasArg(args, kSightSideRightSlotId)) return "right";
+  return void 0;
+}
+function targetNearest(ctx, args, sightings) {
   let nearbyThresholdSq = kNearbyDistanceThresholdSq;
   let farAwayThresholdSq = kFarAwayDistanceThresholdSq;
   const nearbyCount = appExports.extractNumberValue(args.at(kDistanceNearbySlotId)) ?? 0;
@@ -42300,38 +42763,19 @@ function findSighting(self2, args) {
   if (farAwayCount > 0) {
     farAwayThresholdSq = kFarAwayDistanceThresholdSq * farAwayCount;
   }
-  let archetype;
-  if (bHasCarnivoreFilter) {
-    archetype = "carnivore";
-  } else if (bHasHerbivoreFilter) {
-    archetype = "herbivore";
-  } else if (bHasPlantFilter) {
-    archetype = "plant";
-  }
-  const filteredSightQueue = [];
-  const needsArchetypeFilter = archetype !== void 0;
   const needsNearby = nearbyCount > 0;
   const needsFarAway = !needsNearby && farAwayCount > 0;
-  for (let i = 0; i < self2.sightQueue.length; i++) {
-    const sr = self2.sightQueue[i];
-    if (sr.actor.isDying) continue;
-    if (needsArchetypeFilter && sr.actor.archetype !== archetype) continue;
-    if (needsNearby && sr.distanceSq > nearbyThresholdSq) continue;
-    if (needsFarAway && sr.distanceSq < farAwayThresholdSq) continue;
-    filteredSightQueue.push(sr);
+  let nearest;
+  const passed = [];
+  for (const sighting of sightings) {
+    if (needsNearby && sighting.distanceSq > nearbyThresholdSq) continue;
+    if (needsFarAway && sighting.distanceSq < farAwayThresholdSq) continue;
+    passed.push(sighting.target);
+    if (!nearest || sighting.distanceSq < nearest.distanceSq) nearest = sighting;
   }
-  if (filteredSightQueue.length === 0) {
-    return void 0;
-  }
-  let nearestIdx = 0;
-  let nearestDistSq = filteredSightQueue[0].distanceSq;
-  for (let i = 1; i < filteredSightQueue.length; i++) {
-    if (filteredSightQueue[i].distanceSq < nearestDistSq) {
-      nearestDistSq = filteredSightQueue[i].distanceSq;
-      nearestIdx = i;
-    }
-  }
-  return { nearest: filteredSightQueue[nearestIdx], passed: filteredSightQueue };
+  if (!nearest) return false;
+  setRuleTarget(ctx, nearest.target, passed);
+  return true;
 }
 function execSee(ctx, args) {
   try {
@@ -42339,14 +42783,11 @@ function execSee(ctx, args) {
     if (!self2) {
       console.warn("See sensor invoked without an actor in context");
     }
-    const sighting = self2 ? findSighting(self2, args) : void 0;
-    if (sighting) {
-      setRuleTarget(
-        ctx,
-        sighting.nearest.actor,
-        sighting.passed.map((sr) => sr.actor)
-      );
-      return appExports.TRUE_VALUE;
+    if (self2) {
+      const barrierKind = barrierKindOf(args);
+      const side = sightSideArg(args);
+      const found = barrierKind === void 0 ? targetNearest(ctx, args, sightedActors(self2, args, side)) : targetNearest(ctx, args, self2.engine.queryVisibleBarriers(self2, barrierKind, side));
+      if (found) return appExports.TRUE_VALUE;
     }
   } catch (error2) {
     appExports.logger.error("Error executing see sensor:", error2);
@@ -42382,8 +42823,21 @@ const modifiers$1 = [
     label: "plant",
     iconUrl: `${ICON_BASE}/plant.svg`
   },
+  {
+    id: TileIds.Modifier.BarrierKindObstacle,
+    label: "obstacle",
+    iconUrl: `${ICON_BASE}/obstacle.svg`
+  },
+  {
+    id: TileIds.Modifier.BarrierKindWall,
+    label: "wall",
+    iconUrl: `${ICON_BASE}/wall.svg`
+  },
   { id: TileIds.Modifier.DistanceNearby, label: "nearby", iconUrl: `${ICON_BASE}/nearby.svg` },
-  { id: TileIds.Modifier.DistanceFarAway, label: "far away", iconUrl: `${ICON_BASE}/faraway.svg` }
+  { id: TileIds.Modifier.DistanceFarAway, label: "far away", iconUrl: `${ICON_BASE}/faraway.svg` },
+  { id: TileIds.Modifier.SightSideFront, label: "in front", iconUrl: `${ICON_BASE}/side_front.svg` },
+  { id: TileIds.Modifier.SightSideLeft, label: "left", iconUrl: `${ICON_BASE}/side_left.svg` },
+  { id: TileIds.Modifier.SightSideRight, label: "right", iconUrl: `${ICON_BASE}/side_right.svg` }
 ];
 const DEFAULT_SHOOT_RATE = 2;
 const MAX_SHOOT_RATE = 5;
@@ -42432,12 +42886,13 @@ function launchBlip(ctx, args) {
     const now = self2.engine.simTime;
     const state = appExports.getCallSiteState(ctx);
     if (now < state.nextShootTime) return false;
-    const target = resolveTargetActor(ctx, args, kAnonActorRefSlotId$1);
+    const target = resolveTarget(ctx, args, kAnonActorRefSlotId$1);
     let dirX;
     let dirY;
     if (target) {
-      const dx = target.sprite.x - self2.sprite.x;
-      const dy = target.sprite.y - self2.sprite.y;
+      const aim = aimPoint(self2, target);
+      const dx = aim.X - self2.sprite.x;
+      const dy = aim.Y - self2.sprite.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       if (dist < 1) return false;
       dirX = dx / dist;
@@ -42655,6 +43110,7 @@ const parameters = [
 function registerBrainContext(api) {
   const { types: types2, functions: functions2 } = api.brainServices.runtime;
   const nullableActorRefTypeId = types2.addNullableType(EcosimTypeIds.ActorRef);
+  const actorRefListTypeId = types2.instantiate("List", appExports.List.from([EcosimTypeIds.ActorRef]));
   const nullableVector2TypeId = types2.addNullableType(EcosimTypeIds.Vector2);
   types2.addStructMethods(
     appExports.ContextTypeIds.BrainContext,
@@ -42668,6 +43124,14 @@ function registerBrainContext(api) {
         name: "getTargetPosition",
         params: appExports.List.empty(),
         returnTypeId: nullableVector2TypeId
+      },
+      {
+        name: "setTargetActor",
+        params: appExports.List.from([
+          { name: "target", typeId: nullableActorRefTypeId },
+          { name: "found", typeId: actorRefListTypeId, optional: true }
+        ]),
+        returnTypeId: appExports.CoreTypeIds.Void
       }
     ])
   );
@@ -42678,9 +43142,9 @@ function registerBrainContext(api) {
     false,
     {
       exec: (ctx) => {
-        const actor = getTargetActor(ctx);
-        if (!actor) return appExports.NIL_VALUE;
-        return appExports.mkNativeStructValue(EcosimTypeIds.ActorRef, actor);
+        const target = getRuleTarget(ctx);
+        if (!target) return appExports.NIL_VALUE;
+        return appExports.mkNativeStructValue(EcosimTypeIds.ActorRef, target);
       }
     },
     emptyCallDef
@@ -42691,16 +43155,31 @@ function registerBrainContext(api) {
     false,
     {
       exec: (ctx) => {
-        const targetPosVar = appExports.getRuleVariable(ctx, "targetPos");
-        if (targetPosVar && targetPosVar.typeId === EcosimTypeIds.Vector2) {
-          const pos = extractVector2(ctx, targetPosVar);
-          if (pos) return mkVector2Value(ctx, pos);
+        const pos = getRuleTargetPosition(ctx);
+        return pos ? mkVector2Value(ctx, pos) : appExports.NIL_VALUE;
+      }
+    },
+    emptyCallDef
+  );
+  functions2.register(
+    EcosimFuncId.BrainContextSetTargetActor,
+    "BrainContext.setTargetActor",
+    false,
+    {
+      exec: (ctx, args) => {
+        var _a2;
+        const target = resolveReferent(args.get(1), ctx);
+        if (!target) {
+          clearRuleTarget(ctx);
+          return appExports.VOID_VALUE;
         }
-        const targetActorVar = appExports.getRuleVariable(ctx, "targetActor");
-        const targetId = targetActorVar == null ? void 0 : targetActorVar.v;
-        const target = targetId !== void 0 ? getActor(ctx, targetId) : void 0;
-        if (target) return mkVector2Value(ctx, new appExports.Vector2(target.sprite.x, target.sprite.y));
-        return appExports.NIL_VALUE;
+        const found = [target];
+        (_a2 = appExports.extractListValue(args.at(2))) == null ? void 0 : _a2.forEach((value2) => {
+          const referent = resolveReferent(value2, ctx);
+          if (referent && !found.includes(referent)) found.push(referent);
+        });
+        setRuleTarget(ctx, target, found);
+        return appExports.VOID_VALUE;
       }
     },
     emptyCallDef
@@ -42710,6 +43189,7 @@ const VALID_ARCHETYPES = /* @__PURE__ */ new Set(["carnivore", "herbivore", "pla
 function registerEngineContext(api) {
   const { types: types2, functions: functions2 } = api.brainServices.runtime;
   const actorRefListTypeId = types2.instantiate("List", appExports.List.from([EcosimTypeIds.ActorRef]));
+  const nullableActorRefTypeId = types2.addNullableType(EcosimTypeIds.ActorRef);
   types2.addStructMethods(
     appExports.ContextTypeIds.EngineContext,
     appExports.List.from([
@@ -42721,7 +43201,17 @@ function registerEngineContext(api) {
       {
         name: "getActorById",
         params: appExports.List.from([{ name: "id", typeId: appExports.CoreTypeIds.Number }]),
-        returnTypeId: EcosimTypeIds.ActorRef
+        returnTypeId: nullableActorRefTypeId
+      },
+      {
+        name: "getObstacles",
+        params: appExports.List.empty(),
+        returnTypeId: actorRefListTypeId
+      },
+      {
+        name: "getWalls",
+        params: appExports.List.empty(),
+        returnTypeId: actorRefListTypeId
       }
     ])
   );
@@ -42751,15 +43241,34 @@ function registerEngineContext(api) {
     false,
     {
       exec: (ctx, args) => {
-        const self2 = getSelf(ctx);
-        if (!self2) return appExports.NIL_VALUE;
         const id3 = appExports.extractNumberValue(args.at(1));
         if (id3 === void 0) return appExports.NIL_VALUE;
-        const actor = self2.engine.getActorById(id3);
-        if (!actor) return appExports.NIL_VALUE;
-        return appExports.mkNativeStructValue(EcosimTypeIds.ActorRef, actor);
+        const referent = getReferent(ctx, id3);
+        if (!referent) return appExports.NIL_VALUE;
+        return appExports.mkNativeStructValue(EcosimTypeIds.ActorRef, referent);
       }
     },
+    emptyCallDef
+  );
+  const barriersOf = (kind) => ({
+    exec: (ctx) => {
+      var _a2;
+      const found = ((_a2 = getSelf(ctx)) == null ? void 0 : _a2.engine.barriers.filter((barrier) => barrier.kind === kind)) ?? [];
+      return appExports.mkListValue(actorRefListTypeId, appExports.List.from(found.map(mkActorRefDirect)));
+    }
+  });
+  functions2.register(
+    EcosimFuncId.EngineContextGetObstacles,
+    "EngineContext.getObstacles",
+    false,
+    barriersOf("obstacle"),
+    emptyCallDef
+  );
+  functions2.register(
+    EcosimFuncId.EngineContextGetWalls,
+    "EngineContext.getWalls",
+    false,
+    barriersOf("wall"),
     emptyCallDef
   );
 }
@@ -42881,7 +43390,7 @@ function registerLiteralTiles(api) {
   api.registerTile(
     new appExports.BrainTileLiteralDef(
       EcosimTypeIds.ActorRef,
-      appExports.mkNativeStructValue(EcosimTypeIds.ActorRef, getTargetActor),
+      appExports.mkNativeStructValue(EcosimTypeIds.ActorRef, getRuleTarget),
       {
         metadata: itVisual,
         persist: false,
@@ -43009,6 +43518,18 @@ const appTileDocs = [
     category: "Parameters & Modifiers",
     contentKey: "modifier-plant"
   },
+  {
+    tileId: "tile.modifier->modifier.barrier_kind.obstacle",
+    tags: ["kind", "obstacle", "block", "rectangle", "see", "bump"],
+    category: "Parameters & Modifiers",
+    contentKey: "modifier-obstacle"
+  },
+  {
+    tileId: "tile.modifier->modifier.barrier_kind.wall",
+    tags: ["kind", "wall", "edge", "see", "bump"],
+    category: "Parameters & Modifiers",
+    contentKey: "modifier-wall"
+  },
   // -- Parameters & Modifiers: distance modifiers ----------------------------
   {
     tileId: "tile.modifier->modifier.distance.nearby",
@@ -43021,6 +43542,25 @@ const appTileDocs = [
     tags: ["distance", "range", "see"],
     category: "Parameters & Modifiers",
     contentKey: "modifier-faraway"
+  },
+  // -- Parameters & Modifiers: side modifiers --------------------------------
+  {
+    tileId: "tile.modifier->modifier.sight_side.front",
+    tags: ["side", "direction", "ahead", "see"],
+    category: "Parameters & Modifiers",
+    contentKey: "modifier-in-front"
+  },
+  {
+    tileId: "tile.modifier->modifier.sight_side.left",
+    tags: ["side", "direction", "left", "see"],
+    category: "Parameters & Modifiers",
+    contentKey: "modifier-left"
+  },
+  {
+    tileId: "tile.modifier->modifier.sight_side.right",
+    tags: ["side", "direction", "right", "see"],
+    category: "Parameters & Modifiers",
+    contentKey: "modifier-right"
   },
   // -- Parameters & Modifiers: parameters ------------------------------------
   {
@@ -43116,8 +43656,8 @@ function ecosimTargetFacts(tileDocContent) {
     tileDocs: () => pairTileDocs(tileDocContent, appTileDocs)
   };
 }
-var define_SHIPPED_BRAIN_DEFS_default = { carnivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJDYXJuaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJjaG9tcCEiLAogICAgICAidmFsdWVMYWJlbCI6ICJjaG9tcCEiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAicGFnZSIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJsYWJlbCI6ICJIdW50IgogICAgfQogIF0sCiAgInBhZ2VzIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJwYWdlSWQiOiAiMUtRdmpKVm1yWloyQnFPZCIsCiAgICAgICJuYW1lIjogIkh1bnQiLAogICAgICAicnVsZXMiOiBbCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLmJ1bXAiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5jaG9tcCEiLAogICAgICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIuZHVyYXRpb24iLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+bnVtYmVyOjxudW1iZXI+LT4wLjVbdGltZV9zZWNvbmRzXSIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICJjb21tZW50IjogIlNheSBcImNob21wIVwiIGJyaWVmbHkiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJXaGVuIEkgYnVtcCBhIGhlcmJpdm9yZSwgZWF0IGl0LiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5zZWUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5oZXJiaXZvcmUiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IubW92ZSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIKICAgICAgICAgIF0sCiAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAiZG8iOiBbCiAgICAgICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+c3dpdGNoLXBhZ2UiLAogICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5hbmQgc3RvcCBleGVjdXRpbmcgcnVsZXMuIHJlc3RhcnQgYXQgdGhlIHRvcCBvZiB0aGUgcGFnZSBpbiB0aGUgbmV4dCBmcmFtZSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBzZWUgYSBoZXJiaXZvcmUsIG1vdmUgdG93YXJkIGl0IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", herbivore: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJIZXJiaXZvcmUgQnJhaW4iLAogICJjYXRhbG9nIjogWwogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogInN0cmluZzo8c3RyaW5nPiIsCiAgICAgICJ2YWx1ZSI6ICJub20hIiwKICAgICAgInZhbHVlTGFiZWwiOiAibm9tISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogImxpdGVyYWwiLAogICAgICAidmFsdWVUeXBlIjogIm51bWJlcjo8bnVtYmVyPiIsCiAgICAgICJ2YWx1ZSI6IDAuNzUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNzUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJwZXJjZW50IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJsaXRlcmFsIiwKICAgICAgInZhbHVlVHlwZSI6ICJudW1iZXI6PG51bWJlcj4iLAogICAgICAidmFsdWUiOiAwLjUsCiAgICAgICJ2YWx1ZUxhYmVsIjogIjAuNSIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogInRpbWVfc2Vjb25kcyIKICAgIH0sCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAic3RyaW5nOjxzdHJpbmc+IiwKICAgICAgInZhbHVlIjogInlpa2VzISIsCiAgICAgICJ2YWx1ZUxhYmVsIjogInlpa2VzISIsCiAgICAgICJkaXNwbGF5Rm9ybWF0IjogImRlZmF1bHQiCiAgICB9LAogICAgewogICAgICAidmVyc2lvbiI6IDIsCiAgICAgICJraW5kIjogInBhZ2UiLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibGFiZWwiOiAiRm9yYWdlICYgU3Vydml2ZSIKICAgIH0KICBdLAogICJwYWdlcyI6IFsKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAicGFnZUlkIjogIjBFVFR1dVNPZWlaOTNHN3kiLAogICAgICAibmFtZSI6ICJGb3JhZ2UgJiBTdXJ2aXZlIiwKICAgICAgInJ1bGVzIjogWwogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQucGxhbnQiCiAgICAgICAgICBdLAogICAgICAgICAgImRvIjogWwogICAgICAgICAgICAidGlsZS5hY3R1YXRvci0+YWN0dWF0b3IuZWF0IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFtdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5zYXkiLAogICAgICAgICAgICAgICAgInRpbGUubGl0ZXJhbC0+c3RyaW5nOjxzdHJpbmc+LT5ub20hIiwKICAgICAgICAgICAgICAgICJ0aWxlLnBhcmFtZXRlci0+cGFyYW1ldGVyLmR1cmF0aW9uIiwKICAgICAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41W3RpbWVfc2Vjb25kc10iCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbXSwKICAgICAgICAgICAgICAiY29tbWVudCI6ICIuLi5zYXkgXCJub20hXCIgYnJpZWZseSIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJjb21tZW50IjogIldoZW4gSSBidW1wIGEgcGxhbnQsIHRha2UgYSBiaXRlLiBBbHNvIHJ1biBjaGlsZCBydWxlcyIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogWwogICAgICAgICAgICAidGlsZS5zZW5zb3ItPnNlbnNvci5idW1wIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQuYXdheWZyb20iLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIucXVpY2tseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5xdWlja2x5IiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnF1aWNrbHkiCiAgICAgICAgICBdLAogICAgICAgICAgImNoaWxkcmVuIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNheSIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5zdHJpbmc6PHN0cmluZz4tPnlpa2VzISIsCiAgICAgICAgICAgICAgICAidGlsZS5wYXJhbWV0ZXItPnBhcmFtZXRlci5kdXJhdGlvbiIsCiAgICAgICAgICAgICAgICAidGlsZS5saXRlcmFsLT5udW1iZXI6PG51bWJlcj4tPjAuNVt0aW1lX3NlY29uZHNdIgogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNoaWxkcmVuIjogW10sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiLi4uYW5kIHNheSBcInlpa2VzIVwiIgogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgImNvbW1lbnQiOiAiSWYgYSBjYXJuaXZvcmUgYnVtcHMgbWUsIGZsZWUhIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPnN0cnVjdDo8QWN0b3JSZWY+LT5tZSIsCiAgICAgICAgICAgICJ0aWxlLmFjY2Vzc29yLT5zdHJ1Y3Q6PEFjdG9yUmVmPi0+ZW5lcmd5IHBjdCIsCiAgICAgICAgICAgICJ0aWxlLm9wLT5sdCIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC43NVtwZXJjZW50XSIKICAgICAgICAgIF0sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLnNlbnNvci0+c2Vuc29yLnNlZSIsCiAgICAgICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuYWN0b3Jfa2luZC5wbGFudCIKICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5hY3R1YXRvci5tb3ZlIiwKICAgICAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5tb3ZlbWVudC50b3dhcmQiCiAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAiY2hpbGRyZW4iOiBbCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICAgICAgICAgImRvIjogWwogICAgICAgICAgICAgICAgICAgICJ0aWxlLmFjdHVhdG9yLT5zd2l0Y2gtcGFnZSIsCiAgICAgICAgICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5jdXJyZW50LXBhZ2UiCiAgICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgICAgICAgICAiY29tbWVudCI6ICJpZiBpIHNhdyBhIHBsYW50LCB0aGVuIEknbSBtb3ZpbmcgdG93YXJkIGl0LCBzbyBkb24ndCBydW4gYW55IG1vcmUgcnVsZXMuIgogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgImNvbW1lbnQiOiAiaWYgaSBzZWUgYSBwbGFudCwgbW92ZSB0b3dhcmQgaXQiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiY29tbWVudCI6ICJpZiBteSBlbmVyZ3kgaXMgYmVsb3cgNzUlLCBydW4gdGhlIGNoaWxkIHJ1bGVzIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLm1vdmUiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIubW92ZW1lbnQud2FuZGVyIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLnNsb3dseSIsCiAgICAgICAgICAgICJ0aWxlLm1vZGlmaWVyLT5tb2RpZmllci5zbG93bHkiLAogICAgICAgICAgICAidGlsZS5tb2RpZmllci0+bW9kaWZpZXIuc2xvd2x5IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiRGVmYXVsdCBiZWhhdmlvcjogd2FuZGVyIGFyb3VuZCB0aGUgbWFwIHZlcnkgc2xvd2x5IgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgIndoZW4iOiBbXSwKICAgICAgICAgICJkbyI6IFtdLAogICAgICAgICAgImNoaWxkcmVuIjogW10KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0=", plant: "ewogICJ2ZXJzaW9uIjogMSwKICAibmFtZSI6ICJQbGFudCBCcmFpbiIsCiAgImNhdGFsb2ciOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgImtpbmQiOiAibGl0ZXJhbCIsCiAgICAgICJ2YWx1ZVR5cGUiOiAibnVtYmVyOjxudW1iZXI+IiwKICAgICAgInZhbHVlIjogMC41LAogICAgICAidmFsdWVMYWJlbCI6ICIwLjUiLAogICAgICAiZGlzcGxheUZvcm1hdCI6ICJkZWZhdWx0IgogICAgfSwKICAgIHsKICAgICAgInZlcnNpb24iOiAyLAogICAgICAia2luZCI6ICJwYWdlIiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgImxhYmVsIjogIlByb3RlY3QiCiAgICB9CiAgXSwKICAicGFnZXMiOiBbCiAgICB7CiAgICAgICJ2ZXJzaW9uIjogMiwKICAgICAgInBhZ2VJZCI6ICJkWlpIVDMzcWpMMXBEdUx3IiwKICAgICAgIm5hbWUiOiAiUHJvdGVjdCIsCiAgICAgICJydWxlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAid2hlbiI6IFsKICAgICAgICAgICAgInRpbGUuc2Vuc29yLT5zZW5zb3Iuc2VlIiwKICAgICAgICAgICAgInRpbGUubW9kaWZpZXItPm1vZGlmaWVyLmFjdG9yX2tpbmQuY2Fybml2b3JlIgogICAgICAgICAgXSwKICAgICAgICAgICJkbyI6IFsKICAgICAgICAgICAgInRpbGUuYWN0dWF0b3ItPmFjdHVhdG9yLnNob290IiwKICAgICAgICAgICAgInRpbGUucGFyYW1ldGVyLT5wYXJhbWV0ZXIucmF0ZSIsCiAgICAgICAgICAgICJ0aWxlLmxpdGVyYWwtPm51bWJlcjo8bnVtYmVyPi0+MC41IgogICAgICAgICAgXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdLAogICAgICAgICAgImNvbW1lbnQiOiAiU2hvb3QgY2Fybml2b3Jlcy4gV2UgZG9uJ3QgbGlrZSB0aGVtISIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICJ3aGVuIjogW10sCiAgICAgICAgICAiZG8iOiBbXSwKICAgICAgICAgICJjaGlsZHJlbiI6IFtdCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXQp9" };
-var define_TILE_DOC_CONTENT_default = { "accessor-actorRef-energy-pct": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Energy Pct\n\nReturns how full the energy of the actor before it is, as a number from 0 to 1: 0 when it has no energy left, 1 when its energy is at the most it can hold.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->energy pct` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`. It returns a number, which can go wherever a number can go, most often in a comparison on the **WHEN** side.\n\n## The Number\n\nThe number is the actor\'s energy divided by the most energy it can hold, which is 100 for every kind of actor. So it is a fraction from 0 to 1, not a percentage from 0 to 100: an actor with 30 energy returns 0.3. To compare it with a percentage, compare with the percentage divided by 100: half full is 0.5.\n\n| Actor     | Starts with   | Over time                                    |\n| --------- | ------------- | -------------------------------------------- |\n| Carnivore | 0.8 (80 energy) | Loses 4 energy per second, more while moving |\n| Herbivore | 0.8 (80 energy) | Loses 1 energy per second, more while moving |\n| Plant     | 0.6 (60 energy) | Gains 2 energy per second, up to 100         |\n\nA bite from `tile:tile.actuator->actuator.eat` moves up to 30 energy from the actor eaten to the actor eating, and a hit by a blip from `tile:tile.actuator->actuator.shoot` takes 10. An actor whose energy reaches 0 dies.\n\nThe value is read only: the editor does not offer `tile:tile.op->assign` after it.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, energy pct returns nothing, and a comparison with it is false. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.3"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Hungry"\n      ],\n      "children": [],\n      "comment": "While the actor\'s energy is below 30 of 100, shows Hungry."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.3",\n      "valueType": "number:<number>",\n      "value": 0.3,\n      "valueLabel": "0.3",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Hungry",\n      "valueType": "string:<string>",\n      "value": "Hungry",\n      "valueLabel": "Hungry",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->gt",\n        "tile.literal->number:<number>->0.5"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When the nearest plant in sight is more than half full, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.eat`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "accessor-actorRef-id": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Id\n\nReturns the id of the actor before it: a whole number that no other actor in the world has.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->id` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`. It returns a number, which can go wherever a number can go.\n\n## The Number\n\nThe actors are numbered in the order they appear in the world, starting at 0 when the world starts. A new actor that appears later, such as one that replaces an actor that died, gets the next number, never the number of an actor that was in the world before. An actor keeps its id for as long as it lives.\n\nTwo actors are the same actor when their ids are equal, so comparing ids tells whether `tile:tile.literal->struct:<ActorRef>->it` is still the actor a variable holds.\n\nThe id is read only: the editor does not offer `tile:tile.op->assign` after it.\n\nAn actor placed where a number is expected, without `tile:tile.accessor->struct:<ActorRef>->id`, is converted to its id. Placed where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to its kind followed by its id, such as `herbivore 12`.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, id returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->id",\n        "tile.op->eq",\n        "tile.var->xPrey00000000001",\n        "tile.accessor->struct:<ActorRef>->id"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When the nearest herbivore in sight is the one that prey holds, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xPrey00000000001",\n      "varName": "prey",\n      "varType": "struct:<ActorRef>",\n      "uniqueId": "xPrey00000000001"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.var.factory->struct:<ActorRef>`\n', "accessor-actorRef-position": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Position\n\nReturns where the actor before it is in the world, as a vector2: x and y in pixels, measured to the actor\'s center. Assigning a vector2 to it moves the actor to that place at once.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->position` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`.\n\n## The Vector2 It Returns\n\n- **x** is the distance from the left edge of the world: 0 at the left edge, 1024 at the right edge.\n- **y** is the distance from the top edge of the world: 0 at the top edge, 768 at the bottom edge, so y grows down the screen.\n\nPlace `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y` after it to read one of the two numbers, or assign the whole vector2 to a vector2 variable. The position is read on the frame the tile is evaluated: a variable assigned it keeps that place while the actor moves on.\n\nAn actor placed where a vector2 is expected, without `tile:tile.accessor->struct:<ActorRef>->position`, is converted to its position.\n\n## Moving an Actor\n\nPlace the actor, `tile:tile.accessor->struct:<ActorRef>->position`, `tile:tile.op->assign`, then a vector2: a vector2 variable, `tile:tile.literal->struct:<Vector2>->origin`, or another actor\'s position. The actor is moved to that place on that frame, without traveling there and without any energy cost.\n\n- The walls keep every actor inside the world: an actor moved to a place outside it, or right at its edge, is pushed back inside.\n- A plant is pulled back to the place where it stood, as it is after another actor pushes it.\n- After the position of an actor variable, `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y` can be assigned alone: the actor moves to that x, or that y, and keeps the other. After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, only the whole position can be assigned: the editor does not offer `tile:tile.op->assign` after its x or y.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, position returns nothing, and assigning to it has no effect. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->on-page-entered"\n      ],\n      "do": [\n        "tile.var->xHome00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position"\n      ],\n      "children": [],\n      "comment": "When the page is entered, stores the place where the actor is in home."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.timeout",\n        "tile.literal->number:<number>->10[time_seconds]"\n      ],\n      "do": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.op->assign",\n        "tile.var->xHome00000000001"\n      ],\n      "children": [],\n      "comment": "Every 10 seconds, moves the actor back to the place home holds."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xHome00000000001",\n      "varName": "home",\n      "varType": "struct:<Vector2>",\n      "uniqueId": "xHome00000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->10[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 10,\n      "valueLabel": "10",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.var.factory->struct:<Vector2>`\n`tile:tile.literal->struct:<ActorRef>->me`\n', "accessor-vector2-x": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# X\n\nReturns the x number of the vector2 before it. For a place in the world, x is the distance in pixels from the left edge of the world: 0 at the left edge, 1024 at the right edge.\n\n---\n\nPlace `tile:tile.accessor->struct:<Vector2>->x` directly after a vector2, on either side of a rule:\n\n- a vector2 variable, created with `tile:tile.var.factory->struct:<Vector2>`;\n- an actor\'s `tile:tile.accessor->struct:<ActorRef>->position`, such as the position of `tile:tile.literal->struct:<ActorRef>->me`;\n- `tile:tile.literal->struct:<Vector2>->origin`, whose x is 0.\n\nIt returns a number, which can go wherever a number can go: in a comparison, in math, or after `tile:tile.actuator->actuator.say`.\n\n## Assigning X\n\nx can be assigned on the **DO** side: place the vector2, `tile:tile.accessor->struct:<Vector2>->x`, `tile:tile.op->assign`, then a number. x changes, and y keeps its value.\n\n- After a vector2 variable, the variable\'s x changes.\n- After the position of an actor variable, the actor that variable holds moves sideways to that x, at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes.\n- After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, and after `tile:tile.literal->struct:<Vector2>->origin`, x is read only: the editor does not offer `tile:tile.op->assign` after it. To move the actor, assign a whole vector2 to its position.\n\n## Behavior\n\n- If the vector2 before it is a value that is **nothing**, which means there is no value at all, such as the position of an actor that has died, x returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->gt",\n        "tile.literal->number:<number>->512"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->East side"\n      ],\n      "children": [],\n      "comment": "While the actor is in the right half of the world, shows East side."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->512",\n      "valueType": "number:<number>",\n      "value": 512,\n      "valueLabel": "512",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->East side",\n      "valueType": "string:<string>",\n      "value": "East side",\n      "valueLabel": "East side",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<Vector2>`\n', "accessor-vector2-y": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Y\n\nReturns the y number of the vector2 before it. For a place in the world, y is the distance in pixels from the top edge of the world: 0 at the top edge, 768 at the bottom edge, so y grows down the screen.\n\n---\n\nPlace `tile:tile.accessor->struct:<Vector2>->y` directly after a vector2, on either side of a rule:\n\n- a vector2 variable, created with `tile:tile.var.factory->struct:<Vector2>`;\n- an actor\'s `tile:tile.accessor->struct:<ActorRef>->position`, such as the position of `tile:tile.literal->struct:<ActorRef>->me`;\n- `tile:tile.literal->struct:<Vector2>->origin`, whose y is 0.\n\nIt returns a number, which can go wherever a number can go: in a comparison, in math, or after `tile:tile.actuator->actuator.say`.\n\n## Assigning Y\n\ny can be assigned on the **DO** side: place the vector2, `tile:tile.accessor->struct:<Vector2>->y`, `tile:tile.op->assign`, then a number. y changes, and x keeps its value.\n\n- After a vector2 variable, the variable\'s y changes.\n- After the position of an actor variable, the actor that variable holds moves up or down to that y, at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes.\n- After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, and after `tile:tile.literal->struct:<Vector2>->origin`, y is read only: the editor does not offer `tile:tile.op->assign` after it. To move the actor, assign a whole vector2 to its position.\n\n## Behavior\n\n- If the vector2 before it is a value that is **nothing**, which means there is no value at all, such as the position of an actor that has died, y returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->y",\n        "tile.op->lt",\n        "tile.literal->number:<number>->100"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.direction.south"\n      ],\n      "children": [],\n      "comment": "While the actor is within 100 pixels of the top edge, turns to face south, down the screen."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->100",\n      "valueType": "number:<number>",\n      "value": 100,\n      "valueLabel": "100",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<Vector2>`\n', bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nReturns true while the actor is touching another actor that its modifier allows, and false when it is not. When it returns true, the actor it touches becomes the rule\'s target.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` at the start of the **WHEN** side of a rule, with its modifier directly after it. It can go nowhere else: the editor reports it as a problem anywhere but the first place on a WHEN side. It can be the first tile of a child rule\'s WHEN side. A condition can follow it, joined with `tile:tile.op->and` or `tile:tile.op->or`, and so can a shaper such as `tile:tile.shaper->once`.\n\n## Output\n\nTrue or false.\n\n- True on every frame on which the actor\'s body is touching the body of another actor that its modifier allows. It stays true, frame after frame, for as long as the two touch.\n- False on the first frame they no longer touch, and on every frame the actor touches no other actor.\n\nOnly other actors count. Touching a wall or an obstacle does not make it true, and neither does being hit by a blip from `tile:tile.actuator->actuator.shoot`. When two actors touch, `tile:tile.sensor->sensor.bump` returns true for both of them.\n\nWhen it returns true, it also sets the rule\'s **target**: the actor it touches. The **DO** side receives true. The target is the actor that `tile:tile.literal->struct:<ActorRef>->it` stands for, in the rule and in its child rules, and the actor that `tile:tile.actuator->actuator.move`, `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat` and `tile:tile.actuator->actuator.shoot` act on when no actor is placed after them.\n\nWhen it returns false, the rule has no target, even if bump found an actor on the frame before: `it` is **nothing**, and those actions, with no actor placed after them, act as they do with no target. That matters only in a rule that fires while bump returns false, such as one whose WHEN side is `tile:tile.op->not` followed by bump, and in its child rules.\n\n## When Two Actors Touch\n\nEach actor\'s body is a circle: 14.25 pixels in radius for a carnivore, 15 pixels for a herbivore, and 7.5 pixels for a plant. Two actors touch when their circles overlap. Two herbivores held 27 pixels apart, center to center, touch; held 29.5 pixels apart, they do not.\n\nWhen the actor touches several actors that its modifier allows on one frame, the target is the first of them the physics of the world reports on that frame. It is not chosen by distance.\n\n## Modifiers\n\n| Modifier                                            | Description              |\n| --------------------------------------------------- | ------------------------ |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only carnivores count.   |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only herbivores count.   |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only plants count.       |\n\nWith no modifier, actors of every kind count. At most one modifier can be placed: the editor reports a second one as a problem.\n\n## Behavior\n\n- It keeps no state: on each frame it is evaluated, it returns whether the actor is touching another actor on that frame, and sets the rule\'s target from what it touches.\n- A plant does not move, but other actors can bump into it, so a plant\'s `tile:tile.sensor->sensor.bump` returns true too.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "While touching a carnivore, moves away from it as fast as possible."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.literal->struct:<ActorRef>->it`\n`concept:rule-evaluation`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nTakes a bite of the target when it is within reach, 10 pixels or less from the edge of the actor\'s body: up to 30 energy moves from the target to the actor. A carnivore can eat only herbivores and a herbivore only plants, and after a bite the same eat tile waits 1 second before it can bite again.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the **DO** side of a rule, with the actor to eat directly after it, or with no actor after it, to eat the rule\'s target.\n\n## Parameters\n\n| Parameter   | Type    | Description                                                                                                                                                                                                                  |\n| ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous) | `Actor` | The actor to take a bite of. Optional. Default: the rule\'s target, the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. |\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the rule\'s target, so placing it after eat is the same as placing no actor. `tile:tile.actuator->actuator.move` describes the rule\'s target in full.\n\n## Who Eats Whom\n\n| Actor     | Can eat           |\n| --------- | ----------------- |\n| Carnivore | Herbivores        |\n| Herbivore | Plants            |\n| Plant     | No actor: on a plant, eat has no effect. |\n\nNo actor can eat an actor of its own kind, and no actor can eat a carnivore.\n\n## Behavior\n\n- **A bite.** On a frame where it fires and can take a bite, eat takes 30 energy from the target, or all the target has when it has less than 30, and adds the same amount to the actor. An actor\'s energy is at most 100: energy the actor takes beyond 100 is lost.\n- **The wait.** After a bite, the same eat tile does not take another bite until 1 second of simulation time has passed. On frames where its rule fires in between, it has no effect. Each placed eat tile keeps its own wait, also when the brain goes to another page.\n- **Distance.** Eat reaches 10 pixels: it takes a bite only when the gap between the two bodies, edge to edge, is 10 pixels or less. Touching counts. Each body is a circle: a carnivore\'s reaches 14.25 pixels from its center to its edge, a herbivore\'s 15 and a plant\'s 7.5, so a carnivore reaches a herbivore whose center is up to 39.25 pixels from its own, and a herbivore reaches a plant up to 32.5 pixels away. A target farther than that is out of reach, even one `tile:tile.sensor->sensor.see` finds. To bite what the actor touches, use `tile:tile.sensor->sensor.bump` on the WHEN side; to chase what the actor sees and bite it once it is in reach, combine the two as the second example below does.\n- **A target that cannot be eaten.** When there is no target, the target is out of reach, or the target is not of a kind the actor can eat, eat has no effect, and its wait does not start.\n- **A target that is nothing.** If the actor placed after eat is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, eat does not act. `concept:nothing` has the details.\n- **Energy reaching 0.** An actor whose energy reaches 0 dies at the end of that frame. Every carnivore loses 4 energy per second and every herbivore 1 energy per second, so they need to eat to stay alive; a plant gains 2 energy per second.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it, at most once a second."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.sensor->sensor.bump",\n            "tile.modifier->modifier.actor_kind.herbivore"\n          ],\n          "do": [\n            "tile.actuator->actuator.eat"\n          ],\n          "children": [],\n          "comment": "While touching a herbivore, takes a bite of the one it touches."\n        }\n      ],\n      "comment": "When a herbivore is in sight, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "literal-it": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# It\n\nStands for the rule\'s target: the actor that `see` or `bump` found, on the rule\'s WHEN side or on the WHEN side of a rule above it.\n\n---\n\nPlace `tile:tile.literal->struct:<ActorRef>->it` wherever an actor can go, in a rule that has a target:\n\n- on the **DO** side of a rule whose **WHEN** side holds `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`;\n- on that WHEN side, after the sensor, such as after `tile:tile.op->and`;\n- on either side of a child rule of such a rule, at any depth.\n\nIn a rule with no `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` on its WHEN side or above it, and before the sensor on its WHEN side, the tile picker does not offer it, and the editor reports it as a problem.\n\n## Which Actor It Is\n\n- After `tile:tile.sensor->sensor.see`, the target is the nearest actor in sight that its modifiers allow.\n- After `tile:tile.sensor->sensor.bump`, the target is the actor it is touching that its modifier allows.\n- In a child rule whose WHEN side holds neither, the target is that of its parent rule, or of the nearest rule above it that has one.\n\nThe sensor sets the target on every frame it is evaluated. On a frame where it returns true, the target is the actor it found; on a frame where it returns false, the rule has no target, and `it` is **nothing**, even if the sensor found an actor on the frame before. That matters only in a rule that fires while its sensor returns false, such as one whose WHEN side is `tile:tile.op->not` followed by `tile:tile.sensor->sensor.see`, and in the child rules of such a rule. A child rule whose own WHEN side holds see or bump has its own target, so while its sensor returns false, `it` is nothing in it even when the rule above it has a target.\n\n## What It Is Used For\n\n- **After an action.** After toward, away from or avoid of `tile:tile.actuator->actuator.move`, toward or away from of `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat`, and `tile:tile.actuator->actuator.shoot`, placing `it` is the same as placing no actor: each of them acts on the rule\'s target. One exception: `tile:tile.actuator->actuator.move` with away from, after `tile:tile.sensor->sensor.see`, moves away from the point midway between the two nearest actors seen when no actor is placed, and away from the target alone when `it` is placed.\n- **Reading the target\'s values.** Followed by `tile:tile.accessor->struct:<ActorRef>->energy pct`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->id`, it returns that value of the target.\n- **Remembering the target.** Assigned to an actor variable with `tile:tile.op->assign`, it stores that actor: the variable keeps holding it after the rule\'s target changes, and after it is out of sight.\n\nPlaced where a number is expected, `it` is converted to the target\'s id; where a vector2 is expected, to its position; and where text is expected, to its kind and its id, separated by a space, such as `herbivore 12`. So `tile:tile.actuator->actuator.say` followed by `it` shows which actor the rule\'s target is.\n\n## Behavior\n\n- `it` is **nothing**, which means there is no value at all, on a frame where the sensor returns false, and once the actor it stands for has died. A move, turn, eat or shoot with `it` placed after it then does not act, an accessor after it returns nothing, and a variable assigned it holds nothing. `concept:nothing` has the details.\n- `it` is read on each frame it is evaluated, so it follows the target as the target moves.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.5"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.literal->struct:<ActorRef>->it"\n      ],\n      "children": [],\n      "comment": "When the nearest herbivore in sight is less than half full, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.var.factory->struct:<ActorRef>`\n`tile:tile.actuator->actuator.move`\n', "literal-me": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Me\n\nStands for the actor running the brain. Every actor runs its own copy of its kind\'s brain, so in each copy `me` is a different actor: the one that copy belongs to.\n\n---\n\nPlace `tile:tile.literal->struct:<ActorRef>->me` wherever an actor can go, on either side of any rule. The tile picker offers it in every rule, with or without a sensor.\n\n## What It Is Used For\n\n- **Reading the actor\'s own values.** Followed by `tile:tile.accessor->struct:<ActorRef>->energy pct`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->id`, it returns that value of the actor running the brain.\n- **Moving the actor to a place.** `me`, `tile:tile.accessor->struct:<ActorRef>->position`, `tile:tile.op->assign`, then a vector2 moves the actor there at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes. The x or the y of its position cannot be assigned alone: the editor does not offer `tile:tile.op->assign` after them.\n- **Storing the actor in an actor variable,** with `tile:tile.op->assign`, for example to compare its id with the id of another actor later.\n- **Showing which actor it is.** `tile:tile.actuator->actuator.say` followed by `me` shows the actor\'s kind and id, such as `herbivore 12`, in a speech bubble above it.\n\nPlaced where a number is expected, `me` is converted to the actor\'s id; where a vector2 is expected, to its position; and where text is expected, to its kind and its id, separated by a space, such as `herbivore 12`.\n\n## Behavior\n\n- While the brain runs, the actor running it is alive, so `me` is never **nothing**.\n- An action aimed at the actor itself has no useful effect. `tile:tile.actuator->actuator.eat` followed by `me` has no effect, because no actor can eat an actor of its own kind. `tile:tile.actuator->actuator.shoot` followed by `me` puts no blip into flight and costs no energy.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.3"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander",\n        "tile.modifier->modifier.slowly"\n      ],\n      "children": [],\n      "comment": "While the actor\'s energy is below 30 of 100, wanders slowly, which costs less energy."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.3",\n      "valueType": "number:<number>",\n      "value": 0.3,\n      "valueLabel": "0.3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.accessor->struct:<ActorRef>->energy pct`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<ActorRef>`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nMakes `see` or `bump` count only carnivores: the sensor returns true only when it finds a carnivore, and its target is a carnivore.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.carnivore` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other tile takes it. Only one of carnivore, herbivore and plant can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA carnivore is one of the three kinds of actor. It eats herbivores, and no actor eats it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.distance.faraway",\n  "catalog": []\n}\n```\n\n# Far Away\n\nMakes `see` count only actors at least 300 pixels away, and ignore every actor closer than that. Two far away tiles lengthen the distance to 424.3 pixels, and three to 519.6 pixels.\n\n---\n\nPlace `tile:tile.modifier->modifier.distance.faraway` after `tile:tile.sensor->sensor.see`. No other tile takes it. Up to three can be placed after one `tile:tile.sensor->sensor.see`, and it cannot be combined with `tile:tile.modifier->modifier.distance.nearby`: the editor reports a fourth far away, or far away and nearby together, as a problem.\n\nThe distance is measured from the actor\'s center to the other actor\'s center.\n\n## It Is a Cutoff\n\nFar away does not mean "the farthest one". It removes every actor closer than the distance from the ones that count. When no actor is at least that far away, `tile:tile.sensor->sensor.see` returns false. If the only carnivore in sight is 200 pixels away, `tile:tile.sensor->sensor.see` with carnivore and far away returns false, because no carnivore is at least 300 pixels away.\n\nAmong the actors far enough away, the target is the nearest one.\n\n## More Than One\n\n| Far away tiles | Counts actors at least | Distances that count |\n| -------------- | ---------------------- | -------------------- |\n| 1              | 300 px away            | 300 to 600 px        |\n| 2              | 424.3 px away          | 424.3 to 600 px      |\n| 3              | 519.6 px away          | 519.6 to 600 px      |\n\nA second far away does not double 300 pixels to 600. The distance is 300 pixels times the square root of the number of far away tiles: 300, then 300 times the square root of 2, which is 424.3, then 300 times the square root of 3, which is 519.6.\n\nSight reaches only 600 pixels, so each far away tile narrows the distances at which an actor can be seen, instead of reaching farther.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight at least 300 pixels away, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nMakes `see` or `bump` count only herbivores: the sensor returns true only when it finds a herbivore, and its target is a herbivore.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.herbivore` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other tile takes it. Only one of carnivore, herbivore and plant can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA herbivore is one of the three kinds of actor. It eats plants, and carnivores eat it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is in sight at least 300 pixels away, moves toward the nearest such herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-nearby": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.distance.nearby",\n  "catalog": []\n}\n```\n\n# Nearby\n\nMakes `see` count only actors within 100 pixels, and ignore every actor farther away. Two nearby tiles shorten the distance to 70.7 pixels, and three to 57.7 pixels.\n\n---\n\nPlace `tile:tile.modifier->modifier.distance.nearby` after `tile:tile.sensor->sensor.see`. No other tile takes it. Up to three can be placed after one `tile:tile.sensor->sensor.see`, and it cannot be combined with `tile:tile.modifier->modifier.distance.faraway`: the editor reports a fourth nearby, or nearby and far away together, as a problem.\n\nThe distance is measured from the actor\'s center to the other actor\'s center.\n\n## It Is a Cutoff\n\nNearby does not mean "the closest one". It removes every actor farther than the distance from the ones that count. When no actor is within the distance, `tile:tile.sensor->sensor.see` returns false. If the nearest carnivore is 150 pixels away, `tile:tile.sensor->sensor.see` with carnivore and nearby returns false, because no carnivore is within 100 pixels.\n\nAmong the actors within the distance, the target is the nearest one.\n\n## More Than One\n\n| Nearby tiles | Counts actors within |\n| ------------ | -------------------- |\n| 1            | 100 px               |\n| 2            | 70.7 px              |\n| 3            | 57.7 px              |\n\nA second nearby does not halve 100 pixels to 50. The distance is 100 pixels divided by the square root of the number of nearby tiles: 100, then 100 divided by the square root of 2, which is 70.7, then 100 divided by the square root of 3, which is 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is within 100 pixels, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nMakes `see` or `bump` count only plants: the sensor returns true only when it finds a plant, and its target is a plant.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.plant` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other tile takes it. Only one of carnivore, herbivore and plant can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA plant is one of the three kinds of actor. It stays at the place where it appears: it cannot move or turn, and when another actor pushes it, it springs back to its place. It eats no other actor, and gains 2 energy per second, up to 100. Herbivores eat it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it, at most once a second."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nMoves the actor on each frame its rule fires: straight ahead, toward or away from a target, away from a target that comes close, or toward random places. Its modifiers set the direction and the speed, and its priority sets how much it counts when other moves and turns act on the same frame.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule, with its modifiers and parameters after it. A plant cannot move: on a plant, `tile:tile.actuator->actuator.move` has no effect.\n\n## Modifiers\n\n| Modifier                                         | Description                                                                                                                                                                                             |\n| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Moves straight ahead, the way the actor faces, without turning. Move does the same with no direction modifier.                                                                                         |\n| `tile:tile.modifier->modifier.movement.toward`   | Turns toward the target and moves forward at the same time.                                                                                                                                            |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turns away from the target and moves forward at the same time.                                                                                                                                         |\n| `tile:tile.modifier->modifier.movement.avoid`    | Turns away from the target while the target is within 120 pixels, and has no effect while it is farther away. Within 40 pixels, it also moves forward, harder the more it faces away from the target.  |\n| `tile:tile.modifier->modifier.movement.wander`   | Moves toward a place in the world chosen at random, and chooses a new place every 2 to 7 seconds.                                                                                                     |\n| `tile:tile.modifier->modifier.quickly`           | Moves and turns faster. Up to three can be placed. See "Speed" below.                                                                                                                                  |\n| `tile:tile.modifier->modifier.slowly`            | Moves and turns slower. Up to three can be placed. See "Speed" below.                                                                                                                                  |\n\n- At most one of forward, toward, away from, avoid and wander can be placed. With none, the actor moves forward.\n- Quickly and slowly cannot both be placed.\n- The editor reports a second direction modifier, a fourth quickly or slowly, and quickly and slowly together as a problem.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                                       |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The actor to move toward, away from, or avoid, placed directly after toward, away from or avoid. Optional. Default: the rule\'s target, described under "The Target" below.                         |\n| `tile:tile.parameter->parameter.priority` | `Number` | How much this move counts when other moves and turns act on the same frame, described under "Priority" below. Optional. Default: `0.5`.                                                            |\n\nAn actor can be placed only after toward, away from or avoid. After forward, after wander, or with no direction modifier, the editor reports it as a problem.\n\n## Speed\n\nSpeeds are in pixels per second of simulation time, measured while the actor moves straight ahead. At a **Time Scale** of 1.0x, a second of simulation time is one second.\n\n| Speed modifiers | Carnivore | Herbivore |\n| --------------- | --------- | --------- |\n| None            | 147       | 303       |\n| Quickly         | 166       | 320       |\n| Quickly x2      | 184       | 337       |\n| Quickly x3      | 203       | 353       |\n| Slowly          | 129       | 167       |\n| Slowly x2       | 123       | 111       |\n| Slowly x3       | 115       | 83        |\n\nEach quickly or slowly multiplies how hard the actor pushes itself forward, and how fast it turns while it moves: one, two and three quickly multiply them by 1.5, 2 and 2.5, and one, two and three slowly by 1/2, 1/3 and 1/4. The speeds do not grow in the same proportion, because each kind of actor has a top speed that quickly pushes it only a little past.\n\nAn actor takes a moment to speed up when its move starts to fire, and slows to a stop once no move fires.\n\n## The Target\n\nToward, away from and avoid act on a target. With an actor placed after the modifier, that actor is the target. With none placed, the target is the rule\'s target:\n\n- the actor that `tile:tile.sensor->sensor.see` on the rule\'s **WHEN** side found: the nearest one that its modifiers allowed;\n- the actor that `tile:tile.sensor->sensor.bump` on the rule\'s WHEN side is touching;\n- in a child rule whose WHEN side holds neither, the target of its parent rule, or of the nearest rule above it that has one.\n\nIn a rule with no `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` on its WHEN side or above it, there is no target, and move with toward, away from or avoid has no effect. On a frame where the see or bump that sets the rule\'s target returns false, there is no target either, even if the sensor found an actor on the frame before; that matters in a rule that fires while its sensor returns false, such as one whose WHEN side is `tile:tile.op->not` followed by see. `tile:tile.literal->struct:<ActorRef>->it`, placed after the modifier, stands for the rule\'s target; the editor reports it as a problem in a rule with no target.\n\n**Away from with `see` and no actor placed** moves away from the point midway between the two nearest actors that `tile:tile.sensor->sensor.see` found, of those that its modifiers allowed, or from the one actor when it found only one. With `tile:tile.sensor->sensor.bump`, or with an actor placed after it, including `tile:tile.literal->struct:<ActorRef>->it`, it moves away from that one actor.\n\nThe target\'s position is read on each frame the rule fires, so the actor follows a target that moves.\n\n## How It Steers\n\n- **Toward** and **away from** turn the shorter way round toward the direction they aim for. When that direction is exactly behind the actor, neither way round is shorter, and they turn clockwise. They turn at the actor\'s full turn speed while that direction is 90 degrees or more to one side, and more slowly as the actor lines up with it. The farther the actor has to turn, the more slowly it moves forward; with the direction it aims for straight behind it, it turns without moving forward.\n- **Avoid** turns the actor toward the direction straight away from the target, the same way round as toward and away from, and more strongly the closer the target is: not at all at 120 pixels, and fully at 40 pixels and closer.\n- **Wander** chooses a place at least 40 pixels from the edges of the world and clear of the obstacles, and moves toward it as toward does. When the time it chose, from 2 to 7 seconds of simulation time, has passed, it chooses a new place the next time it is evaluated, whether or not the actor got there. Each wander keeps its own place, also when the brain goes to another page.\n\n## Priority\n\nOn each frame, every `tile:tile.actuator->actuator.move` and `tile:tile.actuator->actuator.turn` whose rule fires adds a request, and the requests are combined into one movement. No request replaces another. How much each one counts is the square of its priority:\n\n- Priority 1 counts four times as much as the default priority of 0.5, and priority 10 counts 400 times as much.\n- The turning, the push forward, and the speed from quickly and slowly are each averaged this way. A move forward and a turn left at the same priority make the actor turn at half its turn speed and push forward half as hard.\n- A move with a priority of 0 or less has no effect.\n\nTo make one move win over another, set its priority much higher.\n\nAn actor within 60 pixels of a wall or an obstacle also steers away from it, whatever its rules do. The steering away counts for more the closer the actor is, up to as much as a move with priority 1 when the actor touches the wall or obstacle.\n\n## Behavior\n\n- Move acts only on frames its rule fires, and finishes on that frame. To keep the actor moving, its rule has to fire on every frame.\n- **Energy.** Moving costs energy, in proportion to how hard the actor pushes forward. Moving straight ahead costs a carnivore 1 energy per second and a herbivore 2.5 energy per second, multiplied by 1.5, 2 or 2.5 for one, two or three quickly, and by 1/2, 1/3 or 1/4 for one, two or three slowly. That is on top of the energy every carnivore loses (4 per second) and every herbivore loses (1 per second) whether it moves or not. An actor whose energy reaches 0 dies.\n- If the actor placed after the modifier is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, move does not act on that frame. If the priority is nothing, move does not act either. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is in sight, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander"\n      ],\n      "children": [],\n      "comment": "On every frame, wanders, at the default priority of 0.5."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.parameter->parameter.priority",\n        "tile.literal->number:<number>->5"\n      ],\n      "children": [],\n      "comment": "When a carnivore is within 100 pixels, moves quickly away from it. Priority 5 counts 100 times as much as the wandering."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->5",\n      "valueType": "number:<number>",\n      "value": 5,\n      "valueLabel": "5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.parameter->parameter.priority`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The Shot Fired\n\nReturns true when the shoot tile of the rule above put a blip into flight on this frame, and false when it put no blip into flight.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` in a child rule of a rule whose **DO** side holds `tile:tile.actuator->actuator.shoot`, or in a child rule of that child rule, at any depth. It can go on either side of the child rule, wherever a true/false value can go. Anywhere else, the editor reports it as a problem: on the shooting rule\'s own sides, and in a rule that is not below a rule that shoots.\n\n## Output\n\nTrue or false: the result of the `tile:tile.actuator->actuator.shoot` above it, on the frame that `tile:tile.actuator->actuator.shoot` was evaluated.\n\n- True when it put a blip into flight.\n- False when it put no blip into flight. That happens when:\n  - its rate is 0 or less;\n  - the wait set by its rate has not passed: less than 1 divided by the rate seconds of simulation time have passed since it last fired;\n  - the actor has less than 5 energy;\n  - the target is the actor itself, or stands within 1 pixel of the actor\'s center;\n  - the world already holds 2000 blips in flight.\n\nA child rule is evaluated only on frames where its parent rule fires, and after the parent\'s **DO** side, so on those frames it reads the result of the shoot that has just been evaluated.\n\nUse it to count the blips an actor really fired, rather than the frames its rule fired.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.var->xShots0000000001",\n            "tile.op->assign",\n            "tile.var->xShots0000000001",\n            "tile.op->add",\n            "tile.literal->number:<number>->1"\n          ],\n          "children": [],\n          "comment": "On the frames a blip was put into flight, adds 1 to shots."\n        }\n      ],\n      "comment": "When a carnivore is in sight, shoots at the nearest one, up to 2 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xShots0000000001",\n      "varName": "shots",\n      "varType": "number:<number>",\n      "uniqueId": "xShots0000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->1",\n      "valueType": "number:<number>",\n      "value": 1,\n      "valueLabel": "1",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n`concept:rule-evaluation`\n', "parameter-duration": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.duration",\n  "catalog": []\n}\n```\n\n# Duration\n\nSets how long the speech bubble of `say` shows, in seconds.\n\n---\n\nPlace `tile:tile.parameter->parameter.duration` after `tile:tile.actuator->actuator.say`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is a number of seconds of simulation time. It is optional and defaults to 5 seconds. At a **Time Scale** of 1.0x a second of simulation time is one second; at 2.0x it passes in half a second, and while the simulation is paused it does not pass at all.\n\nA number tile with the **Time (s)** display format shows the duration in seconds, such as `2s`. The number can also be a variable or any other value that returns a number. If it is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, `tile:tile.actuator->actuator.say` does not act on that frame.\n\nWhen `tile:tile.actuator->actuator.say` fires with the same text the bubble already shows, the bubble starts its time over with the duration of that say, so the newest duration counts.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.shaper->once"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Ouch!",\n        "tile.parameter->parameter.duration",\n        "tile.literal->number:<number>->1[time_seconds]"\n      ],\n      "children": [],\n      "comment": "When the actor starts touching another actor, shows Ouch! for 1 second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Ouch!",\n      "valueType": "string:<string>",\n      "value": "Ouch!",\n      "valueLabel": "Ouch!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->1[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 1,\n      "valueLabel": "1",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.say`\n', "parameter-priority": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.priority",\n  "catalog": []\n}\n```\n\n# Priority\n\nSets how much a `move` or `turn` counts when other moves and turns act on the same frame. A higher number counts more, in proportion to its square.\n\n---\n\nPlace `tile:tile.parameter->parameter.priority` after `tile:tile.actuator->actuator.move` or `tile:tile.actuator->actuator.turn`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is optional and defaults to 0.5. It has no unit. It can also be a variable or any other value that returns a number.\n\n## How Priorities Combine\n\nOn each frame, every move and turn whose rule fires adds a request, and the requests are combined into one movement. No request replaces another: each counts in proportion to the square of its priority.\n\n| Priorities on one frame | How much each counts |\n| ----------------------- | -------------------- |\n| 0.5 and 0.5             | Half each            |\n| 1 and 0.5               | 4 to 1               |\n| 2 and 1                 | 4 to 1               |\n| 10 and 0.5              | 400 to 1             |\n\nThe turning, the push forward, and the speed set by quickly and slowly are each averaged this way. A move forward and a turn left at the same priority make the actor turn at half its turn speed and push forward half as hard.\n\n- A priority of 0 or less makes that move or turn have no effect.\n- If the priority is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, the move or turn does not act on that frame.\n- An actor within 60 pixels of a wall or an obstacle also steers away from it, whatever its rules do. The steering away counts for more the closer the actor is, up to as much as a priority of 1.\n- With avoid, the priority counts in full while the target is within 40 pixels, and less the farther the target is, and not at all from 120 pixels.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander"\n      ],\n      "children": [],\n      "comment": "On every frame, wanders, at the default priority of 0.5."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.parameter->parameter.priority",\n        "tile.literal->number:<number>->10"\n      ],\n      "children": [],\n      "comment": "When a plant is in sight, moves toward the nearest one. Priority 10 counts 400 times as much as the wandering."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->10",\n      "valueType": "number:<number>",\n      "value": 10,\n      "valueLabel": "10",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "parameter-rate": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.rate",\n  "catalog": []\n}\n```\n\n# Per/Sec\n\nSets the most shots per second that `shoot` fires: at most 5, and 2 by default. At 0 or less, shoot does not fire.\n\n---\n\nPlace `tile:tile.parameter->parameter.rate` after `tile:tile.actuator->actuator.shoot`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is a number of shots per second of simulation time. It is optional and defaults to 2. It can also be a variable or any other value that returns a number.\n\n- After a shot, that `tile:tile.actuator->actuator.shoot` does not fire again until 1 divided by the rate seconds have passed: half a second at 2, a fifth of a second at 5.\n- A number above 5 counts as 5.\n- With 0 or a negative number, `tile:tile.actuator->actuator.shoot` does not fire, and it starts no wait: on a later frame where the rate is above 0, it fires again.\n- The rate is read each time `tile:tile.actuator->actuator.shoot` fires, and sets the wait before its next shot.\n- If the rate is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, `tile:tile.actuator->actuator.shoot` does not act on that frame.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->5"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, shoots at the nearest one, up to 5 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->5",\n      "valueType": "number:<number>",\n      "value": 5,\n      "valueLabel": "5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.out->boolean:<boolean>.shot fired`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nShows a speech bubble with text above the actor, for 5 seconds unless a duration is placed after it. With no text placed after it, it closes the bubble the actor is showing.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule, with the text directly after it, and the duration after that if you want one.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                     |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Text`   | The text to show. A number or a true/false value is converted to text, as `concept:data-types` describes. An actor, such as `tile:tile.literal->struct:<ActorRef>->me`, is converted to its kind and its id, such as `herbivore 12`, and a vector2 to its x and y, such as `(512.00, 384.00)`. Optional. Default: no text, which closes the bubble the actor is showing. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the bubble shows, in seconds of simulation time. Optional. Default: `5`.                                                                                               |\n\n- The text can be any value that returns text, such as a text variable or text joined with `tile:tile.op->add`.\n- `tile:tile.parameter->parameter.duration` needs a number after it: on its own, the editor reports it as a problem.\n\n## The Bubble\n\n- The bubble shows above the actor and moves with it. Text wider than 140 pixels wraps onto more lines.\n- An actor shows one bubble at a time.\n- The bubble closes when its duration has passed, when a `tile:tile.actuator->actuator.say` with no text or with empty text fires, and when the actor dies.\n\n## Behavior\n\n- **Different text.** A say whose text differs from the bubble\'s replaces the bubble at once, with the new text and the new duration.\n- **The same text.** A say whose text is the same as the bubble\'s keeps the bubble and starts its time over, with the new say\'s own duration: the bubble now closes that many seconds after this say, whether that is sooner or later than before. So a rule that fires on every frame with the same text keeps the bubble showing for as long as it fires, and for its duration after it stops.\n- **Simulation time.** The duration counts seconds of simulation time, like every other time in the simulation: at a **Time Scale** of 2.0x a 5-second bubble shows for 2.5 seconds, and while the simulation is paused the bubble stays open.\n- If the text or the duration is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, say does not act on that frame, and a bubble that is showing stays as it is. `concept:nothing` has the details.\n- Every actor can say something, plants included.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "While touching another actor, shows Bumped!, and keeps showing it for 5 seconds after."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.shaper->once"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Run!",\n        "tile.parameter->parameter.duration",\n        "tile.literal->number:<number>->2[time_seconds]"\n      ],\n      "children": [],\n      "comment": "When a carnivore comes into sight, shows Run! for 2 seconds."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Run!",\n      "valueType": "string:<string>",\n      "value": "Run!",\n      "valueLabel": "Run!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->2[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 2,\n      "valueLabel": "2",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->struct:<ActorRef>->me"\n      ],\n      "children": [],\n      "comment": "While touching another actor, shows its own kind and id, such as herbivore 12."\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.parameter->parameter.duration`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.var.factory->string`\n`tile:tile.lit.factory->string`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nReturns true when the actor can see another actor that its modifiers allow, and false when it cannot. When it returns true, the nearest actor it sees becomes the rule\'s target.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` at the start of the **WHEN** side of a rule, with its modifiers directly after it. It can go nowhere else: the editor reports it as a problem anywhere but the first place on a WHEN side. It can be the first tile of a child rule\'s WHEN side. A condition can follow it, joined with `tile:tile.op->and` or `tile:tile.op->or`, and so can a shaper such as `tile:tile.shaper->once`.\n\n## Output\n\nTrue or false.\n\n- True on a frame where the actor can see at least one other actor that its modifiers allow.\n- False on every other frame.\n\nWhen it returns true, it also sets the rule\'s **target**: the nearest of the actors it sees that its modifiers allow, by the distance between their centers. The **DO** side receives true. The target is the actor that `tile:tile.literal->struct:<ActorRef>->it` stands for, in the rule and in its child rules, and the actor that `tile:tile.actuator->actuator.move`, `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat` and `tile:tile.actuator->actuator.shoot` act on when no actor is placed after them.\n\nWhen it returns false, the rule has no target, even if see found an actor on the frame before: `it` is **nothing**, and those actions, with no actor placed after them, act as they do with no target. That matters only in a rule that fires while see returns false, such as one whose WHEN side is `tile:tile.op->not` followed by see, and in its child rules.\n\n## What an Actor Can See\n\nSight is a cone that points the way the actor faces. It reaches 600 pixels, measured from the actor\'s center to the other actor\'s center. The world is 1024 pixels wide and 768 pixels tall.\n\n| Actor     | Width of the cone                                         | Reach  |\n| --------- | --------------------------------------------------------- | ------ |\n| Carnivore | 234 degrees: 117 degrees to either side of the way it faces | 600 px |\n| Herbivore | 234 degrees: 117 degrees to either side of the way it faces | 600 px |\n| Plant     | 360 degrees: all the way around                           | 600 px |\n\nA carnivore or a herbivore does not see an actor in the 126 degrees behind it, however close that actor is. An actor never sees itself.\n\nThe obstacles in the world (the gray rectangles) block sight: an actor behind an obstacle is not seen, even inside the cone and within 600 pixels. An obstacle blocks sight across the whole upright rectangle that encloses it, so an obstacle that is turned at an angle blocks a little more than its own shape. The walls around the edge of the world do not block sight.\n\n## Modifiers\n\n| Modifier                                            | Description                                                                                                                                       |\n| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore` | Only carnivores count.                                                                                                                            |\n| `tile:tile.modifier->modifier.actor_kind.herbivore` | Only herbivores count.                                                                                                                            |\n| `tile:tile.modifier->modifier.actor_kind.plant`     | Only plants count.                                                                                                                                |\n| `tile:tile.modifier->modifier.distance.nearby`      | Only actors within 100 pixels count. Up to three can be placed: with two, only actors within 70.7 pixels count, and with three, within 57.7 pixels. |\n| `tile:tile.modifier->modifier.distance.faraway`     | Only actors at least 300 pixels away count. Up to three can be placed: with two, at least 424.3 pixels, and with three, at least 519.6 pixels.     |\n\n- With no kind modifier, actors of every kind count. At most one of carnivore, herbivore and plant can be placed.\n- With no distance modifier, every actor in sight counts, up to 600 pixels away. Nearby and far away cannot both be placed.\n- The editor reports a second kind modifier, a fourth nearby or far away, and nearby and far away together as a problem.\n- Each modifier removes actors from the ones that count; it does not choose among them. Among the actors that are left, the target is always the nearest one: with far away, it is the nearest of the actors that are far enough away.\n\nThe pages for `tile:tile.modifier->modifier.distance.nearby` and `tile:tile.modifier->modifier.distance.faraway` describe their distances in detail.\n\n## Behavior\n\n- **Sight is updated every third frame.** Which actors are in sight, and how far away they are, is updated on one frame out of every three, and between updates `tile:tile.sensor->sensor.see` uses the last update. So the result can be up to two frames old: an actor right at the edge of a distance can seem to be seen on some frames and not on others. An actor that dies between two updates is not seen after it dies.\n- Sight is updated only while the active page holds a `tile:tile.sensor->sensor.see` tile. When the brain goes to a page that holds one, it can return false for up to two frames, until sight is next updated.\n- Apart from the last update of sight, it keeps no state: on each frame it is evaluated, it returns what that update holds and sets the rule\'s target from it.\n- The target\'s position is read on the frame the rule fires, so a **DO** side that moves toward the target follows the target as it moves.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is within 100 pixels, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "When any carnivore is in sight, moves quickly away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.literal->struct:<ActorRef>->it`\n`concept:rule-evaluation`\n\n```assistant\n- Sight is refreshed every third think, each creature on its own phase, so a creature right on a distance line can read true on some thinks and false on others.\n```\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nFires a blip, a small projectile, at the target, or straight ahead when there is no target, at most 2 times per second unless a rate is placed after it. Each blip costs the actor 5 energy and takes 10 energy from the first actor it hits.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule, with the actor to shoot at directly after it, or with no actor after it, to shoot at the rule\'s target. The rate goes after that.\n\n## Parameters\n\n| Parameter                             | Type     | Description                                                                                                                                                                                                                                                     |\n| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                           | `Actor`  | The actor to shoot at. Optional. Default: the rule\'s target, the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. With no target, the blip goes straight ahead, the way the actor faces. |\n| `tile:tile.parameter->parameter.rate` | `Number` | The most shots per second this tile fires. Optional. Default: `2`. A number above 5 counts as 5. With 0 or less, it does not fire, and starts no wait: on a later frame with a rate above 0, it fires again.                                                                                                            |\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the rule\'s target, so placing it after shoot is the same as placing no actor. `tile:tile.actuator->actuator.move` describes the rule\'s target in full.\n\n## Output\n\nEach time it is evaluated, shoot sets `tile:tile.out->boolean:<boolean>.shot fired`, a true/false value that the child rules below the shooting rule can read. It is true when this shoot put a blip into flight on that frame, and false when it did not. The page for `tile:tile.out->boolean:<boolean>.shot fired` lists every case where it is false.\n\n## Behavior\n\n- **The rate.** After it fires, the same shoot tile does not fire again until 1 divided by the rate seconds of simulation time have passed: half a second at the default rate of 2, and a fifth of a second at the highest rate of 5. On frames where its rule fires in between, it fires no blip. Each placed shoot tile keeps its own wait, also when the brain goes to another page.\n- **The cost.** Each blip costs the actor 5 energy, taken on the frame the blip goes into flight. An actor with less than 5 energy does not fire. A frame on which shoot puts no blip into flight costs nothing and starts no wait. An actor whose energy reaches 0 dies.\n- **The direction.** The blip goes toward where the target is on the frame it fires; it does not aim ahead of a target that is moving. It starts 16 pixels from the actor\'s center, on the way it goes.\n- **The blip.** A blip travels in a straight line at 360 pixels per second of simulation time. It disappears when it hits an actor other than the one that fired it, a wall or an obstacle, or after 3 seconds.\n- **A hit.** The first actor a blip hits loses 10 energy. That can be any actor but the one that fired it: one of the same kind included, and a plant included.\n- **Kickback.** Each shot pushes the actor a little backward, opposite the way the blip goes.\n- **Shooting at itself.** With `tile:tile.literal->struct:<ActorRef>->me` placed after it, shoot puts no blip into flight and costs nothing. The same holds for any target whose center is less than 1 pixel from the actor\'s.\n- If the actor placed after shoot, or the rate, is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, shoot does not act on that frame. `concept:nothing` has the details.\n- Every actor can shoot, plants included.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "When a carnivore is within 100 pixels, shoots at the nearest one, up to 3 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.out->boolean:<boolean>.shot fired`\n`tile:tile.parameter->parameter.rate`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nTurns the actor in place on each frame its rule fires: toward or away from a target, to the left or right, or to face north, south, east or west. With no modifier, it turns clockwise.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule, with its modifiers and parameters after it. Turning changes the way the actor faces, which is the way `tile:tile.actuator->actuator.move` with forward goes, the way the cone of `tile:tile.sensor->sensor.see` points, and the way `tile:tile.actuator->actuator.shoot` fires when it has no target. A plant cannot turn: on a plant, `tile:tile.actuator->actuator.turn` has no effect.\n\n## Modifiers\n\n| Modifier                                         | Description                                                                                                                         |\n| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turns to face the target.                                                                                                           |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turns to face directly away from the target.                                                                                        |\n| `tile:tile.modifier->modifier.turn.left`         | Turns counterclockwise at full turn speed.                                                                                          |\n| `tile:tile.modifier->modifier.turn.right`        | Turns clockwise at full turn speed. Turn does the same with no direction modifier.                                                 |\n| `tile:tile.modifier->modifier.turn.around`       | Turns half a turn from the way the actor faced when its rule started to fire, then keeps facing that way. See "Turn Around" below.   |\n| `tile:tile.modifier->modifier.direction.north`   | Turns to face north: up the screen.                                                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turns to face south: down the screen.                                                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turns to face east: to the right of the screen.                                                                                     |\n| `tile:tile.modifier->modifier.direction.west`    | Turns to face west: to the left of the screen.                                                                                      |\n| `tile:tile.modifier->modifier.quickly`           | Turns faster. Up to three can be placed. See "Turn Speed" below.                                                                    |\n| `tile:tile.modifier->modifier.slowly`            | Turns slower. Up to three can be placed. See "Turn Speed" below.                                                                    |\n\n- At most one of toward, away from, left, right, around, north, south, east and west can be placed. With none, the actor turns clockwise, as with right.\n- Quickly and slowly cannot both be placed.\n- The editor reports a second direction modifier, a fourth quickly or slowly, and quickly and slowly together as a problem.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                            |\n| ----------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The actor to turn toward or away from, placed directly after toward or away from. Optional. Default: the rule\'s target, as described for `tile:tile.actuator->actuator.move`.            |\n| `tile:tile.parameter->parameter.priority` | `Number` | How much this turn counts when other moves and turns act on the same frame. Optional. Default: `0.5`.                                                                                  |\n\nAn actor can be placed only after toward or away from; anywhere else, the editor reports it as a problem.\n\n## Turn Speed\n\nTurn speeds are in degrees per second of simulation time. At a **Time Scale** of 1.0x, a second of simulation time is one second.\n\n| Speed modifiers | Carnivore | Herbivore |\n| --------------- | --------- | --------- |\n| None            | 401       | 286       |\n| Quickly         | 602       | 430       |\n| Quickly x2      | 802       | 573       |\n| Quickly x3      | 1003      | 716       |\n| Slowly          | 200       | 143       |\n| Slowly x2       | 134       | 95        |\n| Slowly x3       | 100       | 72        |\n\nOne, two and three quickly multiply the turn speed by 1.5, 2 and 2.5; one, two and three slowly by 1/2, 1/3 and 1/4. An actor takes a moment to reach its turn speed when its turn starts to fire, and to stop turning once no turn fires.\n\n## How It Turns\n\n- **Left, right, and no direction modifier** turn at full turn speed on every frame the rule fires, without stopping.\n- **Toward, away from, north, south, east and west** aim for a direction. They turn the shorter way round, at full turn speed while that direction is 90 degrees or more to one side, and more slowly as the actor lines up with it. When that direction is exactly behind the actor, neither way round is shorter, and they turn clockwise. Once the actor faces that way, it stops turning and keeps facing that way while the rule fires.\n- Turn does not move the actor forward, and turning costs no energy.\n\n### Turn Around\n\nAround turns the actor half a turn and stops. On the first frame its rule fires, around takes the way opposite the one the actor faces on that frame as its aim, and keeps that aim on every following frame the rule fires, one frame after another. It turns toward that aim as north, south, east and west turn toward theirs, and once the actor faces it, keeps facing that way for as long as the rule keeps firing. On the first frame the aim is exactly behind the actor, so it turns clockwise. With no speed modifier, a carnivore comes within 2 degrees of its aim after about 0.75 seconds of simulation time, and a herbivore after about 1.2 seconds, as it slows down while it lines up.\n\nA frame on which the rule does not fire ends the half turn. The next frame the rule fires starts a new one, from the way the actor faces on that frame. So a rule that fires on every frame turns the actor around once; a rule that fires again after a pause turns it around again. Each placed around tile keeps its own aim. To face away from a target, use away from.\n\n## The Target\n\nToward and away from act on a target: the actor placed after the modifier, or, with none placed, the rule\'s target, the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. `tile:tile.actuator->actuator.move` describes the rule\'s target in full. Away from turns away from that one actor, also when `tile:tile.sensor->sensor.see` found several.\n\nIn a rule with no target, turn with toward or away from has no effect.\n\n## Behavior\n\n- Turn acts only on frames its rule fires. With around, it also remembers its aim from one frame to the next, as "Turn Around" describes; every other turn finishes on the frame it acts.\n- When a move or another turn fires on the same frame, they are combined, each counting by the square of its priority, as described for `tile:tile.parameter->parameter.priority`. A turn and a move forward at the same priority make the actor turn at half its turn speed and push forward half as hard.\n- If the actor placed after the modifier is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, turn does not act on that frame. If the priority is nothing, turn does not act either. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, turns to face directly away from the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is in sight, turns to face the nearest one."\n    },\n    {\n      "version": 1,\n      "trigger": "otherwise",\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.turn.left",\n        "tile.modifier->modifier.slowly"\n      ],\n      "children": [],\n      "comment": "On every other frame, turns counterclockwise at half its turn speed, to look around."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.parameter->parameter.priority`\n`tile:tile.sensor->sensor.see`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "var-factory-actorRef": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Create an Actor Variable\n\nOpens a dialog for naming a new actor variable, then creates the variable and places its tile where you were adding a tile. An actor variable holds one actor, such as the actor `see` found, so that the brain can keep acting on it on later frames.\n\n---\n\n## Steps\n\n1. In the tile picker, choose `tile:tile.var.factory->struct:<ActorRef>`.\n2. In the dialog that opens, type the variable\'s name in the **Name** box. A name is required, and spaces at the start and end of it are removed.\n3. Choose **Create**. The variable\'s tile is placed where you were adding a tile. **Cancel** closes the dialog without creating a variable.\n\nFrom then on, the tile picker offers the new variable by its name, wherever an actor can go. If the brain already has an actor variable with the same name, that variable is placed instead of a new one. If the brain already has a variable of another type with that name, the name is not accepted: the dialog says so, and **Create** cannot be chosen until you type another name.\n\n## What the Variable Holds\n\nAn actor variable holds one actor: a carnivore, a herbivore or a plant. When the brain starts, it holds **nothing**, which means there is no value at all, until a rule assigns it an actor with `tile:tile.op->assign`. It keeps its value from one frame to the next, and when the brain goes to another page or restarts a page.\n\nTo assign it an actor, place the variable on the **DO** side, then `tile:tile.op->assign`, then the actor:\n\n- `tile:tile.literal->struct:<ActorRef>->it`, the rule\'s target: the actor that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found;\n- `tile:tile.literal->struct:<ActorRef>->me`, the actor running the brain;\n- another actor variable.\n\nThe variable holds that actor itself, not the rule\'s target: after the rule\'s target changes, the variable still holds the actor it was assigned.\n\n## Using the Variable\n\nPlace the variable wherever an actor can go, on either side of a rule:\n\n- after `tile:tile.modifier->modifier.movement.toward`, `tile:tile.modifier->modifier.movement.awayfrom` or `tile:tile.modifier->modifier.movement.avoid` of `tile:tile.actuator->actuator.move`, and after toward or away from of `tile:tile.actuator->actuator.turn`;\n- after `tile:tile.actuator->actuator.eat` or `tile:tile.actuator->actuator.shoot`;\n- followed by `tile:tile.accessor->struct:<ActorRef>->id`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->energy pct`, to read that value of the actor it holds.\n\nAs the whole **WHEN** side, the variable is true while it holds an actor that is alive, and false while it holds nothing or an actor that has died.\n\nPlaced where a number is expected, the actor is converted to its id, the number `tile:tile.accessor->struct:<ActorRef>->id` returns. Placed where a vector2 is expected, it is converted to its position, the vector2 `tile:tile.accessor->struct:<ActorRef>->position` returns. Placed where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to text: its kind (carnivore, herbivore or plant) and its id, separated by a space, such as `herbivore 12`.\n\n## When the Actor Dies\n\nAn actor dies when its energy reaches 0. From then on, a variable holding it is treated as holding **nothing**, which means there is no value at all:\n\n- a WHEN side made of the variable is false;\n- `tile:tile.accessor->struct:<ActorRef>->id`, `tile:tile.accessor->struct:<ActorRef>->position` and `tile:tile.accessor->struct:<ActorRef>->energy pct` after it return nothing;\n- a move, turn, eat or shoot with the variable placed after it does not act on that frame.\n\nNone of these is an error: the rule continues, and the brain keeps running. A new actor that appears in the world later is a different actor, so the variable does not hold it until a rule assigns it. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.var->xPrey00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->it"\n      ],\n      "children": [],\n      "comment": "When a herbivore is within 100 pixels, stores the nearest one in prey."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.var->xPrey00000000001"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.var->xPrey00000000001"\n      ],\n      "children": [],\n      "comment": "While prey holds a herbivore that is alive, moves toward it, even after it is out of sight."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xPrey00000000001",\n      "varName": "prey",\n      "varType": "struct:<ActorRef>",\n      "uniqueId": "xPrey00000000001"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.op->assign`\n`concept:variables`\n`concept:nothing`\n', "var-factory-vector2": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Create a Vector2 Variable\n\nOpens a dialog for naming a new vector2 variable, then creates the variable and places its tile where you were adding a tile. A vector2 is a pair of numbers, x and y, such as a place in the world.\n\n---\n\n## Steps\n\n1. In the tile picker, choose `tile:tile.var.factory->struct:<Vector2>`.\n2. In the dialog that opens, type the variable\'s name in the **Name** box. A name is required, and spaces at the start and end of it are removed.\n3. Choose **Create**. The variable\'s tile is placed where you were adding a tile. **Cancel** closes the dialog without creating a variable.\n\nFrom then on, the tile picker offers the new variable by its name, wherever a vector2 can go. If the brain already has a vector2 variable with the same name, that variable is placed instead of a new one. If the brain already has a variable of another type with that name, the name is not accepted: the dialog says so, and **Create** cannot be chosen until you type another name.\n\n## What the Variable Holds\n\nA vector2 variable holds two numbers, x and y. When it holds a place in the world, they are in pixels: x from 0 at the left edge of the world to 1024 at the right edge, and y from 0 at the top edge to 768 at the bottom edge. `tile:tile.accessor->struct:<ActorRef>->position` returns an actor\'s place this way.\n\nWhen the brain starts, the variable holds 0 for both x and y, the same value as the `tile:tile.literal->struct:<Vector2>->origin` tile. It keeps its value from one frame to the next, and when the brain goes to another page or restarts a page.\n\n## Assigning the Variable\n\n- **The whole value.** Place the variable on the **DO** side, then `tile:tile.op->assign`, then a vector2: another vector2 variable, `tile:tile.literal->struct:<Vector2>->origin`, or an actor\'s `tile:tile.accessor->struct:<ActorRef>->position`. An actor placed there, such as `tile:tile.literal->struct:<ActorRef>->me`, is converted to its position.\n- **One number.** Place the variable, then `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y`, then `tile:tile.op->assign`, then a number. Only that number changes; the other keeps its value. This works from the first frame, before the variable has been assigned anything else.\n\nThe variable holds a copy of the value assigned to it. Assigning it an actor\'s position stores where the actor is on that frame: the variable does not follow the actor as it moves.\n\n## Using the Variable\n\n- Followed by `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y`, it returns that number, which can go wherever a number can go.\n- After an actor\'s `tile:tile.accessor->struct:<ActorRef>->position` and `tile:tile.op->assign`, it moves that actor to the place it holds.\n- Where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to text: x and y with two decimals, in parentheses, such as `(512.00, 384.00)`.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->on-page-entered"\n      ],\n      "do": [\n        "tile.var->xHome00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position"\n      ],\n      "children": [],\n      "comment": "When the page is entered, stores the place where the actor is in home."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->sub",\n        "tile.var->xHome00000000001",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->gt",\n        "tile.literal->number:<number>->300"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Far from home"\n      ],\n      "children": [],\n      "comment": "While the actor is more than 300 pixels to the right of home, shows Far from home."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xHome00000000001",\n      "varName": "home",\n      "varType": "struct:<Vector2>",\n      "uniqueId": "xHome00000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->300",\n      "valueType": "number:<number>",\n      "value": 300,\n      "valueLabel": "300",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Far from home",\n      "valueType": "string:<string>",\n      "value": "Far from home",\n      "valueLabel": "Far from home",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.op->assign`\n`concept:variables`\n' };
+var define_SHIPPED_BRAIN_DEFS_default = { carnivore: { version: 1, id: "MEZXaRzqQEyufN3H", name: "Carnivore Brain", catalog: [{ version: 2, kind: "literal", valueType: "string:<string>", value: "chomp!", valueLabel: "chomp!", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 1, valueLabel: "1", displayFormat: "time_seconds" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 10, valueLabel: "10", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 0.7, valueLabel: "0.7", displayFormat: "percent" }, { version: 2, kind: "literal", valueType: "string:<string>", value: "shhh...", valueLabel: "shhh...", displayFormat: "default" }, { version: 2, kind: "page", pageId: "biZ9PBGoa0p7n4BD", label: "Hunt" }], pages: [{ version: 2, pageId: "biZ9PBGoa0p7n4BD", name: "Hunt", rules: [{ version: 1, when: ["tile.sensor->sensor.bump", "tile.modifier->modifier.actor_kind.herbivore"], do: ["tile.actuator->actuator.eat"], children: [{ version: 1, when: [], do: ["tile.actuator->actuator.say", "tile.literal->string:<string>->chomp!", "tile.parameter->parameter.duration", "tile.literal->number:<number>->1[time_seconds]"], children: [], ruleId: "6GCnfRFreDKJUpJ5" }], ruleId: "ks1ZndF78rEf6Wr6" }, { version: 1, when: ["tile.sensor->sensor.see", "tile.modifier->modifier.actor_kind.herbivore", "tile.modifier->modifier.distance.nearby"], do: ["tile.actuator->actuator.move", "tile.modifier->modifier.movement.toward", "tile.modifier->modifier.quickly", "tile.parameter->parameter.priority", "tile.literal->number:<number>->10"], children: [], ruleId: "cxvLv0VRxfsx2679" }, { version: 1, when: ["tile.sensor->sensor.see", "tile.modifier->modifier.actor_kind.herbivore", "tile.op->and", "tile.literal->struct:<ActorRef>->me", "tile.accessor->struct:<ActorRef>->energy pct", "tile.op->lt", "tile.literal->number:<number>->0.7[percent]"], do: ["tile.actuator->actuator.move", "tile.modifier->modifier.movement.toward", "tile.modifier->modifier.slowly"], children: [{ version: 1, when: [], do: ["tile.actuator->actuator.say", "tile.literal->string:<string>->shhh...", "tile.parameter->parameter.duration", "tile.literal->number:<number>->1[time_seconds]"], children: [], ruleId: "OV0VnFQrF1eCQBIj" }], ruleId: "CQ0adC2DlEnlpaD7", trigger: "otherwise" }, { version: 1, when: [], do: ["tile.actuator->actuator.move", "tile.modifier->modifier.movement.wander", "tile.modifier->modifier.slowly"], children: [], ruleId: "nddGPMIqbYhHQMus", trigger: "otherwise" }] }] }, herbivore: { version: 1, id: "f1ck6sgzRo9SUy0U", name: "Herbivore Brain", catalog: [{ version: 2, kind: "literal", valueType: "number:<number>", value: 10, valueLabel: "10", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "string:<string>", value: "eek!", valueLabel: "eek!", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 1, valueLabel: "1", displayFormat: "time_seconds" }, { version: 2, kind: "literal", valueType: "string:<string>", value: "nom!", valueLabel: "nom!", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 0.6, valueLabel: "0.6", displayFormat: "percent" }, { version: 2, kind: "page", pageId: "BG8RCGo5b9YE8C60", label: "Graze" }], pages: [{ version: 2, pageId: "BG8RCGo5b9YE8C60", name: "Graze", rules: [{ version: 1, when: ["tile.sensor->sensor.see", "tile.modifier->modifier.actor_kind.carnivore", "tile.modifier->modifier.distance.nearby"], do: ["tile.actuator->actuator.move", "tile.modifier->modifier.movement.awayfrom", "tile.modifier->modifier.quickly", "tile.modifier->modifier.quickly", "tile.parameter->parameter.priority", "tile.literal->number:<number>->10"], children: [{ version: 1, when: [], do: ["tile.actuator->actuator.say", "tile.literal->string:<string>->eek!", "tile.parameter->parameter.duration", "tile.literal->number:<number>->1[time_seconds]"], children: [], ruleId: "BRwXqXVNDXmOMOf1" }], ruleId: "Caz7EtuoYbfHi1QN" }, { version: 1, when: ["tile.sensor->sensor.bump", "tile.modifier->modifier.actor_kind.plant"], do: ["tile.actuator->actuator.eat"], children: [{ version: 1, when: [], do: ["tile.actuator->actuator.say", "tile.literal->string:<string>->nom!", "tile.parameter->parameter.duration", "tile.literal->number:<number>->1[time_seconds]"], children: [], ruleId: "05a4NKhmhdbj9zrg" }], ruleId: "hMyPYak15kYzmmSt", trigger: "otherwise" }, { version: 1, when: ["tile.sensor->sensor.see", "tile.modifier->modifier.actor_kind.plant", "tile.op->and", "tile.literal->struct:<ActorRef>->me", "tile.accessor->struct:<ActorRef>->energy pct", "tile.op->lt", "tile.literal->number:<number>->0.6[percent]"], do: ["tile.actuator->actuator.move", "tile.modifier->modifier.movement.toward"], children: [], ruleId: "5yPMDhNI3W99XzMC" }, { version: 1, when: [], do: ["tile.actuator->actuator.move", "tile.modifier->modifier.movement.wander", "tile.modifier->modifier.slowly", "tile.modifier->modifier.slowly"], children: [], ruleId: "yegSjPzIRPs26g44", trigger: "otherwise" }] }] }, plant: { version: 1, id: "EtMLRNRYxD8ABYMH", name: "Plant Brain", catalog: [{ version: 2, kind: "literal", valueType: "number:<number>", value: 1, valueLabel: "1", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "string:<string>", value: "shoo!", valueLabel: "shoo!", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 1, valueLabel: "1", displayFormat: "time_seconds" }, { version: 2, kind: "literal", valueType: "string:<string>", value: "ouch!", valueLabel: "ouch!", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 9, valueLabel: "9", displayFormat: "time_seconds" }, { version: 2, kind: "literal", valueType: "string:<string>", value: "la la la", valueLabel: "la la la", displayFormat: "default" }, { version: 2, kind: "literal", valueType: "number:<number>", value: 2, valueLabel: "2", displayFormat: "time_seconds" }, { version: 2, kind: "page", pageId: "6CBxweQ41I1dT3N6", label: "Grow" }], pages: [{ version: 2, pageId: "6CBxweQ41I1dT3N6", name: "Grow", rules: [{ version: 1, when: ["tile.sensor->sensor.see", "tile.modifier->modifier.actor_kind.carnivore", "tile.modifier->modifier.distance.nearby"], do: ["tile.actuator->actuator.shoot", "tile.parameter->parameter.rate", "tile.literal->number:<number>->1"], children: [{ version: 1, when: [], do: ["tile.actuator->actuator.say", "tile.literal->string:<string>->shoo!", "tile.parameter->parameter.duration", "tile.literal->number:<number>->1[time_seconds]"], children: [], ruleId: "IBFhCide7n1zGrhD" }], ruleId: "FRZmvValJxu9ypTb" }, { version: 1, when: ["tile.sensor->sensor.bump", "tile.modifier->modifier.actor_kind.herbivore"], do: ["tile.actuator->actuator.say", "tile.literal->string:<string>->ouch!", "tile.parameter->parameter.duration", "tile.literal->number:<number>->1[time_seconds]"], children: [], ruleId: "c78MOwmQiAWiYiQ6", trigger: "otherwise" }, { version: 1, when: ["tile.sensor->sensor.timeout", "tile.literal->number:<number>->9[time_seconds]"], do: ["tile.actuator->actuator.say", "tile.literal->string:<string>->la la la", "tile.parameter->parameter.duration", "tile.literal->number:<number>->2[time_seconds]"], children: [], ruleId: "ijSMxsKb2LjobvNl" }] }] } };
+var define_TILE_DOC_CONTENT_default = { "accessor-actorRef-energy-pct": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Energy Pct\n\nReturns how full the energy of the actor before it is, as a number from 0 to 1: 0 when it has no energy left, 1 when its energy is at the most it can hold.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->energy pct` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`. It returns a number, which can go wherever a number can go, most often in a comparison on the **WHEN** side.\n\n## The Number\n\nThe number is the actor\'s energy divided by the most energy it can hold, which is 100 for every kind of actor. So it is a fraction from 0 to 1, not a percentage from 0 to 100: an actor with 30 energy returns 0.3. To compare it with a percentage, compare with the percentage divided by 100: half full is 0.5.\n\n| Actor     | Starts with   | Over time                                    |\n| --------- | ------------- | -------------------------------------------- |\n| Carnivore | 0.8 (80 energy) | Loses 4 energy per second, more while moving |\n| Herbivore | 0.8 (80 energy) | Loses 1 energy per second, more while moving |\n| Plant     | 0.6 (60 energy) | Gains 2 energy per second, up to 100         |\n\nA bite from `tile:tile.actuator->actuator.eat` moves up to 30 energy from the actor eaten to the actor eating, and a hit by a blip from `tile:tile.actuator->actuator.shoot` takes 10. An actor whose energy reaches 0 dies.\n\nThe value is read only: the editor does not offer `tile:tile.op->assign` after it.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, energy pct returns nothing, and a comparison with it is false. `concept:nothing` has the details.\n- An obstacle and a wall have no energy: after one of them, energy pct returns nothing too.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.3"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Hungry"\n      ],\n      "children": [],\n      "comment": "While the actor\'s energy is below 30 of 100, shows Hungry."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.3",\n      "valueType": "number:<number>",\n      "value": 0.3,\n      "valueLabel": "0.3",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Hungry",\n      "valueType": "string:<string>",\n      "value": "Hungry",\n      "valueLabel": "Hungry",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->gt",\n        "tile.literal->number:<number>->0.5"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When the nearest plant in sight is more than half full, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.eat`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "accessor-actorRef-id": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Id\n\nReturns the id of the actor before it: a whole number that no other actor in the world has.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->id` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`. It returns a number, which can go wherever a number can go.\n\n## The Number\n\nThe actors are numbered in the order they appear in the world, starting at 0 when the world starts. A new actor that appears later, such as one that replaces an actor that died, gets the next number, never the number of an actor that was in the world before. An actor keeps its id for as long as it lives.\n\nTwo actors are the same actor when their ids are equal, so comparing ids tells whether `tile:tile.literal->struct:<ActorRef>->it` is still the actor a variable holds.\n\nThe id is read only: the editor does not offer `tile:tile.op->assign` after it.\n\nAn actor placed where a number is expected, without `tile:tile.accessor->struct:<ActorRef>->id`, is converted to its id. Placed where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to its kind followed by its id, such as `herbivore 12`.\n\n## The Id of an Obstacle or a Wall\n\nAn obstacle or a wall, found by `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`, has an id too: a negative number that no other obstacle or wall has. The id of an actor is never negative, so the id of an obstacle or a wall never equals the id of an actor. As text, an obstacle or a wall is shown with a different number, counted from 1, such as `obstacle 3` or `wall 2`.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, id returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->id",\n        "tile.op->eq",\n        "tile.var->xPrey00000000001",\n        "tile.accessor->struct:<ActorRef>->id"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When the nearest herbivore in sight is the one that prey holds, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xPrey00000000001",\n      "varName": "prey",\n      "varType": "struct:<ActorRef>",\n      "uniqueId": "xPrey00000000001"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.var.factory->struct:<ActorRef>`\n', "accessor-actorRef-position": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Position\n\nReturns where the actor before it is in the world, as a vector2: x and y in pixels, measured to the actor\'s center. Assigning a vector2 to it moves the actor to that place at once.\n\n---\n\nPlace `tile:tile.accessor->struct:<ActorRef>->position` directly after an actor, on either side of a rule: `tile:tile.literal->struct:<ActorRef>->me`, `tile:tile.literal->struct:<ActorRef>->it`, or an actor variable created with `tile:tile.var.factory->struct:<ActorRef>`.\n\n## The Vector2 It Returns\n\n- **x** is the distance from the left edge of the world: 0 at the left edge, 1024 at the right edge.\n- **y** is the distance from the top edge of the world: 0 at the top edge, 768 at the bottom edge, so y grows down the screen.\n\nPlace `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y` after it to read one of the two numbers, or assign the whole vector2 to a vector2 variable. The position is read on the frame the tile is evaluated: a variable assigned it keeps that place while the actor moves on.\n\nAn actor placed where a vector2 is expected, without `tile:tile.accessor->struct:<ActorRef>->position`, is converted to its position.\n\n## The Position of an Obstacle or a Wall\n\n- After an obstacle, position returns the obstacle\'s center.\n- After a wall, it returns the point of the wall nearest to the actor running the brain. For the wall along the left edge, that is x 0 and the actor\'s own y.\n\n## Moving an Actor\n\nPlace the actor, `tile:tile.accessor->struct:<ActorRef>->position`, `tile:tile.op->assign`, then a vector2: a vector2 variable, `tile:tile.literal->struct:<Vector2>->origin`, or another actor\'s position. The actor is moved to that place on that frame, without traveling there and without any energy cost.\n\n- An actor moved onto an obstacle is pushed out at one of its sides.\n- An actor stays inside the world: when the place is past an edge, or so close to it that the actor does not fit, the actor is placed against that edge.\n- An obstacle and a wall do not move: assigning to their position has no effect.\n- A plant is pulled back to the place where it stood, as it is after another actor pushes it.\n- After the position of an actor variable, `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y` can be assigned alone: the actor moves to that x, or that y, and keeps the other. After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, only the whole position can be assigned: the editor does not offer `tile:tile.op->assign` after its x or y.\n\n## Behavior\n\n- If the actor before it is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, position returns nothing, and assigning to it has no effect. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->on-page-entered"\n      ],\n      "do": [\n        "tile.var->xHome00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position"\n      ],\n      "children": [],\n      "comment": "When the page is entered, stores the place where the actor is in home."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.timeout",\n        "tile.literal->number:<number>->10[time_seconds]"\n      ],\n      "do": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.op->assign",\n        "tile.var->xHome00000000001"\n      ],\n      "children": [],\n      "comment": "Every 10 seconds, moves the actor back to the place home holds."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xHome00000000001",\n      "varName": "home",\n      "varType": "struct:<Vector2>",\n      "uniqueId": "xHome00000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->10[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 10,\n      "valueLabel": "10",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.var.factory->struct:<Vector2>`\n`tile:tile.literal->struct:<ActorRef>->me`\n', "accessor-vector2-x": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# X\n\nReturns the x number of the vector2 before it. For a place in the world, x is the distance in pixels from the left edge of the world: 0 at the left edge, 1024 at the right edge.\n\n---\n\nPlace `tile:tile.accessor->struct:<Vector2>->x` directly after a vector2, on either side of a rule:\n\n- a vector2 variable, created with `tile:tile.var.factory->struct:<Vector2>`;\n- the `tile:tile.accessor->struct:<ActorRef>->position` of an actor, an obstacle or a wall, such as the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`;\n- `tile:tile.literal->struct:<Vector2>->origin`, whose x is 0.\n\nIt returns a number, which can go wherever a number can go: in a comparison, in math, or after `tile:tile.actuator->actuator.say`.\n\n## Assigning X\n\nx can be assigned on the **DO** side: place the vector2, `tile:tile.accessor->struct:<Vector2>->x`, `tile:tile.op->assign`, then a number. x changes, and y keeps its value.\n\n- After a vector2 variable, the variable\'s x changes.\n- After the position of an actor variable, the actor that variable holds moves sideways to that x, at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes. When the variable holds an obstacle or a wall, assigning has no effect.\n- After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, and after `tile:tile.literal->struct:<Vector2>->origin`, x is read only: the editor does not offer `tile:tile.op->assign` after it. To move the actor, assign a whole vector2 to its position.\n\n## Behavior\n\n- If the vector2 before it is a value that is **nothing**, which means there is no value at all, such as the position of an actor that has died, x returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->gt",\n        "tile.literal->number:<number>->512"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->East side"\n      ],\n      "children": [],\n      "comment": "While the actor is in the right half of the world, shows East side."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->512",\n      "valueType": "number:<number>",\n      "value": 512,\n      "valueLabel": "512",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->East side",\n      "valueType": "string:<string>",\n      "value": "East side",\n      "valueLabel": "East side",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<Vector2>`\n', "accessor-vector2-y": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Y\n\nReturns the y number of the vector2 before it. For a place in the world, y is the distance in pixels from the top edge of the world: 0 at the top edge, 768 at the bottom edge, so y grows down the screen.\n\n---\n\nPlace `tile:tile.accessor->struct:<Vector2>->y` directly after a vector2, on either side of a rule:\n\n- a vector2 variable, created with `tile:tile.var.factory->struct:<Vector2>`;\n- the `tile:tile.accessor->struct:<ActorRef>->position` of an actor, an obstacle or a wall, such as the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`;\n- `tile:tile.literal->struct:<Vector2>->origin`, whose y is 0.\n\nIt returns a number, which can go wherever a number can go: in a comparison, in math, or after `tile:tile.actuator->actuator.say`.\n\n## Assigning Y\n\ny can be assigned on the **DO** side: place the vector2, `tile:tile.accessor->struct:<Vector2>->y`, `tile:tile.op->assign`, then a number. y changes, and x keeps its value.\n\n- After a vector2 variable, the variable\'s y changes.\n- After the position of an actor variable, the actor that variable holds moves up or down to that y, at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes. When the variable holds an obstacle or a wall, assigning has no effect.\n- After the position of `tile:tile.literal->struct:<ActorRef>->me` or `tile:tile.literal->struct:<ActorRef>->it`, and after `tile:tile.literal->struct:<Vector2>->origin`, y is read only: the editor does not offer `tile:tile.op->assign` after it. To move the actor, assign a whole vector2 to its position.\n\n## Behavior\n\n- If the vector2 before it is a value that is **nothing**, which means there is no value at all, such as the position of an actor that has died, y returns nothing. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->y",\n        "tile.op->lt",\n        "tile.literal->number:<number>->100"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.direction.south"\n      ],\n      "children": [],\n      "comment": "While the actor is within 100 pixels of the top edge, turns to face south, down the screen."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->100",\n      "valueType": "number:<number>",\n      "value": 100,\n      "valueLabel": "100",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<Vector2>`\n', bump: '```brain noframe when\n{\n  "tileId": "tile.sensor->sensor.bump",\n  "catalog": []\n}\n```\n\n# Bump\n\nReturns true while the actor is touching another actor that its modifier allows, and false when it is not. With obstacle or wall, it returns true while the actor is touching an obstacle or a wall instead. When it returns true, what the actor touches becomes the rule\'s target.\n\n---\n\nPlace `tile:tile.sensor->sensor.bump` at the start of the **WHEN** side of a rule, with its modifier directly after it. It can go nowhere else: the editor reports it as a problem anywhere but the first place on a WHEN side. It can be the first tile of a child rule\'s WHEN side. A condition can follow it, joined with `tile:tile.op->and` or `tile:tile.op->or`, and so can a shaper such as `tile:tile.shaper->once`.\n\n## Output\n\nTrue or false.\n\n- True on every frame on which the actor\'s body is touching the body of another actor that its modifier allows. It stays true, frame after frame, for as long as the two touch.\n- With obstacle or wall, true on every frame on which the actor\'s body is touching an obstacle or a wall of the world.\n- False on the first frame they no longer touch, and on every frame the actor touches nothing that its modifier allows.\n\nWith no modifier, only other actors count: touching an obstacle makes it true only with `tile:tile.modifier->modifier.barrier_kind.obstacle`, and touching a wall only with `tile:tile.modifier->modifier.barrier_kind.wall`. Being hit by a blip from `tile:tile.actuator->actuator.shoot` never makes it true. When two actors touch, `tile:tile.sensor->sensor.bump` returns true for both of them.\n\nWhen it returns true, it also sets the rule\'s **target**: what the actor touches. The **DO** side receives true. The target is what `tile:tile.literal->struct:<ActorRef>->it` stands for, in the rule and in its child rules, and what `tile:tile.actuator->actuator.move`, `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat` and `tile:tile.actuator->actuator.shoot` act on when no actor is placed after them.\n\nWhen it returns false, the rule has no target, even if bump found something on the frame before: `it` is **nothing**, and those actions, with no actor placed after them, act as they do with no target. That matters only in a rule that fires while bump returns false, such as one whose WHEN side is `tile:tile.op->not` followed by bump, and in its child rules.\n\n## When Two Actors Touch\n\nEach actor\'s body is a circle: 14.25 pixels in radius for a carnivore, 15 pixels for a herbivore, and 7.5 pixels for a plant. Two actors touch when their circles overlap. Two herbivores held 27 pixels apart, center to center, touch; held 29.5 pixels apart, they do not.\n\nWhen the actor touches several actors that its modifier allows on one frame, the target is the first of them the physics of the world reports on that frame. It is not chosen by distance.\n\n## When an Actor Touches an Obstacle or a Wall\n\nAn actor touches an obstacle or a wall when there is no more than 1 pixel between the edge of its body and the surface. An obstacle that is turned at an angle is touched at its own turned shape. When the actor touches several obstacles, or two walls in a corner, on one frame, the target is the nearest of them.\n\n## Modifiers\n\n| Modifier                                             | Description                                            |\n| ---------------------------------------------------- | ------------------------------------------------------ |\n| `tile:tile.modifier->modifier.actor_kind.carnivore`  | Only carnivores count.                                 |\n| `tile:tile.modifier->modifier.actor_kind.herbivore`  | Only herbivores count.                                 |\n| `tile:tile.modifier->modifier.actor_kind.plant`      | Only plants count.                                     |\n| `tile:tile.modifier->modifier.barrier_kind.obstacle` | Only obstacles count, and no actors.                   |\n| `tile:tile.modifier->modifier.barrier_kind.wall`     | Only the four walls of the world count, and no actors. |\n\nWith no modifier, actors of every kind count, and obstacles and walls do not. At most one modifier can be placed: the editor reports a second one as a problem.\n\n## Behavior\n\n- It keeps no state: on each frame it is evaluated, it returns whether the actor is touching something that counts on that frame, and sets the rule\'s target from what it touches.\n- A plant does not move, but other actors can bump into it, so a plant\'s `tile:tile.sensor->sensor.bump` returns true too.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "While touching a carnivore, moves away from it as fast as possible."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.barrier_kind.obstacle`\n`tile:tile.modifier->modifier.barrier_kind.wall`\n`tile:tile.actuator->actuator.eat`\n`tile:tile.actuator->actuator.move`\n`tile:tile.literal->struct:<ActorRef>->it`\n`concept:rule-evaluation`\n', eat: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Eat\n\nTakes a bite of the target when it is within reach, 10 pixels or less from the edge of the actor\'s body: up to 30 energy moves from the target to the actor. A carnivore can eat only herbivores and a herbivore only plants, and after a bite the same eat tile waits 1 second before it can bite again.\n\n---\n\nPlace `tile:tile.actuator->actuator.eat` on the **DO** side of a rule, with the actor to eat directly after it, or with no actor after it, to eat the rule\'s target.\n\n## Parameters\n\n| Parameter   | Type    | Description                                                                                                                                                                                                                                     |\n| ----------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous) | `Actor` | The actor to take a bite of. Optional. Default: the rule\'s target, the actor, obstacle or wall that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. |\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the rule\'s target, so placing it after eat is the same as placing no actor. `tile:tile.actuator->actuator.move` describes the rule\'s target in full.\n\n## Who Eats Whom\n\n| Actor     | Can eat           |\n| --------- | ----------------- |\n| Carnivore | Herbivores        |\n| Herbivore | Plants            |\n| Plant     | No actor: on a plant, eat has no effect. |\n\nNo actor can eat an actor of its own kind, and no actor can eat a carnivore, an obstacle or a wall.\n\n## Behavior\n\n- **A bite.** On a frame where it fires and can take a bite, eat takes 30 energy from the target, or all the target has when it has less than 30, and adds the same amount to the actor. An actor\'s energy is at most 100: energy the actor takes beyond 100 is lost.\n- **The wait.** After a bite, the same eat tile does not take another bite until 1 second of simulation time has passed. On frames where its rule fires in between, it has no effect. Each placed eat tile keeps its own wait, also when the brain goes to another page.\n- **Distance.** Eat reaches 10 pixels: it takes a bite only when the gap between the two bodies, edge to edge, is 10 pixels or less. Touching counts. Each body is a circle: a carnivore\'s reaches 14.25 pixels from its center to its edge, a herbivore\'s 15 and a plant\'s 7.5, so a carnivore reaches a herbivore whose center is up to 39.25 pixels from its own, and a herbivore reaches a plant up to 32.5 pixels away. A target farther than that is out of reach, even one `tile:tile.sensor->sensor.see` finds. To bite what the actor touches, use `tile:tile.sensor->sensor.bump` on the WHEN side; to chase what the actor sees and bite it once it is in reach, combine the two as the second example below does.\n- **A target that cannot be eaten.** When there is no target, the target is out of reach, or the target is not of a kind the actor can eat, eat has no effect, and its wait does not start.\n- **A target that is nothing.** If the actor placed after eat is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, eat does not act. `concept:nothing` has the details.\n- **Energy reaching 0.** An actor whose energy reaches 0 dies at the end of that frame. Every carnivore loses 4 energy per second and every herbivore 1 energy per second, so they need to eat to stay alive; a plant gains 2 energy per second.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it, at most once a second."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.sensor->sensor.bump",\n            "tile.modifier->modifier.actor_kind.herbivore"\n          ],\n          "do": [\n            "tile.actuator->actuator.eat"\n          ],\n          "children": [],\n          "comment": "While touching a herbivore, takes a bite of the one it touches."\n        }\n      ],\n      "comment": "When a herbivore is in sight, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.bump`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n', "literal-it": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# It\n\nStands for the rule\'s target: the actor, obstacle or wall that `see` or `bump` found, on the rule\'s WHEN side or on the WHEN side of a rule above it.\n\n---\n\nPlace `tile:tile.literal->struct:<ActorRef>->it` wherever an actor can go, in a rule that has a target:\n\n- on the **DO** side of a rule whose **WHEN** side holds `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`;\n- on that WHEN side, after the sensor, such as after `tile:tile.op->and`;\n- on either side of a child rule of such a rule, at any depth.\n\nIn a rule with no `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` on its WHEN side or above it, and before the sensor on its WHEN side, the tile picker does not offer it, and the editor reports it as a problem.\n\n## What It Stands For\n\n- After `tile:tile.sensor->sensor.see`, the target is the nearest actor in sight that its modifiers allow, or, with obstacle or wall, the nearest obstacle or wall in sight.\n- After `tile:tile.sensor->sensor.bump`, the target is the actor it is touching that its modifier allows, or, with obstacle or wall, the obstacle or wall it is touching.\n- In a child rule whose WHEN side holds neither, the target is that of its parent rule, or of the nearest rule above it that has one.\n\nThe sensor sets the target on every frame it is evaluated. On a frame where it returns true, the target is what it found; on a frame where it returns false, the rule has no target, and `it` is **nothing**, even if the sensor found something on the frame before. That matters only in a rule that fires while its sensor returns false, such as one whose WHEN side is `tile:tile.op->not` followed by `tile:tile.sensor->sensor.see`, and in the child rules of such a rule. A child rule whose own WHEN side holds see or bump has its own target, so while its sensor returns false, `it` is nothing in it even when the rule above it has a target.\n\n## What It Is Used For\n\n- **After an action.** After toward, away from or avoid of `tile:tile.actuator->actuator.move`, toward or away from of `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat`, and `tile:tile.actuator->actuator.shoot`, placing `it` is the same as placing no actor: each of them acts on the rule\'s target. One exception: `tile:tile.actuator->actuator.move` with away from, after `tile:tile.sensor->sensor.see`, moves away from the point midway between the two nearest actors, obstacles or walls seen when no actor is placed, and away from the target alone when `it` is placed.\n- **Reading the target\'s values.** Followed by `tile:tile.accessor->struct:<ActorRef>->energy pct`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->id`, it returns that value of the target.\n- **Remembering the target.** Assigned to an actor variable with `tile:tile.op->assign`, it stores that actor, obstacle or wall: the variable keeps holding it after the rule\'s target changes, and after it is out of sight.\n\nPlaced where a number is expected, `it` is converted to the target\'s id; where a vector2 is expected, to its position; and where text is expected, to its kind and its id, separated by a space, such as `herbivore 12`. So `tile:tile.actuator->actuator.say` followed by `it` shows what the rule\'s target is.\n\n## When It Is an Obstacle or a Wall\n\n`it` can go everywhere it can go when it stands for an actor.\n\n- `tile:tile.actuator->actuator.move`, `tile:tile.actuator->actuator.turn` and `tile:tile.actuator->actuator.shoot` act on the point of the obstacle\'s or wall\'s surface that is nearest to the acting actor\'s center. `tile:tile.actuator->actuator.eat` has no effect on it.\n- Its position is the center of an obstacle, and for a wall the point of the wall nearest to the actor running the brain. Its id is a negative number, which no actor has. Its energy pct is **nothing**. Assigning to its position has no effect.\n- Where text is expected, it is converted to `obstacle` or `wall` and a number, such as `obstacle 3` or `wall 2`. The obstacles are numbered from 1. Wall 1 is the left edge of the world, 2 the right, 3 the top and 4 the bottom.\n- An obstacle or a wall never dies, so a variable that holds one keeps holding it.\n\n## Behavior\n\n- `it` is **nothing**, which means there is no value at all, on a frame where the sensor returns false, and once the actor it stands for has died. A move, turn, eat or shoot with `it` placed after it then does not act, an accessor after it returns nothing, and a variable assigned it holds nothing. `concept:nothing` has the details.\n- `it` is read on each frame it is evaluated, so it follows the target as the target moves.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.op->and",\n        "tile.literal->struct:<ActorRef>->it",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.5"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.literal->struct:<ActorRef>->it"\n      ],\n      "children": [],\n      "comment": "When the nearest herbivore in sight is less than half full, moves toward it."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.5",\n      "valueType": "number:<number>",\n      "value": 0.5,\n      "valueLabel": "0.5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.modifier->modifier.barrier_kind.obstacle`\n`tile:tile.modifier->modifier.barrier_kind.wall`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.var.factory->struct:<ActorRef>`\n`tile:tile.actuator->actuator.move`\n', "literal-me": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Me\n\nStands for the actor running the brain. Every actor runs its own copy of its kind\'s brain, so in each copy `me` is a different actor: the one that copy belongs to.\n\n---\n\nPlace `tile:tile.literal->struct:<ActorRef>->me` wherever an actor can go, on either side of any rule. The tile picker offers it in every rule, with or without a sensor.\n\n## What It Is Used For\n\n- **Reading the actor\'s own values.** Followed by `tile:tile.accessor->struct:<ActorRef>->energy pct`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->id`, it returns that value of the actor running the brain.\n- **Moving the actor to a place.** `me`, `tile:tile.accessor->struct:<ActorRef>->position`, `tile:tile.op->assign`, then a vector2 moves the actor there at once, as `tile:tile.accessor->struct:<ActorRef>->position` describes. The x or the y of its position cannot be assigned alone: the editor does not offer `tile:tile.op->assign` after them.\n- **Storing the actor in an actor variable,** with `tile:tile.op->assign`, for example to compare its id with the id of another actor later.\n- **Showing which actor it is.** `tile:tile.actuator->actuator.say` followed by `me` shows the actor\'s kind and id, such as `herbivore 12`, in a speech bubble above it.\n\nPlaced where a number is expected, `me` is converted to the actor\'s id; where a vector2 is expected, to its position; and where text is expected, to its kind and its id, separated by a space, such as `herbivore 12`.\n\n## Behavior\n\n- While the brain runs, the actor running it is alive, so `me` is never **nothing**.\n- An action aimed at the actor itself has no useful effect. `tile:tile.actuator->actuator.eat` followed by `me` has no effect, because no actor can eat an actor of its own kind. `tile:tile.actuator->actuator.shoot` followed by `me` puts no blip into flight and costs no energy.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->energy pct",\n        "tile.op->lt",\n        "tile.literal->number:<number>->0.3"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander",\n        "tile.modifier->modifier.slowly"\n      ],\n      "children": [],\n      "comment": "While the actor\'s energy is below 30 of 100, wanders slowly, which costs less energy."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->0.3",\n      "valueType": "number:<number>",\n      "value": 0.3,\n      "valueLabel": "0.3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.accessor->struct:<ActorRef>->energy pct`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.var.factory->struct:<ActorRef>`\n', "modifier-carnivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.carnivore",\n  "catalog": []\n}\n```\n\n# Carnivore\n\nMakes `see` or `bump` count only carnivores: the sensor returns true only when it finds a carnivore, and its target is a carnivore.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.carnivore` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other built-in tile takes it. Only one of carnivore, herbivore, plant, `tile:tile.modifier->modifier.barrier_kind.obstacle` and `tile:tile.modifier->modifier.barrier_kind.wall` can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA carnivore is one of the three kinds of actor. It eats herbivores, and no actor eats it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-faraway": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.distance.faraway",\n  "catalog": []\n}\n```\n\n# Far Away\n\nMakes `see` count only what is at least 300 pixels away, and ignore everything closer than that. Two far away tiles lengthen the distance to 424.3 pixels, and three to 519.6 pixels.\n\n---\n\nPlace `tile:tile.modifier->modifier.distance.faraway` after `tile:tile.sensor->sensor.see`. No other built-in tile takes it. Up to three can be placed after one `tile:tile.sensor->sensor.see`, and it cannot be combined with `tile:tile.modifier->modifier.distance.nearby`: the editor reports a fourth far away, or far away and nearby together, as a problem.\n\nThe distance is measured from the actor\'s center to the other actor\'s center. With `tile:tile.modifier->modifier.barrier_kind.obstacle` or `tile:tile.modifier->modifier.barrier_kind.wall`, it is measured from the actor\'s center to the nearest point of the obstacle\'s or wall\'s surface. With `tile:tile.modifier->modifier.sight_side.front`, `tile:tile.modifier->modifier.sight_side.left` or `tile:tile.modifier->modifier.sight_side.right` as well, it is measured to the nearest point of the part on that side.\n\n## It Is a Cutoff\n\nFar away does not mean "the farthest one". It removes everything closer than the distance from what counts. When nothing that counts is at least that far away, `tile:tile.sensor->sensor.see` returns false. If the only carnivore in sight is 200 pixels away, `tile:tile.sensor->sensor.see` with carnivore and far away returns false, because no carnivore is at least 300 pixels away.\n\nAmong those far enough away, the target is the nearest one.\n\n## More Than One\n\n| Far away tiles | Counts what is at least | Distances that count |\n| -------------- | ----------------------- | -------------------- |\n| 1              | 300 px away             | 300 to 600 px        |\n| 2              | 424.3 px away           | 424.3 to 600 px      |\n| 3              | 519.6 px away           | 519.6 to 600 px      |\n\nA second far away does not double 300 pixels to 600. The distance is 300 pixels times the square root of the number of far away tiles: 300, then 300 times the square root of 2, which is 424.3, then 300 times the square root of 3, which is 519.6.\n\nSight reaches only 600 pixels, so each far away tile narrows the distances at which something can be seen, instead of reaching farther.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight at least 300 pixels away, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "modifier-herbivore": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.herbivore",\n  "catalog": []\n}\n```\n\n# Herbivore\n\nMakes `see` or `bump` count only herbivores: the sensor returns true only when it finds a herbivore, and its target is a herbivore.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.herbivore` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other built-in tile takes it. Only one of carnivore, herbivore, plant, `tile:tile.modifier->modifier.barrier_kind.obstacle` and `tile:tile.modifier->modifier.barrier_kind.wall` can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA herbivore is one of the three kinds of actor. It eats plants, and carnivores eat it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.faraway"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is in sight at least 300 pixels away, moves toward the nearest such herbivore."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.modifier->modifier.actor_kind.plant`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n', "modifier-in-front": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.sight_side.front",\n  "catalog": []\n}\n```\n\n# In Front\n\nMakes `see` count only what is in front of the actor, within 45 degrees to either side of the way it faces, and ignore everything else it can see.\n\n---\n\nPlace `tile:tile.modifier->modifier.sight_side.front` after `tile:tile.sensor->sensor.see`. No other built-in tile takes it. Only one of in front, `tile:tile.modifier->modifier.sight_side.left` and `tile:tile.modifier->modifier.sight_side.right` can be placed after one `tile:tile.sensor->sensor.see`: the editor reports a second one as a problem. Without any of them, `tile:tile.sensor->sensor.see` counts what is on every side.\n\nIt can be combined with a kind, such as `tile:tile.modifier->modifier.barrier_kind.obstacle`, and with `tile:tile.modifier->modifier.distance.nearby` or `tile:tile.modifier->modifier.distance.faraway`, in any order.\n\n## What Counts\n\nIn front is the quarter of a circle that points the way the actor faces: up to 45 degrees to its left and up to 45 degrees to its right. Exactly 45 degrees counts as in front. It is the same for every kind of actor.\n\n- An actor counts when its center is there.\n- An obstacle or a wall counts when any part of it is there, even when its nearest point is on another side. The distance to it is measured to the nearest point of the part in front, and that point must not be hidden behind another obstacle.\n- Among those that count, the target is the nearest one, though something on another side may be nearer.\n\n`tile:tile.literal->struct:<ActorRef>->it` and the actions act on the target as they do without in front. For an obstacle or a wall, they use the nearest point of the whole.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.sight_side.front"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.modifier->modifier.slowly"\n      ],\n      "children": [],\n      "comment": "Follows the nearest herbivore in front, slowly."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.sight_side.left`\n`tile:tile.modifier->modifier.sight_side.right`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.barrier_kind.obstacle`\n', "modifier-left": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.sight_side.left",\n  "catalog": []\n}\n```\n\n# Left\n\nMakes `see` count only what is on the actor\'s left, more than 45 degrees from the way it faces, and ignore everything else it can see.\n\n---\n\nPlace `tile:tile.modifier->modifier.sight_side.left` after `tile:tile.sensor->sensor.see`. No other built-in tile takes it: the left that `tile:tile.actuator->actuator.turn` takes is another tile, which turns the actor. Only one of left, `tile:tile.modifier->modifier.sight_side.front` and `tile:tile.modifier->modifier.sight_side.right` can be placed after one `tile:tile.sensor->sensor.see`: the editor reports a second one as a problem. Without any of them, `tile:tile.sensor->sensor.see` counts what is on every side.\n\nIt can be combined with a kind, such as `tile:tile.modifier->modifier.barrier_kind.obstacle`, and with `tile:tile.modifier->modifier.distance.nearby` or `tile:tile.modifier->modifier.distance.faraway`, in any order.\n\n## What Counts\n\nLeft begins where in front ends, 45 degrees to the left of the way the actor faces, and reaches as far as the actor can see on that side: 117 degrees for a carnivore or a herbivore, and all the way to its back for a plant.\n\n- An actor counts when its center is there.\n- An obstacle or a wall counts when any part of it is there, even when its nearest point is on another side. The distance to it is measured to the nearest point of the part on the left, and that point must not be hidden behind another obstacle.\n- Among those that count, the target is the nearest one, though something on another side may be nearer.\n\n`tile:tile.literal->struct:<ActorRef>->it` and the actions act on the target as they do without left. For an obstacle or a wall, they use the nearest point of the whole.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.barrier_kind.obstacle",\n        "tile.modifier->modifier.sight_side.left",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.turn.right"\n      ],\n      "children": [],\n      "comment": "When an obstacle is within 100 pixels on the left, turns right."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.sight_side.front`\n`tile:tile.modifier->modifier.sight_side.right`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.barrier_kind.obstacle`\n', "modifier-nearby": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.distance.nearby",\n  "catalog": []\n}\n```\n\n# Nearby\n\nMakes `see` count only what is within 100 pixels, and ignore everything farther away. Two nearby tiles shorten the distance to 70.7 pixels, and three to 57.7 pixels.\n\n---\n\nPlace `tile:tile.modifier->modifier.distance.nearby` after `tile:tile.sensor->sensor.see`. No other built-in tile takes it. Up to three can be placed after one `tile:tile.sensor->sensor.see`, and it cannot be combined with `tile:tile.modifier->modifier.distance.faraway`: the editor reports a fourth nearby, or nearby and far away together, as a problem.\n\nThe distance is measured from the actor\'s center to the other actor\'s center. With `tile:tile.modifier->modifier.barrier_kind.obstacle` or `tile:tile.modifier->modifier.barrier_kind.wall`, it is measured from the actor\'s center to the nearest point of the obstacle\'s or wall\'s surface. With `tile:tile.modifier->modifier.sight_side.front`, `tile:tile.modifier->modifier.sight_side.left` or `tile:tile.modifier->modifier.sight_side.right` as well, it is measured to the nearest point of the part on that side.\n\n## It Is a Cutoff\n\nNearby does not mean "the closest one". It removes everything farther than the distance from what counts. When nothing that counts is within the distance, `tile:tile.sensor->sensor.see` returns false. If the nearest carnivore is 150 pixels away, `tile:tile.sensor->sensor.see` with carnivore and nearby returns false, because no carnivore is within 100 pixels.\n\nAmong those within the distance, the target is the nearest one.\n\n## More Than One\n\n| Nearby tiles | Counts what is within |\n| ------------ | --------------------- |\n| 1            | 100 px                |\n| 2            | 70.7 px               |\n| 3            | 57.7 px               |\n\nA second nearby does not halve 100 pixels to 50. The distance is 100 pixels divided by the square root of the number of nearby tiles: 100, then 100 divided by the square root of 2, which is 70.7, then 100 divided by the square root of 3, which is 57.7.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is within 100 pixels, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.eat`\n', "modifier-obstacle": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.barrier_kind.obstacle",\n  "catalog": []\n}\n```\n\n# Obstacle\n\nMakes `see` or `bump` look for the obstacles in the world, and not for actors: the sensor returns true only when it finds an obstacle, and its target is an obstacle.\n\n---\n\nPlace `tile:tile.modifier->modifier.barrier_kind.obstacle` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other built-in tile takes it. Only one of obstacle, `tile:tile.modifier->modifier.barrier_kind.wall`, `tile:tile.modifier->modifier.actor_kind.carnivore`, `tile:tile.modifier->modifier.actor_kind.herbivore` and `tile:tile.modifier->modifier.actor_kind.plant` can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind, and no obstacles or walls.\n\nAn obstacle is one of the blue-gray blocks in the world. It blocks the way and hides what is behind it. An obstacle stays where it is until you drag it with the mouse, and pulling it by a corner turns it.\n\n## With See\n\n`tile:tile.sensor->sensor.see` measures the distance to an obstacle from the actor\'s center to the nearest point of the obstacle\'s surface. An obstacle that is turned at an angle is measured to its own turned shape. The obstacle is seen when that point is within 600 pixels, inside the actor\'s cone of sight, and not hidden behind another obstacle. When several are seen, the target is the nearest one.\n\nWith `tile:tile.modifier->modifier.sight_side.front`, `tile:tile.modifier->modifier.sight_side.left` or `tile:tile.modifier->modifier.sight_side.right`, `tile:tile.sensor->sensor.see` looks for any part of the obstacle on that side, and measures to the nearest point of that part. A long obstacle can be on several sides at once. `it` and the actions still use the nearest point of the whole obstacle.\n\n## With Bump\n\n`tile:tile.sensor->sensor.bump` returns true on every frame on which the actor\'s body touches an obstacle, with no more than 1 pixel between them. When the actor touches several, the target is the nearest one.\n\n## Using It as the Target\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the obstacle the sensor found. It can be assigned to an actor variable, which keeps holding that same obstacle, in sight or not.\n\n- `tile:tile.actuator->actuator.move` with toward, away from or avoid, and `tile:tile.actuator->actuator.turn` with toward or away from, steer by the point of the obstacle\'s surface that is nearest to the actor\'s center. As the actor moves along the obstacle, that point moves with it.\n- `tile:tile.actuator->actuator.shoot` fires at that point. The blip disappears when it hits the obstacle.\n- `tile:tile.actuator->actuator.eat` has no effect on an obstacle.\n- As text, it is the word obstacle and its number, such as `obstacle 2`.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.barrier_kind.obstacle",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.avoid"\n      ],\n      "children": [],\n      "comment": "When an obstacle is within 100 pixels, turns away from it, more strongly the closer it is."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.barrier_kind.obstacle"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "While touching an obstacle, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.barrier_kind.wall`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.sight_side.front`\n`tile:tile.modifier->modifier.movement.avoid`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "modifier-plant": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.actor_kind.plant",\n  "catalog": []\n}\n```\n\n# Plant\n\nMakes `see` or `bump` count only plants: the sensor returns true only when it finds a plant, and its target is a plant.\n\n---\n\nPlace `tile:tile.modifier->modifier.actor_kind.plant` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other built-in tile takes it. Only one of carnivore, herbivore, plant, `tile:tile.modifier->modifier.barrier_kind.obstacle` and `tile:tile.modifier->modifier.barrier_kind.wall` can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind.\n\nA plant is one of the three kinds of actor. It stays at the place where it appears: it cannot move or turn, and when another actor pushes it, it springs back to its place. It eats no other actor, and gains 2 energy per second, up to 100. Herbivores eat it.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.eat"\n      ],\n      "children": [],\n      "comment": "While touching a plant, takes a bite of it, at most once a second."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.actor_kind.herbivore`\n`tile:tile.modifier->modifier.actor_kind.carnivore`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.eat`\n', "modifier-right": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.sight_side.right",\n  "catalog": []\n}\n```\n\n# Right\n\nMakes `see` count only what is on the actor\'s right, more than 45 degrees from the way it faces, and ignore everything else it can see.\n\n---\n\nPlace `tile:tile.modifier->modifier.sight_side.right` after `tile:tile.sensor->sensor.see`. No other built-in tile takes it: the right that `tile:tile.actuator->actuator.turn` takes is another tile, which turns the actor. Only one of right, `tile:tile.modifier->modifier.sight_side.front` and `tile:tile.modifier->modifier.sight_side.left` can be placed after one `tile:tile.sensor->sensor.see`: the editor reports a second one as a problem. Without any of them, `tile:tile.sensor->sensor.see` counts what is on every side.\n\nIt can be combined with a kind, such as `tile:tile.modifier->modifier.barrier_kind.obstacle`, and with `tile:tile.modifier->modifier.distance.nearby` or `tile:tile.modifier->modifier.distance.faraway`, in any order.\n\n## What Counts\n\nRight begins where in front ends, 45 degrees to the right of the way the actor faces, and reaches as far as the actor can see on that side: 117 degrees for a carnivore or a herbivore, and all the way to its back for a plant. Exactly behind a plant counts as its right.\n\n- An actor counts when its center is there.\n- An obstacle or a wall counts when any part of it is there, even when its nearest point is on another side. The distance to it is measured to the nearest point of the part on the right, and that point must not be hidden behind another obstacle.\n- Among those that count, the target is the nearest one, though something on another side may be nearer.\n\n`tile:tile.literal->struct:<ActorRef>->it` and the actions act on the target as they do without right. For an obstacle or a wall, they use the nearest point of the whole.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.barrier_kind.obstacle",\n        "tile.modifier->modifier.sight_side.right",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.turn.left"\n      ],\n      "children": [],\n      "comment": "When an obstacle is within 100 pixels on the right, turns left."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.sight_side.front`\n`tile:tile.modifier->modifier.sight_side.left`\n`tile:tile.sensor->sensor.see`\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.barrier_kind.obstacle`\n', "modifier-wall": '```brain noframe when\n{\n  "tileId": "tile.modifier->modifier.barrier_kind.wall",\n  "catalog": []\n}\n```\n\n# Wall\n\nMakes `see` or `bump` look for the walls of the world, and not for actors: the sensor returns true only when it finds a wall, and its target is a wall.\n\n---\n\nPlace `tile:tile.modifier->modifier.barrier_kind.wall` after `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump`. No other built-in tile takes it. Only one of wall, `tile:tile.modifier->modifier.barrier_kind.obstacle`, `tile:tile.modifier->modifier.actor_kind.carnivore`, `tile:tile.modifier->modifier.actor_kind.herbivore` and `tile:tile.modifier->modifier.actor_kind.plant` can be placed after one sensor: the editor reports a second one as a problem. Without any of them, the sensor counts actors of every kind, and no obstacles or walls.\n\nA wall is one of the four edges of the world. The walls keep every actor inside. As text, wall 1 is the left edge, wall 2 the right, wall 3 the top and wall 4 the bottom.\n\n## With See\n\n`tile:tile.sensor->sensor.see` measures the distance to a wall from the actor\'s center to the nearest point of the wall, which is straight across from the actor. The wall is seen when that point is within 600 pixels, inside the actor\'s cone of sight, and not hidden behind an obstacle. When several walls are seen, the target is the nearest one.\n\nThe world is 1024 pixels wide and 768 pixels tall, so an actor usually has a wall in sight. Place `tile:tile.modifier->modifier.distance.nearby` after wall to count only a wall within 100 pixels.\n\nWith `tile:tile.modifier->modifier.sight_side.front`, `tile:tile.modifier->modifier.sight_side.left` or `tile:tile.modifier->modifier.sight_side.right`, `tile:tile.sensor->sensor.see` looks for any part of the wall on that side, and measures to the nearest point of that part. An actor that runs at a wall at a slant sees it in front, even when the nearest point of the wall is at its side. `it` and the actions still use the nearest point of the whole wall.\n\n## With Bump\n\n`tile:tile.sensor->sensor.bump` returns true on every frame on which the actor\'s body touches a wall, with no more than 1 pixel between them. In a corner, where the actor touches two, the target is the nearest one.\n\n## Using It as the Target\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the wall the sensor found. It can be assigned to an actor variable, which keeps holding that same wall, in sight or not.\n\n- `tile:tile.actuator->actuator.move` with toward, away from or avoid, and `tile:tile.actuator->actuator.turn` with toward or away from, steer by the point of the wall\'s surface that is nearest to the actor\'s center. That point is straight across from the actor.\n- `tile:tile.actuator->actuator.shoot` fires at that point. The blip disappears when it hits the wall.\n- `tile:tile.actuator->actuator.eat` has no effect on a wall.\n- As text, it is the word wall and its number, such as `wall 2`.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.barrier_kind.wall",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a wall is within 100 pixels, moves away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.modifier->modifier.barrier_kind.obstacle`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.sight_side.front`\n`tile:tile.modifier->modifier.movement.avoid`\n`tile:tile.literal->struct:<ActorRef>->it`\n', move: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Move\n\nMoves the actor on each frame its rule fires: straight ahead, toward or away from a target, away from a target that comes close, or toward random places. Its modifiers set the direction and the speed, and its priority sets how much it counts when other moves and turns act on the same frame.\n\n---\n\nPlace `tile:tile.actuator->actuator.move` on the **DO** side of a rule, with its modifiers and parameters after it. A plant cannot move: on a plant, `tile:tile.actuator->actuator.move` has no effect.\n\n## Modifiers\n\n| Modifier                                         | Description                                                                                                                                                                                           |\n| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.forward`  | Moves straight ahead, the way the actor faces, without turning. Move does the same with no direction modifier.                                                                                        |\n| `tile:tile.modifier->modifier.movement.toward`   | Turns toward the target and moves forward at the same time.                                                                                                                                           |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turns away from the target and moves forward at the same time.                                                                                                                                        |\n| `tile:tile.modifier->modifier.movement.avoid`    | Turns away from the target while the target is within 120 pixels, and has no effect while it is farther away. Within 40 pixels, it also moves forward, harder the more it faces away from the target. |\n| `tile:tile.modifier->modifier.movement.wander`   | Moves toward a place in the world chosen at random, steering away from walls and obstacles that are close, and chooses a new place every 2 to 7 seconds.                                              |\n| `tile:tile.modifier->modifier.quickly`           | Moves and turns faster. Up to three can be placed. See "Speed" below.                                                                                                                                 |\n| `tile:tile.modifier->modifier.slowly`            | Moves and turns slower. Up to three can be placed. See "Speed" below.                                                                                                                                 |\n\n- At most one of forward, toward, away from, avoid and wander can be placed. With none, the actor moves forward.\n- Quickly and slowly cannot both be placed.\n- The editor reports a second direction modifier, a fourth quickly or slowly, and quickly and slowly together as a problem.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                                  |\n| ----------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The actor, obstacle or wall to move toward, away from, or avoid, placed directly after toward, away from or avoid. Optional. Default: the rule\'s target, described under "The Target" below. |\n| `tile:tile.parameter->parameter.priority` | `Number` | How much this move counts when other moves and turns act on the same frame, described under "Priority" below. Optional. Default: `0.5`.                                                      |\n\nAn actor can be placed only after toward, away from or avoid. After forward, after wander, or with no direction modifier, the editor reports it as a problem.\n\n## Speed\n\nSpeeds are in pixels per second of simulation time, measured while the actor moves straight ahead. At a **Time Scale** of 1.0x, a second of simulation time is one second.\n\n| Speed modifiers | Carnivore | Herbivore |\n| --------------- | --------- | --------- |\n| None            | 147       | 303       |\n| Quickly         | 166       | 320       |\n| Quickly x2      | 184       | 337       |\n| Quickly x3      | 203       | 353       |\n| Slowly          | 129       | 167       |\n| Slowly x2       | 123       | 111       |\n| Slowly x3       | 115       | 83        |\n\nEach quickly or slowly multiplies how hard the actor pushes itself forward, and how fast it turns while it moves: one, two and three quickly multiply them by 1.5, 2 and 2.5, and one, two and three slowly by 1/2, 1/3 and 1/4. The speeds do not grow in the same proportion, because each kind of actor has a top speed that quickly pushes it only a little past.\n\nAn actor takes a moment to speed up when its move starts to fire, and slows to a stop once no move fires.\n\n## The Target\n\nToward, away from and avoid act on a target. With an actor placed after the modifier, that actor is the target. An obstacle or a wall can be the target too, placed there as `it` or in an actor variable. With none placed, the target is the rule\'s target:\n\n- the actor, obstacle or wall that `tile:tile.sensor->sensor.see` on the rule\'s **WHEN** side found: the nearest one that its modifiers allowed;\n- the actor, obstacle or wall that `tile:tile.sensor->sensor.bump` on the rule\'s WHEN side is touching;\n- in a child rule whose WHEN side holds neither, the target of its parent rule, or of the nearest rule above it that has one.\n\nIn a rule with no `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` on its WHEN side or above it, there is no target, and move with toward, away from or avoid has no effect. On a frame where the see or bump that sets the rule\'s target returns false, there is no target either, even if the sensor found something on the frame before; that matters in a rule that fires while its sensor returns false, such as one whose WHEN side is `tile:tile.op->not` followed by see. `tile:tile.literal->struct:<ActorRef>->it`, placed after the modifier, stands for the rule\'s target; the editor reports it as a problem in a rule with no target.\n\n**Away from with `see` and no actor placed** moves away from the point midway between the two nearest actors, obstacles or walls that `tile:tile.sensor->sensor.see` found, of those that its modifiers allowed, or from the one it found when it found only one. With `tile:tile.sensor->sensor.bump`, or with an actor placed after it, including `tile:tile.literal->struct:<ActorRef>->it`, it moves away from that one target.\n\n**An obstacle or a wall** is large, so move acts on the point of its surface that is nearest to the actor\'s center. Toward heads for that point, away from heads straight away from it, and avoid measures its 120 and 40 pixels to it. As the actor moves along an obstacle, that point moves along with it.\n\nThe target\'s position is read on each frame the rule fires, so the actor follows a target that moves.\n\n## How It Steers\n\n- **Toward** and **away from** turn the shorter way round toward the direction they aim for. When that direction is exactly behind the actor, neither way round is shorter, and they turn clockwise. They turn at the actor\'s full turn speed while that direction is 90 degrees or more to one side, and more slowly as the actor lines up with it. The farther the actor has to turn, the more slowly it moves forward; with the direction it aims for straight behind it, it turns without moving forward.\n- **Avoid** turns the actor toward the direction straight away from the target, the same way round as toward and away from, and more strongly the closer the target is: not at all at 120 pixels, and fully at 40 pixels and closer.\n- **Wander** chooses a place at least 40 pixels from the edges of the world and clear of the obstacles, and moves toward it as toward does. When the time it chose, from 2 to 7 seconds of simulation time, has passed, it chooses a new place the next time it is evaluated, whether or not the actor got there. Each wander keeps its own place, also when the brain goes to another page.\n- **Wander also steers away from walls and obstacles** whose surface is within 60 pixels of the actor\'s center. The closer the surface, the more this counts against heading for the chosen place: the two count the same at 30 pixels, and the steering away counts more than twice as much when the actor\'s body touches the surface. Both are part of the one request that wander adds, with wander\'s own priority and speed.\n\nWander is the only move that keeps clear of walls and obstacles by itself. Every other move, and every `tile:tile.actuator->actuator.turn`, goes only where it aims, so the actor can run into a wall or an obstacle on its way. To keep clear of them, use `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` with `tile:tile.modifier->modifier.barrier_kind.obstacle` or `tile:tile.modifier->modifier.barrier_kind.wall`, and move away from or avoid.\n\n## Priority\n\nOn each frame, every `tile:tile.actuator->actuator.move` and `tile:tile.actuator->actuator.turn` whose rule fires adds a request, and the requests are combined into one movement. No request replaces another. How much each one counts is the square of its priority:\n\n- Priority 1 counts four times as much as the default priority of 0.5, and priority 10 counts 400 times as much.\n- The turning, the push forward, and the speed from quickly and slowly are each averaged this way. A move forward and a turn left at the same priority make the actor turn at half its turn speed and push forward half as hard.\n- A move with a priority of 0 or less has no effect.\n\nTo make one move win over another, set its priority much higher.\n\n## Behavior\n\n- Move acts only on frames its rule fires, and finishes on that frame. To keep the actor moving, its rule has to fire on every frame.\n- **Energy.** Moving costs energy, in proportion to how hard the actor pushes forward. Moving straight ahead costs a carnivore 1 energy per second and a herbivore 2.5 energy per second, multiplied by 1.5, 2 or 2.5 for one, two or three quickly, and by 1/2, 1/3 or 1/4 for one, two or three slowly. That is on top of the energy every carnivore loses (4 per second) and every herbivore loses (1 per second) whether it moves or not. An actor whose energy reaches 0 dies.\n- If the actor placed after the modifier is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, move does not act on that frame. If the priority is nothing, move does not act either. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a plant is in sight, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander"\n      ],\n      "children": [],\n      "comment": "On every frame, wanders, at the default priority of 0.5."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly",\n        "tile.parameter->parameter.priority",\n        "tile.literal->number:<number>->5"\n      ],\n      "children": [],\n      "comment": "When a carnivore is within 100 pixels, moves quickly away from it. Priority 5 counts 100 times as much as the wandering."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->5",\n      "valueType": "number:<number>",\n      "value": 5,\n      "valueLabel": "5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.turn`\n`tile:tile.parameter->parameter.priority`\n`tile:tile.sensor->sensor.see`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "output-shot-fired": '```brain noframe when\n{\n  "tileId": "tile.out->boolean:<boolean>.shot fired",\n  "catalog": []\n}\n```\n\n# The Shot Fired\n\nReturns true when the shoot tile of the rule above put a blip into flight on this frame, and false when it put no blip into flight.\n\n---\n\nPlace `tile:tile.out->boolean:<boolean>.shot fired` in a child rule of a rule whose **DO** side holds `tile:tile.actuator->actuator.shoot`, or in a child rule of that child rule, at any depth. It can go on either side of the child rule, wherever a true/false value can go. Anywhere else, the editor reports it as a problem: on the shooting rule\'s own sides, and in a rule that is not below a rule that shoots.\n\n## Output\n\nTrue or false: the result of the `tile:tile.actuator->actuator.shoot` above it, on the frame that `tile:tile.actuator->actuator.shoot` was evaluated.\n\n- True when it put a blip into flight.\n- False when it put no blip into flight. That happens when:\n  - its rate is 0 or less;\n  - the wait set by its rate has not passed: less than 1 divided by the rate seconds of simulation time have passed since it last fired;\n  - the actor has less than 5 energy;\n  - the target is the actor itself, or stands within 1 pixel of the actor\'s center;\n  - the world already holds 2000 blips in flight.\n\nA child rule is evaluated only on frames where its parent rule fires, and after the parent\'s **DO** side, so on those frames it reads the result of the shoot that has just been evaluated.\n\nUse it to count the blips an actor really fired, rather than the frames its rule fired.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot"\n      ],\n      "children": [\n        {\n          "version": 1,\n          "when": [\n            "tile.out->boolean:<boolean>.shot fired"\n          ],\n          "do": [\n            "tile.var->xShots0000000001",\n            "tile.op->assign",\n            "tile.var->xShots0000000001",\n            "tile.op->add",\n            "tile.literal->number:<number>->1"\n          ],\n          "children": [],\n          "comment": "On the frames a blip was put into flight, adds 1 to shots."\n        }\n      ],\n      "comment": "When a carnivore is in sight, shoots at the nearest one, up to 2 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xShots0000000001",\n      "varName": "shots",\n      "varType": "number:<number>",\n      "uniqueId": "xShots0000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->1",\n      "valueType": "number:<number>",\n      "value": 1,\n      "valueLabel": "1",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.parameter->parameter.rate`\n`concept:rule-evaluation`\n', "parameter-duration": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.duration",\n  "catalog": []\n}\n```\n\n# Duration\n\nSets how long the speech bubble of `say` shows, in seconds.\n\n---\n\nPlace `tile:tile.parameter->parameter.duration` after `tile:tile.actuator->actuator.say`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is a number of seconds of simulation time. It is optional and defaults to 5 seconds. At a **Time Scale** of 1.0x a second of simulation time is one second; at 2.0x it passes in half a second, and while the simulation is paused it does not pass at all.\n\nA number tile with the **Time (s)** display format shows the duration in seconds, such as `2s`. The number can also be a variable or any other value that returns a number. If it is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, `tile:tile.actuator->actuator.say` does not act on that frame.\n\nWhen `tile:tile.actuator->actuator.say` fires with the same text the bubble already shows, the bubble starts its time over with the duration of that say, so the newest duration counts.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump",\n        "tile.shaper->once"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Ouch!",\n        "tile.parameter->parameter.duration",\n        "tile.literal->number:<number>->1[time_seconds]"\n      ],\n      "children": [],\n      "comment": "When the actor starts touching another actor, shows Ouch! for 1 second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Ouch!",\n      "valueType": "string:<string>",\n      "value": "Ouch!",\n      "valueLabel": "Ouch!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->1[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 1,\n      "valueLabel": "1",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.say`\n', "parameter-priority": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.priority",\n  "catalog": []\n}\n```\n\n# Priority\n\nSets how much a `move` or `turn` counts when other moves and turns act on the same frame. A higher number counts more, in proportion to its square.\n\n---\n\nPlace `tile:tile.parameter->parameter.priority` after `tile:tile.actuator->actuator.move` or `tile:tile.actuator->actuator.turn`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is optional and defaults to 0.5. It has no unit. It can also be a variable or any other value that returns a number.\n\n## How Priorities Combine\n\nOn each frame, every move and turn whose rule fires adds a request, and the requests are combined into one movement. No request replaces another: each counts in proportion to the square of its priority.\n\n| Priorities on one frame | How much each counts |\n| ----------------------- | -------------------- |\n| 0.5 and 0.5             | Half each            |\n| 1 and 0.5               | 4 to 1               |\n| 2 and 1                 | 4 to 1               |\n| 10 and 0.5              | 400 to 1             |\n\nThe turning, the push forward, and the speed set by quickly and slowly are each averaged this way. A move forward and a turn left at the same priority make the actor turn at half its turn speed and push forward half as hard.\n\n- A priority of 0 or less makes that move or turn have no effect.\n- If the priority is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, the move or turn does not act on that frame.\n- With `tile:tile.modifier->modifier.movement.wander`, the priority covers the whole move: heading for the place it chose, and steering away from the walls and obstacles that are close.\n- With avoid, the priority counts in full while the target is within 40 pixels, and less the farther the target is, and not at all from 120 pixels.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.wander"\n      ],\n      "children": [],\n      "comment": "On every frame, wanders, at the default priority of 0.5."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.plant"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.parameter->parameter.priority",\n        "tile.literal->number:<number>->10"\n      ],\n      "children": [],\n      "comment": "When a plant is in sight, moves toward the nearest one. Priority 10 counts 400 times as much as the wandering."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->10",\n      "valueType": "number:<number>",\n      "value": 10,\n      "valueLabel": "10",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n', "parameter-rate": '```brain noframe do\n{\n  "tileId": "tile.parameter->parameter.rate",\n  "catalog": []\n}\n```\n\n# Per/Sec\n\nSets the most shots per second that `shoot` fires: at most 5, and 2 by default. At 0 or less, shoot does not fire.\n\n---\n\nPlace `tile:tile.parameter->parameter.rate` after `tile:tile.actuator->actuator.shoot`, followed by a number. No other tile takes it. On its own, with no number after it, the editor reports it as a problem.\n\nThe number is a number of shots per second of simulation time. It is optional and defaults to 2. It can also be a variable or any other value that returns a number.\n\n- After a shot, that `tile:tile.actuator->actuator.shoot` does not fire again until 1 divided by the rate seconds have passed: half a second at 2, a fifth of a second at 5.\n- A number above 5 counts as 5.\n- With 0 or a negative number, `tile:tile.actuator->actuator.shoot` does not fire, and it starts no wait: on a later frame where the rate is above 0, it fires again.\n- The rate is read each time `tile:tile.actuator->actuator.shoot` fires, and sets the wait before its next shot.\n- If the rate is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, `tile:tile.actuator->actuator.shoot` does not act on that frame.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->5"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, shoots at the nearest one, up to 5 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->5",\n      "valueType": "number:<number>",\n      "value": 5,\n      "valueLabel": "5",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.shoot`\n`tile:tile.out->boolean:<boolean>.shot fired`\n', say: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Say\n\nShows a speech bubble with text above the actor, for 5 seconds unless a duration is placed after it. With no text placed after it, it closes the bubble the actor is showing.\n\n---\n\nPlace `tile:tile.actuator->actuator.say` on the **DO** side of a rule, with the text directly after it, and the duration after that if you want one.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                      |\n| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |\n| (anonymous)                               | `Text`   | The text to show. A number or a true/false value is converted to text, as `concept:data-types` describes. An actor, such as `tile:tile.literal->struct:<ActorRef>->me`, is converted to its kind and its id, such as `herbivore 12`, an obstacle or a wall to its kind and its number, such as `obstacle 3`, and a vector2 to its x and y, such as `(512.00, 384.00)`. Optional. Default: no text, which closes the bubble the actor is showing. |\n| `tile:tile.parameter->parameter.duration` | `Number` | How long the bubble shows, in seconds of simulation time. Optional. Default: `5`.                                                                                                                                                                                                                                                                                                                                                                |\n\n- The text can be any value that returns text, such as a text variable or text joined with `tile:tile.op->add`.\n- `tile:tile.parameter->parameter.duration` needs a number after it: on its own, the editor reports it as a problem.\n\n## The Bubble\n\n- The bubble shows above the actor and moves with it. Text wider than 140 pixels wraps onto more lines.\n- An actor shows one bubble at a time.\n- The bubble closes when its duration has passed, when a `tile:tile.actuator->actuator.say` with no text or with empty text fires, and when the actor dies.\n\n## Behavior\n\n- **Different text.** A say whose text differs from the bubble\'s replaces the bubble at once, with the new text and the new duration.\n- **The same text.** A say whose text is the same as the bubble\'s keeps the bubble and starts its time over, with the new say\'s own duration: the bubble now closes that many seconds after this say, whether that is sooner or later than before. So a rule that fires on every frame with the same text keeps the bubble showing for as long as it fires, and for its duration after it stops.\n- **Simulation time.** The duration counts seconds of simulation time, like every other time in the simulation: at a **Time Scale** of 2.0x a 5-second bubble shows for 2.5 seconds, and while the simulation is paused the bubble stays open.\n- If the text or the duration is a value that is **nothing**, which means there is no value at all, such as a variable holding nothing, say does not act on that frame, and a bubble that is showing stays as it is. `concept:nothing` has the details.\n- Every actor can say something, plants included.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Bumped!"\n      ],\n      "children": [],\n      "comment": "While touching another actor, shows Bumped!, and keeps showing it for 5 seconds after."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Bumped!",\n      "valueType": "string:<string>",\n      "value": "Bumped!",\n      "valueLabel": "Bumped!",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.shaper->once"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Run!",\n        "tile.parameter->parameter.duration",\n        "tile.literal->number:<number>->2[time_seconds]"\n      ],\n      "children": [],\n      "comment": "When a carnivore comes into sight, shows Run! for 2 seconds."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Run!",\n      "valueType": "string:<string>",\n      "value": "Run!",\n      "valueLabel": "Run!",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->2[time_seconds]",\n      "valueType": "number:<number>",\n      "value": 2,\n      "valueLabel": "2",\n      "displayFormat": "time_seconds"\n    }\n  ]\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.bump"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->struct:<ActorRef>->me"\n      ],\n      "children": [],\n      "comment": "While touching another actor, shows its own kind and id, such as herbivore 12."\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.parameter->parameter.duration`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.var.factory->string`\n`tile:tile.lit.factory->string`\n`tile:tile.sensor->sensor.bump`\n', see: '```brain noframe when\n{ "tile": "tile.sensor->sensor.see" }\n```\n\n# See\n\nReturns true when the actor can see another actor that its modifiers allow, and false when it cannot. With obstacle or wall, it looks for the obstacles or the walls of the world instead. When it returns true, the nearest thing it found becomes the rule\'s target.\n\n---\n\nPlace `tile:tile.sensor->sensor.see` at the start of the **WHEN** side of a rule, with its modifiers directly after it. It can go nowhere else: the editor reports it as a problem anywhere but the first place on a WHEN side. It can be the first tile of a child rule\'s WHEN side. A condition can follow it, joined with `tile:tile.op->and` or `tile:tile.op->or`, and so can a shaper such as `tile:tile.shaper->once`.\n\n## Output\n\nTrue or false.\n\n- True on a frame where the actor can see at least one other actor that its modifiers allow, or, with obstacle or wall, at least one obstacle or wall.\n- False on every other frame.\n\nWhen it returns true, it also sets the rule\'s **target**: the nearest of the actors it sees that its modifiers allow, by the distance between their centers. With obstacle or wall, it is the nearest obstacle or wall it sees, by the distance described under "Seeing Obstacles and Walls" below. The **DO** side receives true. The target is what `tile:tile.literal->struct:<ActorRef>->it` stands for, in the rule and in its child rules, and what `tile:tile.actuator->actuator.move`, `tile:tile.actuator->actuator.turn`, `tile:tile.actuator->actuator.eat` and `tile:tile.actuator->actuator.shoot` act on when no actor is placed after them.\n\nWhen it returns false, the rule has no target, even if see found something on the frame before: `it` is **nothing**, and those actions, with no actor placed after them, act as they do with no target. That matters only in a rule that fires while see returns false, such as one whose WHEN side is `tile:tile.op->not` followed by see, and in its child rules.\n\n## What an Actor Can See\n\nSight is a cone that points the way the actor faces. It reaches 600 pixels, measured from the actor\'s center to the other actor\'s center. The world is 1024 pixels wide and 768 pixels tall.\n\n| Actor     | Width of the cone                                         | Reach  |\n| --------- | --------------------------------------------------------- | ------ |\n| Carnivore | 234 degrees: 117 degrees to either side of the way it faces | 600 px |\n| Herbivore | 234 degrees: 117 degrees to either side of the way it faces | 600 px |\n| Plant     | 360 degrees: all the way around                           | 600 px |\n\nA carnivore or a herbivore does not see an actor in the 126 degrees behind it, however close that actor is. An actor never sees itself.\n\nThe obstacles in the world (the blue-gray blocks) block sight: an actor behind an obstacle is not seen, even inside the cone and within 600 pixels. An obstacle blocks sight across the whole upright rectangle that encloses it, so an obstacle that is turned at an angle blocks a little more than its own shape. The walls around the edge of the world do not block sight.\n\n## Seeing Obstacles and Walls\n\nWith `tile:tile.modifier->modifier.barrier_kind.obstacle`, see looks for the obstacles in the world, and with `tile:tile.modifier->modifier.barrier_kind.wall`, for the four walls, one along each edge of the world. Without either of them, it finds only actors.\n\n- **The distance** to an obstacle or a wall is measured from the actor\'s center to the nearest point of its surface, not to its middle. An obstacle that is turned at an angle is measured to its own turned shape.\n- **It is seen** when that nearest point is within 600 pixels, inside the cone, and not hidden behind another obstacle. Here an obstacle hides only what lies behind its own shape. When the nearest point is outside the cone, the obstacle or wall is not seen, even if another part of it is inside. With in front, left or right, that other part is enough, as described below.\n- **An actor in the way** hides neither an obstacle nor a wall.\n\n## In Front, Left and Right\n\nWhat an actor can see has three parts, which do not overlap and together make up the whole of its sight.\n\n| Part                                            | Carnivore and herbivore                             | Plant                                                |\n| ----------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------- |\n| `tile:tile.modifier->modifier.sight_side.front` | Up to 45 degrees to either side of the way it faces | Up to 45 degrees to either side of the way it faces  |\n| `tile:tile.modifier->modifier.sight_side.left`  | From 45 to 117 degrees to the left                  | From 45 degrees to the left all the way to its back  |\n| `tile:tile.modifier->modifier.sight_side.right` | From 45 to 117 degrees to the right                 | From 45 degrees to the right all the way to its back |\n\n- Exactly 45 degrees counts as in front, and exactly behind a plant counts as its right.\n- **An actor** is on the side its center is on.\n- **An obstacle or a wall** is on every side that any part of it reaches, so it can be in front and on the left at once. An actor that runs at a wall at a slant sees the wall in front, even when the nearest point of the wall is at its side. The distance, and whether another obstacle hides it, are read at the nearest point of the part on that side. That can be farther away than the nearest point of the whole, so a wall can be nearby on the left and not nearby in front.\n\n## Modifiers\n\n| Modifier                                             | Description                                                                                                                                             |\n| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.actor_kind.carnivore`  | Only carnivores count.                                                                                                                                  |\n| `tile:tile.modifier->modifier.actor_kind.herbivore`  | Only herbivores count.                                                                                                                                  |\n| `tile:tile.modifier->modifier.actor_kind.plant`      | Only plants count.                                                                                                                                      |\n| `tile:tile.modifier->modifier.barrier_kind.obstacle` | Only the obstacles in the world count, and no actors.                                                                                                   |\n| `tile:tile.modifier->modifier.barrier_kind.wall`     | Only the four walls of the world count, and no actors.                                                                                                  |\n| `tile:tile.modifier->modifier.distance.nearby`       | Only what is within 100 pixels counts. Up to three can be placed: with two, only what is within 70.7 pixels counts, and with three, within 57.7 pixels. |\n| `tile:tile.modifier->modifier.distance.faraway`      | Only what is at least 300 pixels away counts. Up to three can be placed: with two, at least 424.3 pixels, and with three, at least 519.6 pixels.        |\n| `tile:tile.modifier->modifier.sight_side.front`      | Only what is in front counts: within 45 degrees to either side of the way the actor faces.                                                              |\n| `tile:tile.modifier->modifier.sight_side.left`       | Only what is on the left counts: the rest of what the actor can see on its left.                                                                        |\n| `tile:tile.modifier->modifier.sight_side.right`      | Only what is on the right counts: the rest of what the actor can see on its right.                                                                      |\n\n- With none of carnivore, herbivore, plant, obstacle and wall, actors of every kind count, and obstacles and walls do not. At most one of the five can be placed.\n- With no distance modifier, everything in sight counts, up to 600 pixels away. Nearby and far away cannot both be placed.\n- With none of in front, left and right, everything the actor can see counts, on every side. At most one of the three can be placed.\n- The editor reports a second one of the five, a second one of the three, a fourth nearby or far away, and nearby and far away together as a problem.\n- Modifiers of all three groups can be placed together, in any order. Nearby, far away, in front, left and right do not choose among the things in sight; they remove some of them. Among those that are left, the target is always the nearest one: with far away, it is the nearest of those that are far enough away, and with in front, the nearest in front, though another may be nearer at the side.\n\nThe pages for `tile:tile.modifier->modifier.distance.nearby` and `tile:tile.modifier->modifier.distance.faraway` describe their distances in detail.\n\n## Behavior\n\n- **Sight of actors is updated every third frame.** Which actors are in sight, and how far away they are, is updated on one frame out of every three, and between updates `tile:tile.sensor->sensor.see` uses the last update. So the result can be up to two frames old: an actor right at the edge of a distance can seem to be seen on some frames and not on others. An actor that dies between two updates is not seen after it dies. Whether an actor is in front, on the left or on the right is worked out on the frame itself, from where the two actors are and the way the seeing actor faces. Obstacles and walls are looked for on every frame see is evaluated.\n- Sight of actors is updated only while the active page holds a `tile:tile.sensor->sensor.see` tile. When the brain goes to a page that holds one, it can return false for up to two frames, until sight is next updated.\n- Apart from the last update of sight, it keeps no state: on each frame it is evaluated, it returns whether it finds something on that frame, and sets the rule\'s target from it.\n- The target\'s position is read on the frame the rule fires, so a **DO** side that moves toward the target follows the target as it moves.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is within 100 pixels, moves toward the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.awayfrom",\n        "tile.modifier->modifier.quickly"\n      ],\n      "children": [],\n      "comment": "When any carnivore is in sight, moves quickly away from it."\n    }\n  ],\n  "catalog": []\n}\n```\n\nAn actor that moves straight ahead, and turns away from an obstacle on one side:\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.forward"\n      ],\n      "children": [],\n      "comment": "Moves straight ahead."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.barrier_kind.obstacle",\n        "tile.modifier->modifier.sight_side.left",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.turn.right"\n      ],\n      "children": [],\n      "comment": "When an obstacle is within 100 pixels on the left, turns right."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.barrier_kind.obstacle",\n        "tile.modifier->modifier.sight_side.right",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.turn.left"\n      ],\n      "children": [],\n      "comment": "When an obstacle is within 100 pixels on the right, turns left."\n    }\n  ],\n  "catalog": []\n}\n```\n\nThis turns the actor past many obstacles, but not past all. An obstacle that is only on the left turns it to the right, and one that is only on the right turns it to the left. An obstacle straight ahead reaches both sides once it is close. Then both turns fire, cancel each other, and the actor runs into it. A herbivore moves straight ahead about twice as fast as a carnivore, at 303 pixels per second against 147, and turns more slowly, so it brushes against obstacles that a carnivore clears.\n\n## See Also\n\n`tile:tile.modifier->modifier.sight_side.front`\n`tile:tile.modifier->modifier.sight_side.left`\n`tile:tile.modifier->modifier.sight_side.right`\n`tile:tile.modifier->modifier.barrier_kind.obstacle`\n`tile:tile.modifier->modifier.barrier_kind.wall`\n`tile:tile.modifier->modifier.distance.nearby`\n`tile:tile.modifier->modifier.distance.faraway`\n`tile:tile.sensor->sensor.bump`\n`tile:tile.actuator->actuator.move`\n`tile:tile.actuator->actuator.turn`\n`tile:tile.literal->struct:<ActorRef>->it`\n`concept:rule-evaluation`\n\n```assistant\n- Sight of creatures is refreshed every third think, each creature on its own phase, so a creature right on a distance line can read true on some thinks and false on others. Obstacles and walls are looked for on every think.\n```\n', shoot: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Shoot\n\nFires a blip, a small projectile, at the target, or straight ahead when there is no target, at most 2 times per second unless a rate is placed after it. Each blip costs the actor 5 energy and takes 10 energy from the first actor it hits.\n\n---\n\nPlace `tile:tile.actuator->actuator.shoot` on the **DO** side of a rule, with the actor to shoot at directly after it, or with no actor after it, to shoot at the rule\'s target. The rate goes after that.\n\n## Parameters\n\n| Parameter                             | Type     | Description                                                                                                                                                                                                                                                                                                                        |\n| ------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                           | `Actor`  | The actor, obstacle or wall to shoot at. Optional. Default: the rule\'s target, the actor, obstacle or wall that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. With no target, the blip goes straight ahead, the way the actor faces. |\n| `tile:tile.parameter->parameter.rate` | `Number` | The most shots per second this tile fires. Optional. Default: `2`. A number above 5 counts as 5. With 0 or less, it does not fire, and starts no wait: on a later frame with a rate above 0, it fires again.                                                                                                                       |\n\n`tile:tile.literal->struct:<ActorRef>->it` stands for the rule\'s target, so placing it after shoot is the same as placing no actor. `tile:tile.actuator->actuator.move` describes the rule\'s target in full.\n\n## Output\n\nEach time it is evaluated, shoot sets `tile:tile.out->boolean:<boolean>.shot fired`, a true/false value that the child rules below the shooting rule can read. It is true when this shoot put a blip into flight on that frame, and false when it did not. The page for `tile:tile.out->boolean:<boolean>.shot fired` lists every case where it is false.\n\n## Behavior\n\n- **The rate.** After it fires, the same shoot tile does not fire again until 1 divided by the rate seconds of simulation time have passed: half a second at the default rate of 2, and a fifth of a second at the highest rate of 5. On frames where its rule fires in between, it fires no blip. Each placed shoot tile keeps its own wait, also when the brain goes to another page.\n- **The cost.** Each blip costs the actor 5 energy, taken on the frame the blip goes into flight. An actor with less than 5 energy does not fire. A frame on which shoot puts no blip into flight costs nothing and starts no wait. An actor whose energy reaches 0 dies.\n- **The direction.** The blip goes toward where the target is on the frame it fires; it does not aim ahead of a target that is moving. At an obstacle or a wall, it goes toward the point of the surface that is nearest to the actor\'s center. It starts 16 pixels from the actor\'s center, on the way it goes.\n- **The blip.** A blip travels in a straight line at 360 pixels per second of simulation time. It disappears when it hits an actor other than the one that fired it, a wall or an obstacle, or after 3 seconds.\n- **A hit.** The first actor a blip hits loses 10 energy. That can be any actor but the one that fired it: one of the same kind included, and a plant included.\n- **Kickback.** Each shot pushes the actor a little backward, opposite the way the blip goes.\n- **Shooting at itself.** With `tile:tile.literal->struct:<ActorRef>->me` placed after it, shoot puts no blip into flight and costs nothing. The same holds for any target whose center is less than 1 pixel from the actor\'s.\n- If the actor placed after shoot, or the rate, is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, shoot does not act on that frame. `concept:nothing` has the details.\n- Every actor can shoot, plants included.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.actuator->actuator.shoot",\n        "tile.parameter->parameter.rate",\n        "tile.literal->number:<number>->3"\n      ],\n      "children": [],\n      "comment": "When a carnivore is within 100 pixels, shoots at the nearest one, up to 3 times per second."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->3",\n      "valueType": "number:<number>",\n      "value": 3,\n      "valueLabel": "3",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.out->boolean:<boolean>.shot fired`\n`tile:tile.parameter->parameter.rate`\n`tile:tile.sensor->sensor.see`\n`tile:tile.actuator->actuator.turn`\n', turn: '```brain noframe do\n{ "tile": "${tileId}" }\n```\n\n# Turn\n\nTurns the actor in place on each frame its rule fires: toward or away from a target, to the left or right, or to face north, south, east or west. With no modifier, it turns clockwise.\n\n---\n\nPlace `tile:tile.actuator->actuator.turn` on the **DO** side of a rule, with its modifiers and parameters after it. Turning changes the way the actor faces, which is the way `tile:tile.actuator->actuator.move` with forward goes, the way the cone of `tile:tile.sensor->sensor.see` points, and the way `tile:tile.actuator->actuator.shoot` fires when it has no target. A plant cannot turn: on a plant, `tile:tile.actuator->actuator.turn` has no effect.\n\n## Modifiers\n\n| Modifier                                         | Description                                                                                                                         |\n| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |\n| `tile:tile.modifier->modifier.movement.toward`   | Turns to face the target.                                                                                                           |\n| `tile:tile.modifier->modifier.movement.awayfrom` | Turns to face directly away from the target.                                                                                        |\n| `tile:tile.modifier->modifier.turn.left`         | Turns counterclockwise at full turn speed.                                                                                          |\n| `tile:tile.modifier->modifier.turn.right`        | Turns clockwise at full turn speed. Turn does the same with no direction modifier.                                                 |\n| `tile:tile.modifier->modifier.turn.around`       | Turns half a turn from the way the actor faced when its rule started to fire, then keeps facing that way. See "Turn Around" below.   |\n| `tile:tile.modifier->modifier.direction.north`   | Turns to face north: up the screen.                                                                                                 |\n| `tile:tile.modifier->modifier.direction.south`   | Turns to face south: down the screen.                                                                                               |\n| `tile:tile.modifier->modifier.direction.east`    | Turns to face east: to the right of the screen.                                                                                     |\n| `tile:tile.modifier->modifier.direction.west`    | Turns to face west: to the left of the screen.                                                                                      |\n| `tile:tile.modifier->modifier.quickly`           | Turns faster. Up to three can be placed. See "Turn Speed" below.                                                                    |\n| `tile:tile.modifier->modifier.slowly`            | Turns slower. Up to three can be placed. See "Turn Speed" below.                                                                    |\n\n- At most one of toward, away from, left, right, around, north, south, east and west can be placed. With none, the actor turns clockwise, as with right.\n- Quickly and slowly cannot both be placed.\n- The editor reports a second direction modifier, a fourth quickly or slowly, and quickly and slowly together as a problem.\n\n## Parameters\n\n| Parameter                                 | Type     | Description                                                                                                                                                                                     |\n| ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| (anonymous)                               | `Actor`  | The actor, obstacle or wall to turn toward or away from, placed directly after toward or away from. Optional. Default: the rule\'s target, as described for `tile:tile.actuator->actuator.move`. |\n| `tile:tile.parameter->parameter.priority` | `Number` | How much this turn counts when other moves and turns act on the same frame. Optional. Default: `0.5`.                                                                                           |\n\nAn actor can be placed only after toward or away from; anywhere else, the editor reports it as a problem.\n\n## Turn Speed\n\nTurn speeds are in degrees per second of simulation time. At a **Time Scale** of 1.0x, a second of simulation time is one second.\n\n| Speed modifiers | Carnivore | Herbivore |\n| --------------- | --------- | --------- |\n| None            | 401       | 286       |\n| Quickly         | 602       | 430       |\n| Quickly x2      | 802       | 573       |\n| Quickly x3      | 1003      | 716       |\n| Slowly          | 200       | 143       |\n| Slowly x2       | 134       | 95        |\n| Slowly x3       | 100       | 72        |\n\nOne, two and three quickly multiply the turn speed by 1.5, 2 and 2.5; one, two and three slowly by 1/2, 1/3 and 1/4. An actor takes a moment to reach its turn speed when its turn starts to fire, and to stop turning once no turn fires.\n\n## How It Turns\n\n- **Left, right, and no direction modifier** turn at full turn speed on every frame the rule fires, without stopping.\n- **Toward, away from, north, south, east and west** aim for a direction. They turn the shorter way round, at full turn speed while that direction is 90 degrees or more to one side, and more slowly as the actor lines up with it. When that direction is exactly behind the actor, neither way round is shorter, and they turn clockwise. Once the actor faces that way, it stops turning and keeps facing that way while the rule fires.\n- Turn does not move the actor forward, and turning costs no energy.\n\n### Turn Around\n\nAround turns the actor half a turn and stops. On the first frame its rule fires, around takes the way opposite the one the actor faces on that frame as its aim, and keeps that aim on every following frame the rule fires, one frame after another. It turns toward that aim as north, south, east and west turn toward theirs, and once the actor faces it, keeps facing that way for as long as the rule keeps firing. On the first frame the aim is exactly behind the actor, so it turns clockwise. With no speed modifier, a carnivore comes within 2 degrees of its aim after about 0.75 seconds of simulation time, and a herbivore after about 1.2 seconds, as it slows down while it lines up.\n\nA frame on which the rule does not fire ends the half turn. The next frame the rule fires starts a new one, from the way the actor faces on that frame. So a rule that fires on every frame turns the actor around once; a rule that fires again after a pause turns it around again. Each placed around tile keeps its own aim. To face away from a target, use away from.\n\n## The Target\n\nToward and away from act on a target: the actor placed after the modifier, or, with none placed, the rule\'s target, the actor, obstacle or wall that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found on the rule\'s **WHEN** side or on the WHEN side of a rule above it. `tile:tile.actuator->actuator.move` describes the rule\'s target in full. Away from turns away from that one target, also when `tile:tile.sensor->sensor.see` found several. When the target is an obstacle or a wall, turn aims by the point of its surface that is nearest to the actor\'s center.\n\nIn a rule with no target, turn with toward or away from has no effect.\n\n## Behavior\n\n- Turn acts only on frames its rule fires. With around, it also remembers its aim from one frame to the next, as "Turn Around" describes; every other turn finishes on the frame it acts.\n- When a move or another turn fires on the same frame, they are combined, each counting by the square of its priority, as described for `tile:tile.parameter->parameter.priority`. A turn and a move forward at the same priority make the actor turn at half its turn speed and push forward half as hard.\n- If the actor placed after the modifier is a value that is **nothing**, which means there is no value at all, such as an actor variable holding nothing or an actor that has died, turn does not act on that frame. If the priority is nothing, turn does not act either. `concept:nothing` has the details.\n\n## Examples\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.carnivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.awayfrom"\n      ],\n      "children": [],\n      "comment": "When a carnivore is in sight, turns to face directly away from the nearest one."\n    }\n  ],\n  "catalog": []\n}\n```\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore"\n      ],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.movement.toward"\n      ],\n      "children": [],\n      "comment": "When a herbivore is in sight, turns to face the nearest one."\n    },\n    {\n      "version": 1,\n      "trigger": "otherwise",\n      "when": [],\n      "do": [\n        "tile.actuator->actuator.turn",\n        "tile.modifier->modifier.turn.left",\n        "tile.modifier->modifier.slowly"\n      ],\n      "children": [],\n      "comment": "On every other frame, turns counterclockwise at half its turn speed, to look around."\n    }\n  ],\n  "catalog": []\n}\n```\n\n## See Also\n\n`tile:tile.actuator->actuator.move`\n`tile:tile.parameter->parameter.priority`\n`tile:tile.sensor->sensor.see`\n`tile:tile.literal->struct:<ActorRef>->it`\n', "var-factory-actorRef": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Create an Actor Variable\n\nOpens a dialog for naming a new actor variable, then creates the variable and places its tile where you were adding a tile. An actor variable holds one actor, such as the actor `see` found, so that the brain can keep acting on it on later frames.\n\n---\n\n## Steps\n\n1. In the tile picker, choose `tile:tile.var.factory->struct:<ActorRef>`.\n2. In the dialog that opens, type the variable\'s name in the **Name** box. A name is required, and spaces at the start and end of it are removed.\n3. Choose **Create**. The variable\'s tile is placed where you were adding a tile. **Cancel** closes the dialog without creating a variable.\n\nFrom then on, the tile picker offers the new variable by its name, wherever an actor can go. If the brain already has an actor variable with the same name, that variable is placed instead of a new one. If the brain already has a variable of another type with that name, the name is not accepted: the dialog says so, and **Create** cannot be chosen until you type another name.\n\n## What the Variable Holds\n\nAn actor variable holds one actor: a carnivore, a herbivore or a plant. It can also hold an obstacle or a wall. When the brain starts, it holds **nothing**, which means there is no value at all, until a rule assigns it an actor with `tile:tile.op->assign`. It keeps its value from one frame to the next, and when the brain goes to another page or restarts a page.\n\nTo assign it an actor, place the variable on the **DO** side, then `tile:tile.op->assign`, then the actor:\n\n- `tile:tile.literal->struct:<ActorRef>->it`, the rule\'s target: the actor, obstacle or wall that `tile:tile.sensor->sensor.see` or `tile:tile.sensor->sensor.bump` found;\n- `tile:tile.literal->struct:<ActorRef>->me`, the actor running the brain;\n- another actor variable.\n\nThe variable holds that actor itself, not the rule\'s target: after the rule\'s target changes, the variable still holds the actor it was assigned.\n\n## Using the Variable\n\nPlace the variable wherever an actor can go, on either side of a rule:\n\n- after `tile:tile.modifier->modifier.movement.toward`, `tile:tile.modifier->modifier.movement.awayfrom` or `tile:tile.modifier->modifier.movement.avoid` of `tile:tile.actuator->actuator.move`, and after toward or away from of `tile:tile.actuator->actuator.turn`;\n- after `tile:tile.actuator->actuator.eat` or `tile:tile.actuator->actuator.shoot`;\n- followed by `tile:tile.accessor->struct:<ActorRef>->id`, `tile:tile.accessor->struct:<ActorRef>->position` or `tile:tile.accessor->struct:<ActorRef>->energy pct`, to read that value of the actor it holds.\n\nAs the whole **WHEN** side, the variable is true while it holds an actor that is alive, an obstacle or a wall, and false while it holds nothing or an actor that has died.\n\nPlaced where a number is expected, the actor is converted to its id, the number `tile:tile.accessor->struct:<ActorRef>->id` returns. Placed where a vector2 is expected, it is converted to its position, the vector2 `tile:tile.accessor->struct:<ActorRef>->position` returns. Placed where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to text: its kind (carnivore, herbivore or plant) and its id, separated by a space, such as `herbivore 12`.\n\nWhen the variable holds an obstacle or a wall, these values and the actions act as the page for `tile:tile.literal->struct:<ActorRef>->it` describes. It keeps holding it, in sight or not, until a rule assigns it something else.\n\n## When the Actor Dies\n\nAn actor dies when its energy reaches 0. From then on, a variable holding it is treated as holding **nothing**, which means there is no value at all:\n\n- a WHEN side made of the variable is false;\n- `tile:tile.accessor->struct:<ActorRef>->id`, `tile:tile.accessor->struct:<ActorRef>->position` and `tile:tile.accessor->struct:<ActorRef>->energy pct` after it return nothing;\n- a move, turn, eat or shoot with the variable placed after it does not act on that frame.\n\nNone of these is an error: the rule continues, and the brain keeps running. A new actor that appears in the world later is a different actor, so the variable does not hold it until a rule assigns it. `concept:nothing` has the details.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->sensor.see",\n        "tile.modifier->modifier.actor_kind.herbivore",\n        "tile.modifier->modifier.distance.nearby"\n      ],\n      "do": [\n        "tile.var->xPrey00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->it"\n      ],\n      "children": [],\n      "comment": "When a herbivore is within 100 pixels, stores the nearest one in prey."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.var->xPrey00000000001"\n      ],\n      "do": [\n        "tile.actuator->actuator.move",\n        "tile.modifier->modifier.movement.toward",\n        "tile.var->xPrey00000000001"\n      ],\n      "children": [],\n      "comment": "While prey holds a herbivore that is alive, moves toward it, even after it is out of sight."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xPrey00000000001",\n      "varName": "prey",\n      "varType": "struct:<ActorRef>",\n      "uniqueId": "xPrey00000000001"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.literal->struct:<ActorRef>->it`\n`tile:tile.literal->struct:<ActorRef>->me`\n`tile:tile.op->assign`\n`concept:variables`\n`concept:nothing`\n', "var-factory-vector2": '```brain noframe\n{ "tile": "${tileId}" }\n```\n\n# Create a Vector2 Variable\n\nOpens a dialog for naming a new vector2 variable, then creates the variable and places its tile where you were adding a tile. A vector2 is a pair of numbers, x and y, such as a place in the world.\n\n---\n\n## Steps\n\n1. In the tile picker, choose `tile:tile.var.factory->struct:<Vector2>`.\n2. In the dialog that opens, type the variable\'s name in the **Name** box. A name is required, and spaces at the start and end of it are removed.\n3. Choose **Create**. The variable\'s tile is placed where you were adding a tile. **Cancel** closes the dialog without creating a variable.\n\nFrom then on, the tile picker offers the new variable by its name, wherever a vector2 can go. If the brain already has a vector2 variable with the same name, that variable is placed instead of a new one. If the brain already has a variable of another type with that name, the name is not accepted: the dialog says so, and **Create** cannot be chosen until you type another name.\n\n## What the Variable Holds\n\nA vector2 variable holds two numbers, x and y. When it holds a place in the world, they are in pixels: x from 0 at the left edge of the world to 1024 at the right edge, and y from 0 at the top edge to 768 at the bottom edge. `tile:tile.accessor->struct:<ActorRef>->position` returns the place of an actor, an obstacle or a wall this way.\n\nWhen the brain starts, the variable holds 0 for both x and y, the same value as the `tile:tile.literal->struct:<Vector2>->origin` tile. It keeps its value from one frame to the next, and when the brain goes to another page or restarts a page.\n\n## Assigning the Variable\n\n- **The whole value.** Place the variable on the **DO** side, then `tile:tile.op->assign`, then a vector2: another vector2 variable, `tile:tile.literal->struct:<Vector2>->origin`, or an actor\'s `tile:tile.accessor->struct:<ActorRef>->position`. An actor placed there, such as `tile:tile.literal->struct:<ActorRef>->me`, is converted to its position.\n- **One number.** Place the variable, then `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y`, then `tile:tile.op->assign`, then a number. Only that number changes; the other keeps its value. This works from the first frame, before the variable has been assigned anything else.\n\nThe variable holds a copy of the value assigned to it. Assigning it an actor\'s position stores where the actor is on that frame: the variable does not follow the actor as it moves.\n\n## Using the Variable\n\n- Followed by `tile:tile.accessor->struct:<Vector2>->x` or `tile:tile.accessor->struct:<Vector2>->y`, it returns that number, which can go wherever a number can go.\n- After an actor\'s `tile:tile.accessor->struct:<ActorRef>->position` and `tile:tile.op->assign`, it moves that actor to the place it holds.\n- Where text is expected, such as after `tile:tile.actuator->actuator.say`, it is converted to text: x and y with two decimals, in parentheses, such as `(512.00, 384.00)`.\n\n## Example\n\n```brain\n{\n  "ruleJsons": [\n    {\n      "version": 1,\n      "when": [\n        "tile.sensor->on-page-entered"\n      ],\n      "do": [\n        "tile.var->xHome00000000001",\n        "tile.op->assign",\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position"\n      ],\n      "children": [],\n      "comment": "When the page is entered, stores the place where the actor is in home."\n    },\n    {\n      "version": 1,\n      "when": [\n        "tile.literal->struct:<ActorRef>->me",\n        "tile.accessor->struct:<ActorRef>->position",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->sub",\n        "tile.var->xHome00000000001",\n        "tile.accessor->struct:<Vector2>->x",\n        "tile.op->gt",\n        "tile.literal->number:<number>->300"\n      ],\n      "do": [\n        "tile.actuator->actuator.say",\n        "tile.literal->string:<string>->Far from home"\n      ],\n      "children": [],\n      "comment": "While the actor is more than 300 pixels to the right of home, shows Far from home."\n    }\n  ],\n  "catalog": [\n    {\n      "version": 1,\n      "kind": "variable",\n      "tileId": "tile.var->xHome00000000001",\n      "varName": "home",\n      "varType": "struct:<Vector2>",\n      "uniqueId": "xHome00000000001"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->number:<number>->300",\n      "valueType": "number:<number>",\n      "value": 300,\n      "valueLabel": "300",\n      "displayFormat": "default"\n    },\n    {\n      "version": 2,\n      "kind": "literal",\n      "tileId": "tile.literal->string:<string>->Far from home",\n      "valueType": "string:<string>",\n      "value": "Far from home",\n      "valueLabel": "Far from home",\n      "displayFormat": "default"\n    }\n  ]\n}\n```\n\n## See Also\n\n`tile:tile.accessor->struct:<Vector2>->x`\n`tile:tile.accessor->struct:<Vector2>->y`\n`tile:tile.accessor->struct:<ActorRef>->position`\n`tile:tile.op->assign`\n`concept:variables`\n' };
 function injectedContent() {
   if (typeof define_TILE_DOC_CONTENT_default !== "object" || typeof define_SHIPPED_BRAIN_DEFS_default !== "object") {
     throw new Error(
@@ -43125,14 +43665,6 @@ function injectedContent() {
     );
   }
   return { targetIdentity: "wendoo-lang/trg-ecosim", tileDocs: define_TILE_DOC_CONTENT_default, shippedBrains: define_SHIPPED_BRAIN_DEFS_default };
-}
-function shippedBrainBytes(shipped, archetype) {
-  const encoded = shipped[archetype];
-  if (encoded === void 0) throw new Error(`no brain document is shipped for ${archetype}`);
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  return bytes.buffer;
 }
 var Vector_1;
 var hasRequiredVector;
@@ -47667,6 +48199,7 @@ function heatColor(t) {
   const g = clamped < 0.5 ? 255 : Math.floor((1 - (clamped - 0.5) * 2) * 255);
   return r << 16 | g << 8;
 }
+const CHAT_BUBBLE_RISE = 20;
 function tileSetHasCapability(tileSet, bit) {
   const tiles2 = tileSet.tiles();
   for (let i = 0; i < tiles2.size(); i++) {
@@ -47769,8 +48302,8 @@ class Actor {
     __publicField(this, "sprite");
     __publicField(this, "debugGraphics");
     // For debug visualization
-    __publicField(this, "healthBarGfx");
-    // Energy health bar drawn above the sprite
+    __publicField(this, "energyGauge");
+    // Energy drawn under the body while the actor is hungry
     __publicField(this, "bumpQueue", /* @__PURE__ */ new Set());
     // IDs of actors this one has bumped into
     __publicField(this, "sightQueue", []);
@@ -47779,6 +48312,7 @@ class Actor {
     /** Simulation time in ms at which the chat bubble closes. */
     __publicField(this, "chatBubbleExpiresAt", 0);
     __publicField(this, "chatBubbleText");
+    __publicField(this, "chatBubbleTextObject");
     __publicField(this, "animalComp");
     __publicField(this, "plantComp");
     __publicField(this, "bornAt", 0);
@@ -47832,7 +48366,11 @@ class Actor {
     this.brain.events().on("page_deactivated", this.pageDeactivated);
     this.brain.startup();
   }
-  // target actor id -> position, populated each tick by sensors
+  // target actor or barrier id -> position, populated each tick by sensors
+  /** Current energy as a part of the most the actor can have, from 0 to 1. */
+  get energyRatio() {
+    return this.energy / this.maxEnergy;
+  }
   get age() {
     return this.engine.simTime - this.bornAt;
   }
@@ -47878,7 +48416,7 @@ class Actor {
   tick(time2, dt) {
     var _a2, _b, _c;
     if (this.isBeingDragged) {
-      this.updateChatBubble();
+      this.expireChatBubble();
       return;
     }
     const dtSec = dt / 1e3;
@@ -47899,20 +48437,9 @@ class Actor {
     }
     this.debugTargetPositions.clear();
     this.brain.think(this.engine.simTime);
-    if (this.animalComp) {
-      const avoidance = steerAvoidObstacles(
-        this,
-        this.engine.obstacles,
-        this.engine.worldWidth,
-        this.engine.worldHeight
-      );
-      if (avoidance.weight > 0) {
-        this.animalComp.steeringQueue.push(avoidance);
-      }
-    }
     (_a2 = this.plantComp) == null ? void 0 : _a2.gameplayTick(time2, dt);
     (_b = this.animalComp) == null ? void 0 : _b.gameplayTick(time2, dt);
-    this.updateChatBubble();
+    this.expireChatBubble();
     this.bumpQueue.clear();
     if (this.animalComp && this.animalComp.steeringQueue.length > 0) {
       this.lastIntent = this.mover.buildIntent(this.animalComp.steeringQueue);
@@ -47944,14 +48471,18 @@ class Actor {
   enqueueBump(otherActorId) {
     this.bumpQueue.add(otherActorId);
   }
-  /** Close the chat bubble once its simulation time is up; otherwise keep it above the sprite. */
-  updateChatBubble() {
-    if (!this.chatBubble) return;
-    if (this.engine.simTime >= this.chatBubbleExpiresAt) {
-      this.clearDisplayString();
-      return;
-    }
-    this.chatBubble.setPosition(this.sprite.x, this.sprite.y - 20);
+  /** Close the chat bubble once its simulation time is up. */
+  expireChatBubble() {
+    if (this.chatBubble && this.engine.simTime >= this.chatBubbleExpiresAt) this.clearDisplayString();
+  }
+  /** Put the chat bubble, if one is open, above the sprite, its text drawn at `resolution` pixels to a world pixel. */
+  placeChatBubble(resolution) {
+    var _a2;
+    (_a2 = this.chatBubble) == null ? void 0 : _a2.setPosition(this.sprite.x, this.sprite.y - CHAT_BUBBLE_RISE);
+    const text = this.chatBubbleTextObject;
+    if (!text || text.style.resolution === resolution) return;
+    text.setResolution(resolution);
+    text.frame.source.resolution = resolution;
   }
   /**
    * Display a chat bubble with the given text above the actor, closing after
@@ -48000,10 +48531,11 @@ class Actor {
     bg.lineStyle(1.5, 3355443, 0.8);
     bg.lineBetween(-5, -pointerHeight, 0, 0);
     bg.lineBetween(0, 0, 5, -pointerHeight);
-    const container = scene.add.container(this.sprite.x, this.sprite.y - 20, [bg, textObj]);
+    const container = scene.add.container(this.sprite.x, this.sprite.y - CHAT_BUBBLE_RISE, [bg, textObj]);
     container.setDepth(100);
     this.chatBubble = container;
     this.chatBubbleText = text;
+    this.chatBubbleTextObject = textObj;
     this.chatBubbleExpiresAt = this.engine.simTime + dismissMs;
   }
   /** Remove the current chat bubble, if any. */
@@ -48013,19 +48545,19 @@ class Actor {
       this.chatBubble = void 0;
     }
     this.chatBubbleText = void 0;
+    this.chatBubbleTextObject = void 0;
     this.chatBubbleExpiresAt = 0;
   }
   /** Clean up all owned resources (graphics, bubbles, brain). */
   destroy() {
+    var _a2;
     this.clearDisplayString();
     if (this.debugGraphics) {
       this.debugGraphics.destroy();
       this.debugGraphics = void 0;
     }
-    if (this.healthBarGfx) {
-      this.healthBarGfx.destroy();
-      this.healthBarGfx = void 0;
-    }
+    (_a2 = this.energyGauge) == null ? void 0 : _a2.destroy();
+    this.energyGauge = void 0;
     this.brain.events().removeAllListeners();
     this.brain.dispose();
   }
@@ -48143,127 +48675,107 @@ class SpatialGrid {
     }
   }
 }
-function precomputeObstacleFromBody(body) {
-  const bounds = body.bounds;
-  const minX = bounds.min.x;
-  const maxX = bounds.max.x;
-  const minY = bounds.min.y;
-  const maxY = bounds.max.y;
-  const halfW = (maxX - minX) / 2;
-  const halfH = (maxY - minY) / 2;
-  return {
-    minX,
-    maxX,
-    minY,
-    maxY,
-    cx: minX + halfW,
-    cy: minY + halfH,
-    cullRadiusSq: halfW * halfW + halfH * halfH
-  };
+const WORLD_WIDTH = 1024;
+const WORLD_HEIGHT = 768;
+const WORLD_FPS = 60;
+const WALL_THICKNESS = 32;
+const WORLD_GRAVITY = { x: 0, y: 0, scale: 1e-3 };
+const CollisionCategory = {
+  /** Boundary walls and static obstacles. */
+  Wall: 1,
+  /** Actor bodies. */
+  Actor: 2,
+  /** Blip sensor bodies. */
+  Blip: 4
+};
+const SPAWN_INSET = 40;
+const SPAWN_ATTEMPTS = 100;
+const DEFAULT_SPAWN_CLEARANCE = 20;
+const BLIP_BODY_MASS = 0.01;
+function boundaryWalls() {
+  return [
+    { x: -WALL_THICKNESS, y: -WALL_THICKNESS, width: WALL_THICKNESS, height: WORLD_HEIGHT + WALL_THICKNESS * 2 },
+    { x: WORLD_WIDTH, y: -WALL_THICKNESS, width: WALL_THICKNESS, height: WORLD_HEIGHT + WALL_THICKNESS * 2 },
+    { x: 0, y: -WALL_THICKNESS, width: WORLD_WIDTH, height: WALL_THICKNESS },
+    { x: 0, y: WORLD_HEIGHT, width: WORLD_WIDTH, height: WALL_THICKNESS }
+  ];
 }
-function refreshObstaclesFromBodies(bodies, out) {
-  if (out.length !== bodies.length) {
-    out.length = bodies.length;
-  }
-  for (let i = 0; i < bodies.length; i++) {
-    out[i] = precomputeObstacleFromBody(bodies[i]);
-  }
+function randomFacing(random2) {
+  return random2.unit() * Math.PI * 2;
 }
-function isLineOfSightBlocked(ox, oy, tx, ty, obstacles) {
-  const dx = tx - ox;
-  const dy = ty - oy;
-  for (let idx = 0; idx < obstacles.length; idx++) {
-    const obs = obstacles[idx];
-    let tMin = 0;
-    let tMax = 1;
-    if (Math.abs(dx) < 1e-8) {
-      if (ox < obs.minX || ox > obs.maxX) continue;
-    } else {
-      const invDx = 1 / dx;
-      let t1 = (obs.minX - ox) * invDx;
-      let t2 = (obs.maxX - ox) * invDx;
-      if (t1 > t2) {
-        const tmp = t1;
-        t1 = t2;
-        t2 = tmp;
-      }
-      tMin = Math.max(tMin, t1);
-      tMax = Math.min(tMax, t2);
-      if (tMin > tMax) continue;
-    }
-    if (Math.abs(dy) < 1e-8) {
-      if (oy < obs.minY || oy > obs.maxY) continue;
-    } else {
-      const invDy = 1 / dy;
-      let t1 = (obs.minY - oy) * invDy;
-      let t2 = (obs.maxY - oy) * invDy;
-      if (t1 > t2) {
-        const tmp = t1;
-        t1 = t2;
-        t2 = tmp;
-      }
-      tMin = Math.max(tMin, t1);
-      tMax = Math.min(tMax, t2);
-      if (tMin > tMax) continue;
-    }
-    return true;
+function overlapsAnyObstacle(x, y, clearance, obstacles) {
+  for (const obstacle of obstacles) {
+    const bounds = obstacle.bounds;
+    const closestX = Math.max(bounds.min.x, Math.min(x, bounds.max.x));
+    const closestY = Math.max(bounds.min.y, Math.min(y, bounds.max.y));
+    const dx = x - closestX;
+    const dy = y - closestY;
+    if (dx * dx + dy * dy < clearance * clearance) return true;
   }
   return false;
 }
-function queryVisibleActors(self2, grid, range, halfAngle, allObstacles, out) {
-  const ox = self2.sprite.x;
-  const oy = self2.sprite.y;
-  const facingX = Math.cos(self2.sprite.rotation);
-  const facingY = Math.sin(self2.sprite.rotation);
-  const rangeSq = range * range;
-  const cosThreshold = Math.cos(halfAngle);
-  const results = out ?? [];
-  results.length = 0;
-  let nearObstacles;
-  if (allObstacles.length === 0) {
-    nearObstacles = [];
-  } else {
-    nearObstacles = [];
-    for (let i = 0; i < allObstacles.length; i++) {
-      const obs = allObstacles[i];
-      const odx = obs.cx - ox;
-      const ody = obs.cy - oy;
-      const distSq = odx * odx + ody * ody;
-      const cullRadius = Math.sqrt(obs.cullRadiusSq);
-      const threshold2 = range + cullRadius;
-      if (distSq <= threshold2 * threshold2) {
-        nearObstacles.push(obs);
-      }
-    }
+function randomSpawnPosition(random2, obstacles, clearance = DEFAULT_SPAWN_CLEARANCE) {
+  for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
+    const x = random2.int(SPAWN_INSET, WORLD_WIDTH - SPAWN_INSET);
+    const y = random2.int(SPAWN_INSET, WORLD_HEIGHT - SPAWN_INSET);
+    if (!overlapsAnyObstacle(x, y, clearance, obstacles)) return new appExports.Vector2(x, y);
   }
-  const hasObstacles = nearObstacles.length > 0;
-  const cellSize = grid.cellSize;
-  const minCol = Math.max(0, Math.floor((ox - range) / cellSize));
-  const maxCol = Math.min(grid.numCols - 1, Math.floor((ox + range) / cellSize));
-  const minRow = Math.max(0, Math.floor((oy - range) / cellSize));
-  const maxRow = Math.min(grid.numRows - 1, Math.floor((oy + range) / cellSize));
-  for (let row = minRow; row <= maxRow; row++) {
-    const rowOffset = row * grid.numCols;
-    for (let col = minCol; col <= maxCol; col++) {
-      const cell = grid.cells[col + rowOffset];
-      for (let i = 0; i < cell.length; i++) {
-        const other = cell[i];
-        if (other === self2) continue;
-        const dx = other.sprite.x - ox;
-        const dy = other.sprite.y - oy;
-        const distSq = dx * dx + dy * dy;
-        if (distSq > rangeSq || distSq === 0) continue;
-        const invDist = 1 / Math.sqrt(distSq);
-        const dot = dx * invDist * facingX + dy * invDist * facingY;
-        if (dot < cosThreshold) continue;
-        if (hasObstacles && isLineOfSightBlocked(ox, oy, other.sprite.x, other.sprite.y, nearObstacles)) {
-          continue;
-        }
-        results.push({ actor: other, distanceSq: distSq });
-      }
+  return new appExports.Vector2(
+    random2.int(SPAWN_INSET, WORLD_WIDTH - SPAWN_INSET),
+    random2.int(SPAWN_INSET, WORLD_HEIGHT - SPAWN_INSET)
+  );
+}
+function actorBodyRadiusBeforeScale(physics) {
+  return physics.radius;
+}
+function actorBodyOptions(physics) {
+  return {
+    collisionFilter: {
+      category: CollisionCategory.Actor,
+      mask: CollisionCategory.Wall | CollisionCategory.Actor | CollisionCategory.Blip,
+      group: 0
+    },
+    mass: physics.mass,
+    frictionAir: physics.frictionAir,
+    restitution: physics.restitution,
+    friction: physics.friction,
+    sleepThreshold: Number.POSITIVE_INFINITY
+  };
+}
+function blipCollisionFilter() {
+  return {
+    category: CollisionCategory.Blip,
+    mask: CollisionCategory.Wall | CollisionCategory.Actor,
+    group: 0
+  };
+}
+function blipBodyOptions() {
+  return {
+    collisionFilter: blipCollisionFilter(),
+    mass: BLIP_BODY_MASS,
+    frictionAir: 0,
+    restitution: 0,
+    friction: 0,
+    isSensor: true,
+    sleepThreshold: Number.POSITIVE_INFINITY
+  };
+}
+function obstacleBodyOptions(rotation) {
+  return {
+    angle: rotation,
+    collisionFilter: {
+      category: CollisionCategory.Wall,
+      mask: CollisionCategory.Wall | CollisionCategory.Actor | CollisionCategory.Blip,
+      group: 0
     }
+  };
+}
+function defaultDesiredCounts() {
+  const counts = {};
+  for (const archetype of ARCHETYPE_NAMES) {
+    counts[archetype] = ARCHETYPES[archetype].initialSpawnCount;
   }
-  return results;
+  return counts;
 }
 const _Engine = class _Engine {
   constructor(scene, obstacleBodies = [], store) {
@@ -48282,10 +48794,15 @@ const _Engine = class _Engine {
     __publicField(this, "_elapsedMs", 0);
     /**
      * Live world-AABBs of every obstacle body, refreshed at the top of each
-     * tick from `obstacleBodies`. Exposed via {@link obstacles} for steering
-     * and consumed directly by LOS checks. Rebuilt in-place to avoid GC.
+     * tick from `obstacleBodies` and consumed by LOS checks between actors.
+     * Rebuilt in-place to avoid GC.
      */
     __publicField(this, "precomputedObstacles", []);
+    /**
+     * The world's walls and obstacles, set by {@link start}. Each obstacle
+     * follows its body as the user drags and turns it.
+     */
+    __publicField(this, "barriers", []);
     /** Persistent graphics object for the spatial-grid debug overlay */
     __publicField(this, "gridDebugGfx");
     /**
@@ -48338,29 +48855,22 @@ const _Engine = class _Engine {
     return this.store.env;
   }
   get worldWidth() {
-    return this.scene.scale.width;
+    return WORLD_WIDTH;
   }
   get worldHeight() {
-    return this.scene.scale.height;
+    return WORLD_HEIGHT;
   }
   /** Simulation elapsed time in ms, accounting for time-scaling. */
   get simTime() {
     return this._elapsedMs;
   }
   /**
-   * Current obstacle AABBs (live). Steering and any other consumers should
-   * read this each tick rather than caching, because obstacles can be
-   * dragged and rotated by the user.
-   */
-  get obstacles() {
-    return this.precomputedObstacles;
-  }
-  /**
-   * Build the per-run resources the engine owns -- spatial grid, debug
-   * overlay, blip pool -- and attach the physics-step listener. Call once,
+   * Build the per-run resources the engine owns -- barriers, spatial grid,
+   * debug overlay, blip pool -- and attach the physics-step listener. Call once,
    * after construction and before {@link tick}. Pair with {@link shutdown}.
    */
   start() {
+    this.barriers = [...wallBarriers(this.worldWidth, this.worldHeight), ...obstacleBarriers(this.obstacleBodies)];
     this.grid = new SpatialGrid(this.worldWidth, this.worldHeight, 150);
     refreshObstaclesFromBodies(this.obstacleBodies, this.precomputedObstacles);
     this.gridDebugGfx = this.scene.add.graphics();
@@ -48370,9 +48880,10 @@ const _Engine = class _Engine {
     this.matterWorld.on("afterupdate", this.onAfterPhysicsUpdate, this);
   }
   /**
-   * Load each archetype's brain from the active project, falling back to the
-   * default asset or a generated brain. Until this resolves the engine has no
-   * brains and {@link getBrainDef} returns undefined.
+   * Load each archetype's brain from the active project. An archetype the
+   * project holds no brain for gets an empty one, saved to the project. Until
+   * this resolves the engine has no brains and {@link getBrainDef} returns
+   * undefined.
    */
   async loadBrains() {
     this.brains = {
@@ -48418,11 +48929,18 @@ const _Engine = class _Engine {
   async loadBrainDef(archetype) {
     const fromProject = await this.store.loadBrainFromProject(archetype);
     if (fromProject) return fromProject;
-    const fromAsset = this.store.getDefaultBrain(archetype);
-    const brain2 = fromAsset ? fromAsset.clone() : createArchetypeFallbackBrain(this.env, archetype);
+    const brain2 = createArchetypeFallbackBrain(this.env, archetype);
     await this.store.saveBrainForArchetype(archetype, brain2);
     return brain2;
   }
+  /**
+   * Advance the gameplay by one tick: actors sense, think and steer, the dead
+   * are removed and replaced, and blips expire. Call exactly once ahead of
+   * each physics step, so each force an actor applies acts for one step.
+   *
+   * @param time - Clock time in ms, handed to the actors.
+   * @param dt - Simulation time in ms that the physics step covers.
+   */
   tick(time2, dt) {
     if (this._isShutdown) return;
     this.store.flushPendingBrainRebuilds();
@@ -48489,34 +49007,22 @@ const _Engine = class _Engine {
     actor.destroy();
   }
   /**
-   * Redraw every actor's floating health bar to reflect current energy.
-   * The bar is drawn above the sprite center:
-   *   full energy -> green, half -> yellow, empty -> red.
-   * Should be called once per rendered frame from the scene's update().
+   * Put every open chat bubble above its actor. Call once per rendered frame.
+   *
+   * @param resolution - Canvas pixels to a pixel of the world, which the text is drawn at.
    */
-  updateEnergyVisuals() {
-    const BAR_WIDTH = 26;
-    const BAR_HEIGHT = 4;
-    const BG_COLOR = 2236962;
-    const BG_ALPHA = 0.75;
-    for (const actor of this.world.entities) {
-      const gfx = actor.healthBarGfx;
-      if (!gfx) continue;
-      gfx.clear();
-      const ratio = actor.maxEnergy > 0 ? actor.energy / actor.maxEnergy : 1;
-      const visualRadius = actorBodyRadius(actor.archetype);
-      const cx = actor.sprite.x;
-      const barBottom = actor.sprite.y - visualRadius - 5;
-      const barTop = barBottom - BAR_HEIGHT;
-      const barLeft = cx - BAR_WIDTH / 2;
-      gfx.fillStyle(BG_COLOR, BG_ALPHA);
-      gfx.fillRect(barLeft, barTop, BAR_WIDTH, BAR_HEIGHT);
-      const fillColor = heatColor(1 - ratio);
-      const fillWidth = Math.round(BAR_WIDTH * ratio);
-      if (fillWidth > 0) {
-        gfx.fillStyle(fillColor, 1);
-        gfx.fillRect(barLeft, barTop, fillWidth, BAR_HEIGHT);
-      }
+  placeChatBubbles(resolution) {
+    for (const actor of this.world.entities) actor.placeChatBubble(resolution);
+  }
+  /**
+   * Put every actor's energy gauge under it and show its energy now. Call once
+   * per rendered frame.
+   *
+   * @param delta - Time in ms since the last frame.
+   */
+  updateEnergyGauges(delta) {
+    for (const { energyGauge, sprite, energyRatio } of this.world.entities) {
+      energyGauge == null ? void 0 : energyGauge.update(sprite.x, sprite.y, energyRatio, delta);
     }
   }
   /**
@@ -48570,9 +49076,8 @@ const _Engine = class _Engine {
     }
   }
   /**
-   * Reload the archetype's brain from the active project -- falling back to
-   * the default asset or a generated brain, saved to the project, when the
-   * project holds none -- and push it onto every live actor of that
+   * Reload the archetype's brain from the active project, as
+   * {@link loadBrains} loads it, and push it onto every live actor of that
    * archetype. Does nothing until {@link loadBrains} has resolved.
    */
   async reloadBrain(archetype) {
@@ -48581,6 +49086,12 @@ const _Engine = class _Engine {
   }
   getActorById(actorId) {
     return this.world.entity(actorId) || void 0;
+  }
+  /**
+   * Look up one of {@link barriers} by its id.
+   */
+  getBarrierById(id3) {
+    return this.barriers.find((barrier) => barrier.id === id3);
   }
   getActorsByArchetype(archetype) {
     const query = this.actors[archetype];
@@ -48609,6 +49120,18 @@ const _Engine = class _Engine {
    */
   queryVisibleActors(self2, range, halfAngle) {
     return queryVisibleActors(self2, this.grid, range, halfAngle, this.precomputedObstacles, self2.sightQueue);
+  }
+  /**
+   * Query the barriers of `kind` in sight of the given actor, over the actor's
+   * own vision range and cone, or over one side of it.
+   *
+   * @param self       The observing actor
+   * @param kind       The kind of barrier to look for
+   * @param side       Side of sight to look on; the whole of sight when absent
+   * @returns          The visible barriers, unsorted
+   */
+  queryVisibleBarriers(self2, kind, side) {
+    return queryVisibleBarriers(self2, this.barriers, kind, self2.visionRange, self2.visionFOV, side);
   }
   /**
    * Draw debug visualization for all actors with vision enabled.
@@ -48757,119 +49280,6 @@ __publicField(_Engine, "MAX_SPAWNS_PER_TICK", 3);
  */
 __publicField(_Engine, "VISION_PHASES", 3);
 let Engine = _Engine;
-const WORLD_WIDTH = 1024;
-const WORLD_HEIGHT = 768;
-const WORLD_FPS = 60;
-const WALL_THICKNESS = 32;
-const WORLD_GRAVITY = { x: 0, y: 0, scale: 1e-3 };
-const CollisionCategory = {
-  /** Boundary walls and static obstacles. */
-  Wall: 1,
-  /** Actor bodies. */
-  Actor: 2,
-  /** Blip sensor bodies. */
-  Blip: 4
-};
-const SPAWN_INSET = 40;
-const SPAWN_ATTEMPTS = 100;
-const DEFAULT_SPAWN_CLEARANCE = 20;
-const BLIP_BODY_MASS = 0.01;
-function boundaryWalls() {
-  return [
-    { x: -WALL_THICKNESS, y: -WALL_THICKNESS, width: WALL_THICKNESS, height: WORLD_HEIGHT + WALL_THICKNESS * 2 },
-    { x: WORLD_WIDTH, y: -WALL_THICKNESS, width: WALL_THICKNESS, height: WORLD_HEIGHT + WALL_THICKNESS * 2 },
-    { x: 0, y: -WALL_THICKNESS, width: WORLD_WIDTH, height: WALL_THICKNESS },
-    { x: 0, y: WORLD_HEIGHT, width: WORLD_WIDTH, height: WALL_THICKNESS }
-  ];
-}
-function randomFacing(random2) {
-  return random2.unit() * Math.PI * 2;
-}
-function overlapsAnyObstacle(x, y, clearance, obstacles) {
-  for (const obstacle of obstacles) {
-    const bounds = obstacle.bounds;
-    const closestX = Math.max(bounds.min.x, Math.min(x, bounds.max.x));
-    const closestY = Math.max(bounds.min.y, Math.min(y, bounds.max.y));
-    const dx = x - closestX;
-    const dy = y - closestY;
-    if (dx * dx + dy * dy < clearance * clearance) return true;
-  }
-  return false;
-}
-function randomSpawnPosition(random2, obstacles, clearance = DEFAULT_SPAWN_CLEARANCE) {
-  for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
-    const x = random2.int(SPAWN_INSET, WORLD_WIDTH - SPAWN_INSET);
-    const y = random2.int(SPAWN_INSET, WORLD_HEIGHT - SPAWN_INSET);
-    if (!overlapsAnyObstacle(x, y, clearance, obstacles)) return new appExports.Vector2(x, y);
-  }
-  return new appExports.Vector2(
-    random2.int(SPAWN_INSET, WORLD_WIDTH - SPAWN_INSET),
-    random2.int(SPAWN_INSET, WORLD_HEIGHT - SPAWN_INSET)
-  );
-}
-function actorBodyRadiusBeforeScale(physics) {
-  return physics.radius;
-}
-function actorBodyOptions(physics) {
-  return {
-    collisionFilter: {
-      category: CollisionCategory.Actor,
-      mask: CollisionCategory.Wall | CollisionCategory.Actor | CollisionCategory.Blip,
-      group: 0
-    },
-    mass: physics.mass,
-    frictionAir: physics.frictionAir,
-    restitution: physics.restitution,
-    friction: physics.friction,
-    sleepThreshold: Number.POSITIVE_INFINITY
-  };
-}
-function blipCollisionFilter() {
-  return {
-    category: CollisionCategory.Blip,
-    mask: CollisionCategory.Wall | CollisionCategory.Actor,
-    group: 0
-  };
-}
-function blipBodyOptions() {
-  return {
-    collisionFilter: blipCollisionFilter(),
-    mass: BLIP_BODY_MASS,
-    frictionAir: 0,
-    restitution: 0,
-    friction: 0,
-    isSensor: true,
-    sleepThreshold: Number.POSITIVE_INFINITY
-  };
-}
-function defaultDesiredCounts() {
-  const counts = {};
-  for (const archetype of ARCHETYPE_NAMES) {
-    counts[archetype] = ARCHETYPES[archetype].initialSpawnCount;
-  }
-  return counts;
-}
-function normalizeBrainDef(brainDef) {
-  if (!(brainDef instanceof appExports.BrainDef)) {
-    throw new Error("Expected BrainDef from wendoo environment");
-  }
-  if (brainDef.pages().size() === 0) {
-    brainDef.appendNewPage();
-  }
-  return brainDef;
-}
-function deserializeBrainFromArrayBuffer(env, buffer, projectNamespace) {
-  try {
-    const text = new TextDecoder().decode(new Uint8Array(buffer));
-    const brainDef = normalizeBrainDef(
-      env.deserializeBrainJsonFromPlain(JSON.parse(text), projectNamespace)
-    );
-    return brainDef;
-  } catch (err) {
-    console.error("Failed to deserialize brain from ArrayBuffer:", err);
-    return void 0;
-  }
-}
 const MatterEngine = MatterEngineModule;
 const MatterEvents = MatterEventsModule;
 const MatterBodies = MatterBodiesModule;
@@ -48969,10 +49379,9 @@ class BodySprite {
   }
 }
 class HeadlessScene {
-  constructor(rng2, observer) {
-    __publicField(this, "scale", { width: WORLD_WIDTH, height: WORLD_HEIGHT });
+  constructor(rng2, observer, obstacles) {
     __publicField(this, "matterEngine");
-    /** Static line-of-sight blockers; a rehearsal arena holds none. */
+    /** The obstacles standing in this world. */
     __publicField(this, "obstacleBodies", []);
     __publicField(this, "matter");
     __publicField(this, "add", {
@@ -49023,6 +49432,7 @@ class HeadlessScene {
       }
     };
     this.createWalls();
+    this.createObstacles(obstacles);
     this.wireMatterEvents();
   }
   /** The Matter composite every body in this world belongs to. */
@@ -49035,8 +49445,7 @@ class HeadlessScene {
   }
   /**
    * Advance the world one fixed step: gameplay first (brains think, steering is
-   * applied), then physics, in the order the scene's update and the Matter
-   * plugin run in.
+   * applied), then physics, as the scene does.
    */
   step(time2) {
     this.engine.tick(time2, STEP_MS);
@@ -49050,6 +49459,15 @@ class HeadlessScene {
         frictionStatic: 0
       });
       MatterComposite.add(this.matterWorld, body);
+    }
+  }
+  /** Build each obstacle the way the scene does: created dynamic, then made static. */
+  createObstacles(obstacles) {
+    for (const { x, y, width, height, rotation } of obstacles) {
+      const body = MatterBodies.rectangle(x, y, width, height, obstacleBodyOptions(rotation));
+      MatterBody.setStatic(body, true);
+      MatterComposite.add(this.matterWorld, body);
+      this.obstacleBodies.push(body);
     }
   }
   /**
@@ -49123,7 +49541,6 @@ class HeadlessScene {
       actor.plantComp.springAnchor = { x: pos.X, y: pos.Y };
     }
     actor.debugGraphics = stubGraphics();
-    actor.healthBarGfx = stubGraphics();
     (_b = (_a2 = this.observer).onSpawn) == null ? void 0 : _b.call(_a2, actor);
     return sprite;
   }
@@ -49154,9 +49571,7 @@ class HeadlessScene {
 function loadShippedBrains(env, shipped) {
   const brains = {};
   for (const archetype of ARCHETYPE_NAMES) {
-    const brain2 = deserializeBrainFromArrayBuffer(env, shippedBrainBytes(shipped, archetype), PROJECT_NAMESPACE);
-    if (!brain2) throw new Error(`the shipped ${archetype} brain did not deserialize`);
-    brains[archetype] = brain2;
+    brains[archetype] = env.deserializeBrainJsonFromPlain(structuredClone(shipped[archetype]), PROJECT_NAMESPACE);
   }
   return brains;
 }
@@ -49164,10 +49579,7 @@ function headlessStore(env, brains) {
   return {
     env,
     getDesiredCounts: () => defaultDesiredCounts(),
-    loadBrainFromProject: async () => void 0,
-    getDefaultBrain: (archetype) => brains[archetype],
-    saveBrainForArchetype: async () => {
-    },
+    loadBrainFromProject: async (archetype) => brains[archetype].clone(),
     flushPendingBrainRebuilds: () => {
     }
   };
@@ -49277,7 +49689,7 @@ function liveActors(engine) {
 async function createRehearsalWorld(options) {
   const { environment, next, observer } = options;
   const brains = { ...loadShippedBrains(environment, options.shippedBrains), ...options.brains };
-  const scene = new HeadlessScene(next, observer);
+  const scene = new HeadlessScene(next, observer, options.obstacles ?? []);
   const engine = new Engine(scene, scene.obstacleBodies, headlessStore(environment, brains));
   scene.attachEngine(engine);
   engine.start();
