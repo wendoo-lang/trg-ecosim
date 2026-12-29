@@ -1,6 +1,6 @@
 {
   "name": "Wendoo Ecosystem Simulator",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "identity": "wendoo-lang/trg-ecosim",
   "description": "Program the brains of carnivores, herbivores, and plants in a live 2D ecosystem.",
   "targets": {
@@ -11,7 +11,7 @@
   "hostApp": {
     "path": "app",
     "files": [
-      "app/assets/anthropic-transport-CL0X_WA6.js",
+      "app/assets/anthropic-transport-CKTzYdDn.js",
       "app/assets/brain/icons/above.svg",
       "app/assets/brain/icons/actor-mask.svg",
       "app/assets/brain/icons/actor-type.svg",
@@ -31,6 +31,7 @@
       "app/assets/brain/icons/close-paren.svg",
       "app/assets/brain/icons/cooldown.svg",
       "app/assets/brain/icons/count.svg",
+      "app/assets/brain/icons/current_page.svg",
       "app/assets/brain/icons/direction_east.svg",
       "app/assets/brain/icons/direction_north.svg",
       "app/assets/brain/icons/direction_south.svg",
@@ -127,19 +128,19 @@
       "app/assets/fonts/roboto-mono/roboto-mono-latin.woff2",
       "app/assets/fonts/roboto-mono/roboto-mono-vietnamese.woff2",
       "app/assets/freeze-tag-BQb614e-.webp",
-      "app/assets/index-851g5QFp.js",
-      "app/assets/index-CML2F-K7.js",
-      "app/assets/index-CR3kmWGP.js",
-      "app/assets/index-mTXzfDay.js",
-      "app/assets/main-BpY4ED0t.js",
-      "app/assets/main-C7Oj95mh.css",
+      "app/assets/index-BX5YNWWF.js",
+      "app/assets/index-BaquYlm7.js",
+      "app/assets/index-CqXZ_SXU.js",
+      "app/assets/index-Dg4XbDcc.js",
+      "app/assets/main-CpGOiA4k.js",
+      "app/assets/main-Cvnp8QYi.css",
       "app/assets/meadow-C58XPWB6.webp",
-      "app/assets/node.browser-B46iEv5w.js",
-      "app/assets/node.browser-BzXZJ6GA.js",
+      "app/assets/node.browser-D0hENmST.js",
       "app/assets/node.browser-DBIpwvs0.js",
+      "app/assets/node.browser-DKCOiX5W.js",
       "app/assets/phaser-BG365Q_w.js",
       "app/assets/pinball-ioloZZD8.webp",
-      "app/assets/retry-after-Fio2cPPS.js",
+      "app/assets/retry-after-eYobOAVi.js",
       "app/assets/sign-in-NZKkXzgo.js",
       "app/assets/tool-input-BTZMLfDX.js",
       "app/favicon.png",
@@ -158,5 +159,5 @@
   "declaredSurface": {
     "path": "declared-surface.json"
   },
-  "buildVersion": "0.1.15"
+  "buildVersion": "0.1.16"
 }
