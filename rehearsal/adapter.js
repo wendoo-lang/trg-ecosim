@@ -18673,9 +18673,12 @@ function requireParser() {
   const provider_scope_1 = /* @__PURE__ */ requireProviderScope();
   const types_1 = /* @__PURE__ */ requireTypes();
   const value_type_1 = /* @__PURE__ */ requireValueType();
-  function markParenGroup(expr, state) {
+  function markParenGroup(expr, state, span) {
     if (expr.parenGroup === void 0)
       expr.parenGroup = state;
+    if (expr.groupSpans === void 0)
+      expr.groupSpans = list_1.List.empty();
+    expr.groupSpans.push(span);
   }
   function mkErrorExpr(nodeId, diag, expr, trailing) {
     const node2 = {
@@ -20102,7 +20105,7 @@ function requireParser() {
         const closeParen = this.peek();
         if ((closeParen == null ? void 0 : closeParen.kind) === "controlFlow" && closeParen.cfId === interfaces_1.CoreControlFlowId.CloseParen) {
           this.consume();
-          markParenGroup(expr, "closed");
+          markParenGroup(expr, "closed", { from: startPos, to: this.i });
           return expr;
         } else {
           this.diags.push({
@@ -20110,7 +20113,7 @@ function requireParser() {
             message: `Expected closing parenthesis`,
             span: { from: startPos, to: this.i }
           });
-          markParenGroup(expr, "unclosed");
+          markParenGroup(expr, "unclosed", { from: startPos, to: this.i });
           if (closeParen !== void 0)
             expr.unclosedAtTile = true;
           return expr;
@@ -24118,7 +24121,7 @@ function requireCompiler() {
   hasRequiredCompiler = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.whenExprResultType = exports$1.ruleWhenResultType = exports$1.getRuleWhenResultType = exports$1.availableWhenResultType = exports$1.valueTypeOf = exports$1.takesEveryValue = exports$1.resolvesOverLeftOperand = exports$1.isUnknownType = exports$1.fitValueToTarget = exports$1.checkedTypeOf = exports$1.callSpanOf = exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.sideSurroundings = exports$1.ruleSideSurroundings = exports$1.providersSeenAt = exports$1.providersMet = exports$1.emptyProviderScope = exports$1.ancestorProviderScope = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTilesOpenEnd = exports$1.parseBrainTiles = exports$1.beginsOperand = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.mapExprs = exports$1.argumentEvaluationOrder = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
+    exports$1.whenExprResultType = exports$1.ruleWhenResultType = exports$1.getRuleWhenResultType = exports$1.availableWhenResultType = exports$1.valueTypeOf = exports$1.takesEveryValue = exports$1.resolvesOverLeftOperand = exports$1.isUnknownType = exports$1.fitValueToTarget = exports$1.checkedTypeOf = exports$1.isChainShaper = exports$1.callSpanOf = exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.sideSurroundings = exports$1.ruleSideSurroundings = exports$1.providersSeenAt = exports$1.providersMet = exports$1.emptyProviderScope = exports$1.ancestorProviderScope = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTilesOpenEnd = exports$1.parseBrainTiles = exports$1.beginsOperand = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.mapExprs = exports$1.argumentEvaluationOrder = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
     exports$1.parseRule = parseRule;
     var brain_compiler_1 = /* @__PURE__ */ requireBrainCompiler();
     Object.defineProperty(exports$1, "BrainCompiler", { enumerable: true, get: function() {
@@ -24233,6 +24236,9 @@ function requireCompiler() {
     } });
     Object.defineProperty(exports$1, "callSpanOf", { enumerable: true, get: function() {
       return types_1.callSpanOf;
+    } });
+    Object.defineProperty(exports$1, "isChainShaper", { enumerable: true, get: function() {
+      return types_1.isChainShaper;
     } });
     var value_type_1 = /* @__PURE__ */ requireValueType();
     Object.defineProperty(exports$1, "checkedTypeOf", { enumerable: true, get: function() {
@@ -49710,7 +49716,7 @@ async function createRehearsalWorld(options) {
     shutdown: () => engine.shutdown()
   };
 }
-var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "2d74bc129a61442de368cbef59d7e7e5474234d70c9f1f4373662133c01c0f03" };
+var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "d2eb3a6b4f0f7aa882a800c775df0c4522bed3439958f8415f22c10a69ca93d1" };
 const buildStamp = typeof define_BUILD_STAMP_default === "object" ? define_BUILD_STAMP_default : void 0;
 async function stage(shippedBrains, staging) {
   const role = staging.subject;
