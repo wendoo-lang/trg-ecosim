@@ -3,13 +3,14 @@
   "targetIdentity": "wendoo-lang/trg-ecosim",
   "buildStamp": {
     "coreVersion": "0.2.20",
-    "coreDistHash": "ddb68b71e0c00882303ead2d5bd37c0f2f484a2521df1af4b5c4ba132b01416d"
+    "coreDistHash": "d687a1d4d8c24c45939e8d5bc48bc176b94c2f1bee4e58f224d0a4ff94d043b5"
   },
   "manifest": {
     "target": "ecosim, a top-down world of creatures",
     "thing": "their creature",
     "provides": [
       "A creature can see other creatures in front of it and can feel a bump when one touches it.",
+      "A creature can play a short sound, such as happy or scared, and can hear the sounds other creatures play.",
       "A creature can move, turn, eat, shoot, and say something out loud.",
       "Creatures come in three kinds: carnivores, herbivores, and plants."
     ]
