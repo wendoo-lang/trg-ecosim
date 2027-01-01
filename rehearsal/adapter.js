@@ -5095,10 +5095,12 @@ function requireRuleServices() {
   Object.defineProperty(ruleServices, "__esModule", { value: true });
   ruleServices.RuleFiringState = void 0;
   ruleServices.createRuleFiringServices = createRuleFiringServices;
+  ruleServices.createRuleNewnessServices = createRuleNewnessServices;
   ruleServices.createRuleCompletionServices = createRuleCompletionServices;
   ruleServices.createProgramServices = createProgramServices;
   ruleServices.createRuleVariableServices = createRuleVariableServices;
   const dict_1 = /* @__PURE__ */ requireDict();
+  const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
   const value_1 = /* @__PURE__ */ requireValue();
   var RuleFiringState;
   (function(RuleFiringState2) {
@@ -5115,6 +5117,44 @@ function requireRuleServices() {
         if (ruleFuncId === void 0)
           return;
         states.set(ruleFuncId, state);
+      }
+    };
+  }
+  function createRuleNewnessServices(ancestors) {
+    const passing = new uniqueset_1.UniqueSet();
+    const newAtTick = new dict_1.Dict();
+    function becameNew(ruleFuncId, tick) {
+      let cur = ruleFuncId;
+      while (cur !== void 0) {
+        if (newAtTick.get(cur) === tick)
+          return true;
+        cur = ancestors !== void 0 ? ancestors.get(cur) : void 0;
+      }
+      return false;
+    }
+    return {
+      recordCheck(ruleFuncId, passed, tick) {
+        if (ruleFuncId === void 0)
+          return;
+        if (!passed) {
+          passing.delete(ruleFuncId);
+        } else if (!passing.has(ruleFuncId)) {
+          passing.add(ruleFuncId);
+          newAtTick.set(ruleFuncId, tick);
+        }
+      },
+      followSubject(ruleFuncId, subjectFuncId, tick) {
+        passing.add(ruleFuncId);
+        if (becameNew(subjectFuncId, tick)) {
+          newAtTick.set(ruleFuncId, tick);
+        }
+      },
+      isNew(ruleFuncId, tick) {
+        return becameNew(ruleFuncId, tick);
+      },
+      reset() {
+        passing.clear();
+        newAtTick.clear();
       }
     };
   }
@@ -5300,6 +5340,7 @@ function requireContext() {
   context.setSensorOutput = setSensorOutput;
   context.getWhenResult = getWhenResult;
   context.setWhenResult = setWhenResult;
+  context.isCurrentRuleNew = isCurrentRuleNew;
   context.getCallSiteState = getCallSiteState;
   context.setCallSiteState = setCallSiteState;
   context.clearCallSiteState = clearCallSiteState;
@@ -5318,6 +5359,12 @@ function requireContext() {
   }
   function setWhenResult(ctx, value2) {
     ctx.services.brain.ruleVars.setByName(ctx.currentRuleFuncId, "__whenResult", value2);
+  }
+  function isCurrentRuleNew(ctx) {
+    if (ctx.currentRuleFuncId !== void 0 && ctx.currentActionBodyNew !== void 0) {
+      return ctx.currentActionBodyNew;
+    }
+    return ctx.services.brain.ruleNewness.isNew(ctx.currentRuleFuncId, ctx.currentTick);
   }
   function getCallSiteState(ctx) {
     return ctx.services.brain.callsite.getHostState(ctx.currentCallSiteId);
@@ -6072,6 +6119,7 @@ function requireVm() {
     const time_1 = /* @__PURE__ */ requireTime();
     const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
     const bytecode_1 = /* @__PURE__ */ requireBytecode();
+    const context_1 = /* @__PURE__ */ requireContext();
     const events_1 = /* @__PURE__ */ requireEvents$1();
     const program_1 = /* @__PURE__ */ requireProgram();
     const rule_services_1 = /* @__PURE__ */ requireRuleServices();
@@ -6312,6 +6360,10 @@ function requireVm() {
         }
         fiber.lastRunAt = time_1.Time.nowMs();
         this.syncExecutionContextFromTopFrame(fiber);
+        fiber.executionContext.currentActionBodyNew = fiber.actionBodyNew;
+        if (fiber.actionBodyNew) {
+          fiber.actionBodyNew = false;
+        }
         while (fiber.instrBudget > 0) {
           if (fiber.state !== vm_types_1.FiberState.RUNNABLE) {
             return { status: vm_types_1.VmStatus.DONE };
@@ -7223,9 +7275,10 @@ function requireVm() {
       /**
        * Body shared by the four WHEN gates. Pops the WHEN result, captures it into
        * the rule's reserved `__whenResult` variable (every rule captures, whatever
-       * the gate decides), computes the fired outcome, writes the firing record, and
-       * advances the PC by one on a fire or by the signed `a` offset on a skip,
-       * which lands past the DO section and any nested boundaries.
+       * the gate decides), computes the fired outcome, writes the firing record,
+       * records the completed check for the rule's newness, and advances the PC by
+       * one on a fire or by the signed `a` offset on a skip, which lands past the DO
+       * section and any nested boundaries.
        *
        * @param presenceGated - Gate on the WHEN result being present (non-nil), so a
        *   present falsy value fires. Otherwise the gate is on truthiness.
@@ -7239,7 +7292,11 @@ function requireVm() {
         const ruleFuncId = this.resolveFrameRuleFuncId(fiber.executionContext, frame);
         brain2.ruleVars.setByName(ruleFuncId, "__whenResult", whenResult2);
         const fired = presenceGated ? whenResult2.t !== type_defs_1.NativeType.Nil : isTruthy(whenResult2, this.runtime.types, fiber.executionContext);
-        brain2.ruleFiring.set(ruleFuncId, chained ? this.chainedFiringState(brain2, ruleFuncId, fired) : fired ? rule_services_1.RuleFiringState.DID_FIRE : rule_services_1.RuleFiringState.DID_NOT_FIRE);
+        const record = chained ? this.chainedFiringState(brain2, ruleFuncId, fired) : fired ? rule_services_1.RuleFiringState.DID_FIRE : rule_services_1.RuleFiringState.DID_NOT_FIRE;
+        brain2.ruleFiring.set(ruleFuncId, record);
+        if (fired || record === rule_services_1.RuleFiringState.DID_NOT_FIRE) {
+          brain2.ruleNewness.recordCheck(ruleFuncId, fired, fiber.executionContext.currentTick);
+        }
         (_b = (_a2 = this.events) == null ? void 0 : _a2.onRuleWhenGate) == null ? void 0 : _b.call(_a2, { ruleFuncId, result: whenResult2, fired });
         frame.pc += fired ? 1 : ins.a ?? 0;
         return void 0;
@@ -7838,7 +7895,8 @@ function requireVm() {
       /**
        * Spawn the fiber that runs an asynchronous bytecode action's body. The body
        * runs on the dispatching fiber's execution context; its entry frame carries
-       * the dispatching rule and the call site of the dispatch.
+       * the dispatching rule and the call site of the dispatch, and the fiber
+       * whether that rule is new now.
        */
       spawnBytecodeActionFiber(parentFiber, action, args, callSiteId, actionSlot) {
         const executionContext = parentFiber.executionContext;
@@ -7847,6 +7905,7 @@ function requireVm() {
         const childFrame = this.topFrame(childFiber);
         childFrame.ruleFuncId = ruleFuncId;
         childFiber.ruleFuncId = ruleFuncId;
+        childFiber.actionBodyNew = (0, context_1.isCurrentRuleNew)(executionContext);
         childFrame.actionBinding = {
           actionSlot,
           actionKey: action.descriptor.key,
@@ -8631,6 +8690,7 @@ function requireBrainRuntime() {
           brainVars: runtimeServices2.brainVars,
           ruleVars: (0, rule_services_1.createRuleVariableServices)(program2, ruleVariableStores),
           ruleFiring: (0, rule_services_1.createRuleFiringServices)(ruleFiringStates),
+          ruleNewness: (0, rule_services_1.createRuleNewnessServices)(program2.ruleAncestors),
           ruleCompletion: (0, rule_services_1.createRuleCompletionServices)(ruleWatcherSlots, abandonedRuleFirings, (ruleFuncId) => this.scheduler.hasLiveRuleSubtree(ruleFuncId)),
           pages: runtimeServices2.brainPages,
           callsite: callsiteStore2
@@ -9211,7 +9271,8 @@ function requireBrainRuntime() {
      * Cancel all active fibers for the current page: every root-rule fiber, then
      * every child-rule fiber spawned beneath them, then every fiber running the
      * body of an asynchronous bytecode action those rules dispatched, whose
-     * pending handle is cancelled with it.
+     * pending handle is cancelled with it. The newness of the rules is forgotten
+     * with them, so the page starts afresh when it is next entered or restarted.
      */
     cancelActiveFibers() {
       for (let i = 0; i < this.activeRuleFiberIds.size(); i++) {
@@ -9222,6 +9283,7 @@ function requireBrainRuntime() {
       }
       this.scheduler.cancelChildRuleFibers();
       this.scheduler.cancelActionBodyFibers();
+      this.executionContext.services.brain.ruleNewness.reset();
     }
     /**
      * Deactivate the current page by running its actions' deactivation hooks
@@ -9926,7 +9988,7 @@ function requireFunctions() {
         this.owner = previous;
       }
     }
-    register(id3, name, isAsync, fn, callDef2) {
+    register(id3, name, isAsync, fn, callDef2, capabilities) {
       if (!name || !string_1.StringUtils.length(name)) {
         throw new error_1.Error("FunctionRegistry.register: name must be a non-empty string");
       }
@@ -9940,7 +10002,8 @@ function requireFunctions() {
           name,
           isAsync: true,
           fn,
-          callDef: callDef2
+          callDef: callDef2,
+          capabilities
         };
         this.fnDict.set(name, entry);
         this.fnById.set(id3, entry);
@@ -9951,7 +10014,8 @@ function requireFunctions() {
           name,
           isAsync: false,
           fn,
-          callDef: callDef2
+          callDef: callDef2,
+          capabilities
         };
         this.fnDict.set(name, entry);
         this.fnById.set(id3, entry);
@@ -13424,10 +13488,11 @@ function requireRuleTrigger() {
     const brain2 = ctx.services.brain;
     const ruleFuncId = ctx.currentRuleFuncId;
     const subjectFuncId = ruleFuncId === void 0 ? void 0 : brain2.program.getPrecedingSiblingRuleFuncId(ruleFuncId);
-    if (subjectFuncId === void 0) {
+    if (ruleFuncId === void 0 || subjectFuncId === void 0) {
       handle.resolve(value_1.FALSE_VALUE);
       return;
     }
+    brain2.ruleNewness.followSubject(ruleFuncId, subjectFuncId, ctx.currentTick);
     if (brain2.ruleCompletion.hasLiveSubtree(subjectFuncId)) {
       brain2.ruleFiring.set(ruleFuncId, rule_services_1.RuleFiringState.DID_NOT_FIRE);
       brain2.ruleCompletion.setWatcher(subjectFuncId, handle.id);
@@ -14816,7 +14881,14 @@ function requireTiles$1() {
        * own nesting level. Such a tile is rejected in the first rule at a level,
        * which has no rule above it.
        */
-      RequiresPrecedingSiblingRule: 3
+      RequiresPrecedingSiblingRule: 3,
+      /**
+       * Marks a sensor of a deliberate act of the user, such as a press or a gesture:
+       * what browsers call user activation. A rule with such a tile in its own WHEN side, or a `then` rule that
+       * follows one, which no other rule waits for, does not wait for the action of
+       * its DO side, so the user can start it again while the action goes on.
+       */
+      UserActivation: 4
     };
     function precedingSiblingConsumerEligible(tileDef, hasPrecedingSibling) {
       if (hasPrecedingSibling)
@@ -14909,6 +14981,51 @@ function requireRulePath() {
     return `${parentPath}/${childIndex}`;
   }
   return rulePath;
+}
+var tileCapabilities = {};
+var hasRequiredTileCapabilities;
+function requireTileCapabilities() {
+  if (hasRequiredTileCapabilities) return tileCapabilities;
+  hasRequiredTileCapabilities = 1;
+  Object.defineProperty(tileCapabilities, "__esModule", { value: true });
+  tileCapabilities.tileSetHasCapability = tileSetHasCapability;
+  tileCapabilities.pageHasCapability = pageHasCapability;
+  tileCapabilities.brainHasCapability = brainHasCapability;
+  function tileSetHasCapability(tileSet, bit) {
+    const tiles2 = tileSet.tiles();
+    for (let i = 0; i < tiles2.size(); i++) {
+      if (tiles2.get(i).capabilities().get(bit) !== 0)
+        return true;
+    }
+    return false;
+  }
+  function ruleHasCapability(rule2, bit) {
+    if (tileSetHasCapability(rule2.when(), bit) || tileSetHasCapability(rule2.do(), bit))
+      return true;
+    const children = rule2.children();
+    for (let i = 0; i < children.size(); i++) {
+      if (ruleHasCapability(children.get(i), bit))
+        return true;
+    }
+    return false;
+  }
+  function pageHasCapability(page2, bit) {
+    const rules = page2.children();
+    for (let i = 0; i < rules.size(); i++) {
+      if (ruleHasCapability(rules.get(i), bit))
+        return true;
+    }
+    return false;
+  }
+  function brainHasCapability(brain2, bit) {
+    const pages = brain2.pages();
+    for (let i = 0; i < pages.size(); i++) {
+      if (pageHasCapability(pages.get(i), bit))
+        return true;
+    }
+    return false;
+  }
+  return tileCapabilities;
 }
 var constantPool = {};
 var typeTableBuilder = {};
@@ -22086,7 +22203,7 @@ function requireRuleCompiler() {
     // ==========================================
     // Actuators
     // ==========================================
-    /** Lowers an actuator call; its result is left on the stack, where the DO side ignores it. */
+    /** Lowers an actuator call; its result, or a handle nothing awaits, is left on the stack, where the DO side ignores it. */
     visitActuator(expr) {
       this.emitActionCall(expr);
     }
@@ -22116,7 +22233,8 @@ function requireRuleCompiler() {
       const gate = {};
       this.emitActionArguments(argSlots, (0, evaluation_order_1.argumentEvaluationOrder)(expr), expr.parameters, expr.modifiers, gate, 0);
       const callSiteId = this.nextCallSiteId();
-      this.emitActionDispatch(action, argc, callSiteId, expr.nodeId);
+      const awaits = this.context.awaitsRootAction || !this.valueIsDiscarded(expr);
+      this.emitActionDispatch(action, argc, callSiteId, expr.nodeId, awaits);
       this.emitNothingGateTail(gate, argc, value_1.NIL_VALUE);
     }
     // ==========================================
@@ -22341,8 +22459,11 @@ function requireRuleCompiler() {
      * slot (`ACTION_CALL` / `ACTION_CALL_ASYNC`). An unresolvable action records a
      * {@link LinkDiagCode.MissingActionBinding} diagnostic and falls back to the
      * slot path so the operand stack stays balanced for error recovery.
+     *
+     * An asynchronous action is awaited. With `awaitsHostAction` false a host
+     * action is not, and its handle stands in place of its value.
      */
-    emitActionDispatch(action, argc, callSiteId, nodeId) {
+    emitActionDispatch(action, argc, callSiteId, nodeId, awaitsHostAction = true) {
       this.pinStructType(action.outputType);
       if (action.outputs !== void 0) {
         for (const output of action.outputs) {
@@ -22354,7 +22475,9 @@ function requireRuleCompiler() {
         const actionId = resolved.id ?? 0;
         if (action.isAsync) {
           this.emitter.hostActionCallAsync(actionId, argc, callSiteId);
-          this.emitter.await();
+          if (awaitsHostAction) {
+            this.emitter.await();
+          }
         } else {
           this.emitter.hostActionCall(actionId, argc, callSiteId);
         }
@@ -22719,6 +22842,7 @@ function requireBrainCompiler() {
   const value_1 = /* @__PURE__ */ requireValue();
   const interfaces_1 = /* @__PURE__ */ requireInterfaces();
   const rule_path_1 = /* @__PURE__ */ requireRulePath();
+  const tile_capabilities_1 = /* @__PURE__ */ requireTileCapabilities();
   const constant_pool_1 = /* @__PURE__ */ requireConstantPool();
   const diagnostics_1 = /* @__PURE__ */ requireDiagnostics();
   const emitter_1 = /* @__PURE__ */ requireEmitter();
@@ -22740,6 +22864,11 @@ function requireBrainCompiler() {
   }
   function withRulePath(params, rulePath2) {
     return params ? { ...params, rulePath: rulePath2 } : { rulePath: rulePath2 };
+  }
+  function isUserActivated(ruleDef, previousUserActivated) {
+    if ((0, tile_capabilities_1.tileSetHasCapability)(ruleDef.when(), interfaces_1.CoreCapabilityBits.UserActivation))
+      return true;
+    return previousUserActivated && ruleDef.trigger() === interfaces_1.RuleTriggerMode.Then;
   }
   class BrainCompiler {
     constructor(catalogs, conversions2, actionResolver, typeRegistry, localizer2) {
@@ -22904,11 +23033,16 @@ function requireBrainCompiler() {
      * Second pass: Compile all rules in a page, then collect action callsites.
      */
     compilePage(pageDef, pageIdx) {
+      var _a2;
       const rules = pageDef.children();
       const pageMetadata = this.pages.get(pageIdx);
+      let userActivated = false;
       for (let ruleIdx = 0; ruleIdx < rules.size(); ruleIdx++) {
         const ruleDef = rules.get(ruleIdx);
-        this.compileRule(ruleDef, (0, rule_path_1.rootRulePath)(pageIdx, ruleIdx), ruleIdx);
+        userActivated = isUserActivated(ruleDef, userActivated);
+        const nextTrigger = ((_a2 = rules.at(ruleIdx + 1)) == null ? void 0 : _a2.trigger()) ?? interfaces_1.RuleTriggerMode.When;
+        const laterRuleWaits = nextTrigger !== interfaces_1.RuleTriggerMode.When;
+        this.compileRule(ruleDef, (0, rule_path_1.rootRulePath)(pageIdx, ruleIdx), ruleIdx, userActivated, laterRuleWaits);
       }
       const visitedFuncs = new uniqueset_1.UniqueSet();
       this.collectActionCallSites(pageMetadata.rootRuleFuncIds, visitedFuncs, pageMetadata.actionCallSites);
@@ -22952,8 +23086,13 @@ function requireBrainCompiler() {
      * @param rulePath - The rule's `pageIndex/ruleIndex[/childIndex...]` path.
      * @param siblingIndex - The rule's zero-based position among the rules at its
      *   own nesting level.
+     * @param userActivated - Whether the rule is user-activated ({@link isUserActivated}).
+     * @param laterRuleWaits - Whether a later rule waits for this one to finish: a
+     *   `then` directly after it or after a rule that encloses it, or an
+     *   `otherwise` directly after it or its outermost encloser at the top level.
      */
-    compileRule(ruleDef, rulePath2, siblingIndex) {
+    compileRule(ruleDef, rulePath2, siblingIndex, userActivated, laterRuleWaits) {
+      var _a2;
       const funcId = this.ruleIndex.get(rulePath2);
       if (funcId === void 0) {
         throw new error_1.Error(`BrainCompiler: No function ID assigned for rule at ${rulePath2}`);
@@ -22966,12 +23105,17 @@ function requireBrainCompiler() {
           childFuncIds.push(childFuncId);
         }
       }
+      const isWaitedFor = childFuncIds.size() > 0 || laterRuleWaits;
       const fn = this.functions.get(funcId);
-      const body = this.compileRuleBody(ruleDef, childFuncIds, rulePath2, siblingIndex);
+      const body = this.compileRuleBody(ruleDef, childFuncIds, rulePath2, siblingIndex, userActivated && !isWaitedFor);
       fn.code = body.code;
+      let childUserActivated = false;
       for (let childIdx = 0; childIdx < children.size(); childIdx++) {
         const childDef = children.get(childIdx);
-        this.compileRule(childDef, (0, rule_path_1.childRulePath)(rulePath2, childIdx), childIdx);
+        childUserActivated = isUserActivated(childDef, childUserActivated);
+        const thenFollows = ((_a2 = children.at(childIdx + 1)) == null ? void 0 : _a2.trigger()) === interfaces_1.RuleTriggerMode.Then;
+        const childPath = (0, rule_path_1.childRulePath)(rulePath2, childIdx);
+        this.compileRule(childDef, childPath, childIdx, childUserActivated, laterRuleWaits || thenFollows);
       }
     }
     /**
@@ -23006,8 +23150,10 @@ function requireBrainCompiler() {
     }
     /**
      * Compile a rule's WHEN/DO body and emit CALL instructions for children.
+     *
+     * @param leavesActionRunning - Whether the rule is done without waiting for the host action of its DO side.
      */
-    compileRuleBody(ruleDef, childFuncIds, rulePath2, siblingIndex) {
+    compileRuleBody(ruleDef, childFuncIds, rulePath2, siblingIndex, leavesActionRunning) {
       const whenTiles = ruleDef.when().tiles();
       const doTiles = ruleDef.do().tiles();
       const whenParseResult = (0, parser_1.parseBrainTiles)(whenTiles, this.conversions, this.typeRegistry, this.localizer, -1, 0);
@@ -23052,7 +23198,7 @@ function requireBrainCompiler() {
       if (trigger === interfaces_1.RuleTriggerMode.When) {
         if (!whenIsEmpty) {
           emitter2.whenStart();
-          this.emitExprs(whenParseResult.exprs, emitter2, typeEnv, true, rulePath2, interfaces_1.RuleSide.When, whenTiles);
+          this.emitExprs(whenParseResult.exprs, emitter2, typeEnv, true, rulePath2, interfaces_1.RuleSide.When, whenTiles, true);
           if (presenceGated) {
             emitter2.whenEndPresent(endLabel);
           } else {
@@ -23066,7 +23212,7 @@ function requireBrainCompiler() {
           const unarmedLabel = emitter2.label();
           const gateLabel = emitter2.label();
           emitter2.jmpIfFalse(unarmedLabel);
-          this.emitExprs(whenParseResult.exprs, emitter2, typeEnv, true, rulePath2, interfaces_1.RuleSide.When, whenTiles);
+          this.emitExprs(whenParseResult.exprs, emitter2, typeEnv, true, rulePath2, interfaces_1.RuleSide.When, whenTiles, true);
           emitter2.jmp(gateLabel);
           emitter2.mark(unarmedLabel);
           emitter2.pushConst(this.constantPool.addOther(value_1.NIL_VALUE));
@@ -23080,7 +23226,7 @@ function requireBrainCompiler() {
         emitter2.hostCall(runtime_1.CoreFuncId.ContextSetWhenResult, 1, this.nextCallSiteIdCounter.value++);
         emitter2.pop();
       }
-      this.emitExprs(doParseResult.exprs, emitter2, typeEnv, false, rulePath2, interfaces_1.RuleSide.Do, doTiles);
+      this.emitExprs(doParseResult.exprs, emitter2, typeEnv, false, rulePath2, interfaces_1.RuleSide.Do, doTiles, !leavesActionRunning);
       emitter2.doEnd();
       for (let i = 0; i < childFuncIds.size(); i++) {
         const childFuncId = childFuncIds.get(i);
@@ -23151,8 +23297,9 @@ function requireBrainCompiler() {
      * @param rulePath - Rule path of the enclosing rule, in `page/rule[/child]` form
      * @param ruleSide - Rule side being emitted
      * @param sideTiles - Tiles of the side being emitted, indexed by expression span position
+     * @param awaitsRootAction - Whether the rule waits for an asynchronous host action at the root of the side
      */
-    emitExprs(exprs, emitter2, typeEnv, isWhenContext, rulePath2, ruleSide, sideTiles) {
+    emitExprs(exprs, emitter2, typeEnv, isWhenContext, rulePath2, ruleSide, sideTiles, awaitsRootAction) {
       const context2 = {
         variableIndices: this.variableIndices,
         variableNames: this.variableNames,
@@ -23171,6 +23318,7 @@ function requireBrainCompiler() {
         rulePath: rulePath2,
         ruleSide,
         sideRootNodeId: exprs.get(0).nodeId,
+        awaitsRootAction,
         sideTiles,
         diags: list_1.List.empty()
       };
@@ -23588,6 +23736,78 @@ function requireLinker() {
   return linker;
 }
 var treeShaker = {};
+var reachableFunctions = {};
+var hasRequiredReachableFunctions;
+function requireReachableFunctions() {
+  if (hasRequiredReachableFunctions) return reachableFunctions;
+  hasRequiredReachableFunctions = 1;
+  Object.defineProperty(reachableFunctions, "__esModule", { value: true });
+  reachableFunctions.actionFuncIds = actionFuncIds;
+  reachableFunctions.reachableFunctions = reachableFunctions$1;
+  const list_1 = /* @__PURE__ */ requireList();
+  const uniqueset_1 = /* @__PURE__ */ requireUniqueset();
+  const bytecode_1 = /* @__PURE__ */ requireBytecode();
+  const value_1 = /* @__PURE__ */ requireValue();
+  function actionFuncIds(action) {
+    const funcIds = list_1.List.from([action.entryFuncId]);
+    if (action.initializerFuncId !== void 0)
+      funcIds.push(action.initializerFuncId);
+    if (action.activationFuncId !== void 0)
+      funcIds.push(action.activationFuncId);
+    if (action.deactivationFuncId !== void 0)
+      funcIds.push(action.deactivationFuncId);
+    return funcIds;
+  }
+  function reachableFunctions$1(program2, roots, systemsBySlot) {
+    const reachable = new uniqueset_1.UniqueSet();
+    const worklist = list_1.List.empty();
+    function enqueue(funcId) {
+      if (funcId >= 0 && funcId < program2.functions.size() && !reachable.has(funcId)) {
+        reachable.add(funcId);
+        worklist.push(funcId);
+      }
+    }
+    function markFuncIdsInValue(v) {
+      if (!(0, value_1.isFunctionValue)(v))
+        return;
+      enqueue(v.funcId);
+      if (v.captures) {
+        for (let i = 0; i < v.captures.size(); i++) {
+          markFuncIdsInValue(v.captures.get(i));
+        }
+      }
+    }
+    for (let i = 0; i < roots.size(); i++) {
+      enqueue(roots.get(i));
+    }
+    while (worklist.size() > 0) {
+      const funcId = worklist.pop();
+      const code = program2.functions.get(funcId).code;
+      for (let i = 0; i < code.size(); i++) {
+        const ins = code.get(i);
+        if (ins.op === bytecode_1.Op.CALL || ins.op === bytecode_1.Op.MAKE_CLOSURE || ins.op === bytecode_1.Op.SPAWN_RULE) {
+          if (ins.a !== void 0) {
+            enqueue(ins.a);
+          }
+        }
+        if (ins.op === bytecode_1.Op.PUSH_CONST_VAL && ins.a !== void 0) {
+          markFuncIdsInValue(program2.constantPools.values.get(ins.a));
+        }
+        if ((ins.op === bytecode_1.Op.LOAD_SYSTEM_VAR || ins.op === bytecode_1.Op.STORE_SYSTEM_VAR) && ins.a !== void 0) {
+          const sys = systemsBySlot.get(ins.a);
+          if (sys) {
+            if (sys.initFuncId !== void 0)
+              enqueue(sys.initFuncId);
+            if (sys.thinkFuncId !== void 0)
+              enqueue(sys.thinkFuncId);
+          }
+        }
+      }
+    }
+    return reachable;
+  }
+  return reachableFunctions;
+}
 var hasRequiredTreeShaker;
 function requireTreeShaker() {
   if (hasRequiredTreeShaker) return treeShaker;
@@ -23603,6 +23823,7 @@ function requireTreeShaker() {
   const program_1 = /* @__PURE__ */ requireProgram();
   const type_defs_1 = /* @__PURE__ */ requireTypeDefs();
   const value_1 = /* @__PURE__ */ requireValue();
+  const reachable_functions_1 = /* @__PURE__ */ requireReachableFunctions();
   function requireActions(program2) {
     const actions = program2.actions;
     if (!actions) {
@@ -23611,82 +23832,32 @@ function requireTreeShaker() {
     return actions;
   }
   function markReachableFunctions(program2, pages) {
-    const reachable = new uniqueset_1.UniqueSet();
-    const worklist = list_1.List.empty();
-    function enqueue(funcId) {
-      if (funcId >= 0 && funcId < program2.functions.size() && !reachable.has(funcId)) {
-        reachable.add(funcId);
-        worklist.push(funcId);
-      }
-    }
+    const roots = list_1.List.empty();
     if (program2.entryPoint !== void 0) {
-      enqueue(program2.entryPoint);
+      roots.push(program2.entryPoint);
     }
     for (let p = 0; p < pages.size(); p++) {
       const page2 = pages.get(p);
       for (let r = 0; r < page2.rootRuleFuncIds.size(); r++) {
-        enqueue(page2.rootRuleFuncIds.get(r));
+        roots.push(page2.rootRuleFuncIds.get(r));
       }
     }
     const actions = requireActions(program2);
     for (let a = 0; a < actions.size(); a++) {
-      const action = actions.get(a);
-      enqueue(action.entryFuncId);
-      if (action.initializerFuncId !== void 0) {
-        enqueue(action.initializerFuncId);
-      }
-      if (action.activationFuncId !== void 0) {
-        enqueue(action.activationFuncId);
-      }
-      if (action.deactivationFuncId !== void 0) {
-        enqueue(action.deactivationFuncId);
+      const funcIds = (0, reachable_functions_1.actionFuncIds)(actions.get(a));
+      for (let i = 0; i < funcIds.size(); i++) {
+        roots.push(funcIds.get(i));
       }
     }
-    function markFuncIdsInValue(v) {
-      if (!(0, value_1.isFunctionValue)(v))
-        return;
-      enqueue(v.funcId);
-      if (v.captures) {
-        for (let i = 0; i < v.captures.size(); i++) {
-          markFuncIdsInValue(v.captures.get(i));
-        }
-      }
-    }
-    const systemBySlot = new dict_1.Dict();
+    const systemsBySlot = new dict_1.Dict();
     const systems = program2.systems;
     if (systems) {
       for (let i = 0; i < systems.size(); i++) {
         const sys = systems.get(i);
-        systemBySlot.set(sys.storeSlot, sys);
+        systemsBySlot.set(sys.storeSlot, sys);
       }
     }
-    while (worklist.size() > 0) {
-      const funcId = worklist.pop();
-      const fn = program2.functions.get(funcId);
-      const code = fn.code;
-      for (let i = 0; i < code.size(); i++) {
-        const ins = code.get(i);
-        if (ins.op === bytecode_1.Op.CALL || ins.op === bytecode_1.Op.MAKE_CLOSURE || ins.op === bytecode_1.Op.SPAWN_RULE) {
-          if (ins.a !== void 0) {
-            enqueue(ins.a);
-          }
-        }
-        if (ins.op === bytecode_1.Op.PUSH_CONST_VAL && ins.a !== void 0) {
-          const constVal = program2.constantPools.values.get(ins.a);
-          markFuncIdsInValue(constVal);
-        }
-        if ((ins.op === bytecode_1.Op.LOAD_SYSTEM_VAR || ins.op === bytecode_1.Op.STORE_SYSTEM_VAR) && ins.a !== void 0) {
-          const sys = systemBySlot.get(ins.a);
-          if (sys) {
-            if (sys.initFuncId !== void 0)
-              enqueue(sys.initFuncId);
-            if (sys.thinkFuncId !== void 0)
-              enqueue(sys.thinkFuncId);
-          }
-        }
-      }
-    }
-    return reachable;
+    return (0, reachable_functions_1.reachableFunctions)(program2, roots, systemsBySlot);
   }
   function markReachableConstants(program2, reachableFuncs, reachableVars, pinnedTypeIndices) {
     const values = new uniqueset_1.UniqueSet();
@@ -24398,7 +24569,7 @@ function requireCompiler() {
   hasRequiredCompiler = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.whenExprResultType = exports$1.ruleWhenResultType = exports$1.getRuleWhenResultType = exports$1.availableWhenResultType = exports$1.valueTypeOf = exports$1.takesEveryValue = exports$1.resolvesOverLeftOperand = exports$1.isUnknownType = exports$1.fitValueToTarget = exports$1.checkedTypeOf = exports$1.isChainShaper = exports$1.callSpanOf = exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.sideSurroundings = exports$1.ruleSideSurroundings = exports$1.providersSeenAt = exports$1.providersMet = exports$1.emptyProviderScope = exports$1.ancestorProviderScope = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTilesOpenEnd = exports$1.parseBrainTiles = exports$1.beginsOperand = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.mapExprs = exports$1.argumentEvaluationOrder = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
+    exports$1.whenExprResultType = exports$1.ruleWhenResultType = exports$1.getRuleWhenResultType = exports$1.availableWhenResultType = exports$1.valueTypeOf = exports$1.takesEveryValue = exports$1.resolvesOverLeftOperand = exports$1.isUnknownType = exports$1.fitValueToTarget = exports$1.checkedTypeOf = exports$1.isChainShaper = exports$1.callSpanOf = exports$1.acceptExprVisitor = exports$1.treeshakeProgram = exports$1.reachableFunctions = exports$1.actionFuncIds = exports$1.sideSurroundings = exports$1.ruleSideSurroundings = exports$1.providersSeenAt = exports$1.providersMet = exports$1.emptyProviderScope = exports$1.ancestorProviderScope = exports$1.whenResultConsumerEligible = exports$1.validateWhenResultConsumers = exports$1.validateTriggerMode = exports$1.validatePrecedingSiblingConsumers = exports$1.validateOutputProviders = exports$1.validateCapabilityRequirements = exports$1.parseBrainTilesOpenEnd = exports$1.parseBrainTiles = exports$1.beginsOperand = exports$1.linkBrainProgram = exports$1.runBrainLinkPipeline = exports$1.mapExprs = exports$1.argumentEvaluationOrder = exports$1.BytecodeEmitter = exports$1.TypeDiagCode = exports$1.summarizeBrainBuildDiagnostics = exports$1.ParseDiagCode = exports$1.LinkDiagCode = exports$1.isBrainBuildError = exports$1.diagnosticSeverity = exports$1.CompilationDiagCode = exports$1.BrainBuildError = exports$1.ConstantPool = exports$1.compileBrain = exports$1.BrainCompiler = void 0;
     exports$1.parseRule = parseRule;
     var brain_compiler_1 = /* @__PURE__ */ requireBrainCompiler();
     Object.defineProperty(exports$1, "BrainCompiler", { enumerable: true, get: function() {
@@ -24502,6 +24673,13 @@ function requireCompiler() {
     } });
     Object.defineProperty(exports$1, "sideSurroundings", { enumerable: true, get: function() {
       return provider_scope_1.sideSurroundings;
+    } });
+    var reachable_functions_1 = /* @__PURE__ */ requireReachableFunctions();
+    Object.defineProperty(exports$1, "actionFuncIds", { enumerable: true, get: function() {
+      return reachable_functions_1.actionFuncIds;
+    } });
+    Object.defineProperty(exports$1, "reachableFunctions", { enumerable: true, get: function() {
+      return reachable_functions_1.reachableFunctions;
     } });
     var tree_shaker_1 = /* @__PURE__ */ requireTreeShaker();
     Object.defineProperty(exports$1, "treeshakeProgram", { enumerable: true, get: function() {
@@ -28907,13 +29085,21 @@ function requireTileset() {
       NotInDocumentCatalog: "UNREGISTERED_TILE_NOT_IN_DOCUMENT_CATALOG"
     };
     function createMissingTileFallback(tileId) {
-      logger_1.logger.warn(`BrainTileSet.deserializeJson: tileId '${tileId}' not found -- inserting missing-tile placeholder`);
+      logger_1.logger.warn(`BrainTileSet: tileId '${tileId}' not found -- inserting missing-tile placeholder`);
       const parsed = (0, interfaces_1.parseTileId)(tileId);
       const kind = parsed ? parsed.area : "undefined";
       const id3 = parsed ? parsed.id : tileId;
       const dotIdx = string_1.StringUtils.lastIndexOf(id3, ".");
       const label = dotIdx >= 0 ? string_1.StringUtils.substring(id3, dotIdx + 1) : id3;
       return new missing_1.BrainTileMissingDef(tileId, kind, label);
+    }
+    function findTileDef(catalogs, tileId) {
+      for (let i = 0; i < catalogs.size(); i++) {
+        const tileDef = catalogs.get(i).get(tileId);
+        if (tileDef)
+          return tileDef;
+      }
+      return void 0;
     }
     class BrainTileSet {
       // dirty = needs recompilation
@@ -29073,17 +29259,27 @@ ${(0, expr_printer_1.printExpr)(this.typecheckResult_.parseResult.exprs)}`);
       deserializeJson(json, catalogs) {
         for (let i = 0; i < json.size(); i++) {
           const tileId = json.get(i);
-          let tileDef;
-          for (let j = 0; j < catalogs.size(); j++) {
-            tileDef = catalogs.get(j).get(tileId);
-            if (tileDef)
-              break;
-          }
-          if (!tileDef) {
-            tileDef = createMissingTileFallback(tileId);
-          }
-          this.tiles_.push(tileDef);
+          this.tiles_.push(findTileDef(catalogs, tileId) ?? createMissingTileFallback(tileId));
         }
+      }
+      /**
+       * Have each tile be the one {@link deserializeJson} makes of its id with
+       * `catalogs`. Marks this side dirty where that changes a tile. Returns whether
+       * it did.
+       */
+      resolveTiles_(catalogs) {
+        let changed2 = false;
+        for (let i = 0; i < this.tiles_.size(); i++) {
+          const tileDef = this.tiles_.get(i);
+          const found = findTileDef(catalogs, tileDef.tileId);
+          if (found === tileDef || found === void 0 && tileDef.kind === "missing")
+            continue;
+          this.tiles_.set(i, found ?? createMissingTileFallback(tileDef.tileId));
+          changed2 = true;
+        }
+        if (changed2)
+          this.markDirty();
+        return changed2;
       }
     }
     exports$1.BrainTileSet = BrainTileSet;
@@ -29638,6 +29834,17 @@ function requireRuledef() {
         }
         return false;
       }
+      /** Resolve the tiles of this rule and of every rule nested under it, as `BrainDef.resolvePlacedTiles` states. */
+      resolveTiles_(catalogs) {
+        let changed2 = this.when_.resolveTiles_(catalogs);
+        if (this.do_.resolveTiles_(catalogs))
+          changed2 = true;
+        this.children_.forEach((child) => {
+          if (child.resolveTiles_(catalogs))
+            changed2 = true;
+        });
+        return changed2;
+      }
       isEmpty(inclChildren = false) {
         if (inclChildren) {
           for (let i = 0; i < this.children_.size(); i++) {
@@ -29780,7 +29987,7 @@ function requirePagedef() {
        *   one.
        */
       constructor(rng2, pageId) {
-        __publicField(this, "name_", "Unnamed Page");
+        __publicField(this, "name_", "Page 1");
         __publicField(this, "rng_");
         __publicField(this, "pageId_");
         __publicField(this, "brain_");
@@ -29799,9 +30006,9 @@ function requirePagedef() {
       events() {
         return this.emitter_.consumer();
       }
+      /** Rename the page, cutting `newName` to {@link kMaxPageNameLength}. An empty name leaves the page's name as it is. */
       setName(newName) {
-        newName = newName || "Unnamed Page";
-        if (newName === this.name_) {
+        if (!newName || newName === this.name_) {
           return;
         }
         if (string_1.StringUtils.length(newName) > exports$1.kMaxPageNameLength) {
@@ -29895,6 +30102,15 @@ function requirePagedef() {
           }
         }
         return false;
+      }
+      /** Resolve the tiles of every rule of the page, as `BrainDef.resolvePlacedTiles` states. */
+      resolveTiles_(catalogs) {
+        let changed2 = false;
+        this.children_.forEach((rule2) => {
+          if (rule2.resolveTiles_(catalogs))
+            changed2 = true;
+        });
+        return changed2;
       }
       typecheck() {
         this.children_.forEach((child) => {
@@ -30010,9 +30226,6 @@ function requireBraindef() {
         this.services_ = services2;
         this.id_ = id3 ?? (0, document_id_1.mintDocumentId)(services2.app.rng);
       }
-      setExtraCatalogs(catalogs) {
-        this.extraCatalogs_ = catalogs;
-      }
       deserializationCatalogs() {
         return buildDeserializationCatalogs(this.catalog_, this.servicesTiles(), this.extraCatalogs_);
       }
@@ -30074,8 +30287,24 @@ function requireBraindef() {
       compile() {
         return new brain_1.Brain(this, this.services_);
       }
+      /**
+       * Name for a new page going in at `index`: "Page N", N counting from one,
+       * raised until no page of the brain has the name in any letter case.
+       */
+      newPageName_(index) {
+        const taken = new dict_1.Dict();
+        this.pages_.forEach((page2) => {
+          taken.set(string_1.StringUtils.toLowerCase(page2.name()), true);
+        });
+        let pageNumber = index + 1;
+        while (taken.has(`page ${pageNumber}`)) {
+          pageNumber++;
+        }
+        return `Page ${pageNumber}`;
+      }
       appendNewPage() {
         const page2 = new pagedef_1.BrainPageDef(this.services_.app.rng);
+        page2.setName(this.newPageName_(this.pages_.size()));
         const addPageResult = this.addPage(page2);
         if (!addPageResult.success) {
           return (0, op_result_1.opFailure)(exports$1.BrainDefWarningCode.MaxPagesExceeded);
@@ -30125,6 +30354,7 @@ function requireBraindef() {
       }
       insertNewPageAtIndex(index) {
         const page2 = new pagedef_1.BrainPageDef(this.services_.app.rng);
+        page2.setName(this.newPageName_(index));
         page2.appendNewRule();
         return this.insertPageAtIndex(index, page2);
       }
@@ -30136,6 +30366,16 @@ function requireBraindef() {
           }
         }
         return false;
+      }
+      resolvePlacedTiles(extraCatalogs) {
+        this.extraCatalogs_ = extraCatalogs;
+        const catalogs = this.deserializationCatalogs();
+        let changed2 = false;
+        this.pages_.forEach((page2) => {
+          if (page2.resolveTiles_(catalogs))
+            changed2 = true;
+        });
+        return changed2;
       }
       purgeUnusedTiles() {
         const allTiles = this.catalog_.getAll();
@@ -32530,6 +32770,19 @@ function requireServicesFactory() {
   }
   return servicesFactory;
 }
+var userActionUse = {};
+var hasRequiredUserActionUse;
+function requireUserActionUse() {
+  if (hasRequiredUserActionUse) return userActionUse;
+  hasRequiredUserActionUse = 1;
+  Object.defineProperty(userActionUse, "__esModule", { value: true });
+  userActionUse.brainUsesAction = brainUsesAction;
+  const runtime_1 = /* @__PURE__ */ requireRuntime();
+  function brainUsesAction(brain2, actionKey) {
+    return brain2.containsTileId((0, runtime_1.mkSensorTileId)(actionKey)) || brain2.containsTileId((0, runtime_1.mkActuatorTileId)(actionKey)) || brain2.containsTileId((0, runtime_1.mkShaperTileId)(actionKey));
+  }
+  return userActionUse;
+}
 var hasRequiredBrain;
 function requireBrain() {
   if (hasRequiredBrain) return brain$1;
@@ -32602,7 +32855,9 @@ function requireBrain() {
       return services_1.BrainServices;
     } });
     __exportStar(/* @__PURE__ */ requireServicesFactory(), exports$1);
+    __exportStar(/* @__PURE__ */ requireTileCapabilities(), exports$1);
     exports$1.tiles = __importStar(/* @__PURE__ */ requireTiles());
+    __exportStar(/* @__PURE__ */ requireUserActionUse(), exports$1);
     const runtime_1 = /* @__PURE__ */ requireRuntime();
     const tiles_1 = /* @__PURE__ */ requireTiles();
     function installCoreBrainComponents(services2) {
@@ -32658,6 +32913,7 @@ function requireWendoo() {
   const sensors_1 = /* @__PURE__ */ requireSensors();
   const shapers_1 = /* @__PURE__ */ requireShapers();
   const variables_1 = /* @__PURE__ */ requireVariables();
+  const user_action_use_1 = /* @__PURE__ */ requireUserActionUse();
   const dict_1 = /* @__PURE__ */ requireDict();
   const error_1 = /* @__PURE__ */ requireError();
   const list_1 = /* @__PURE__ */ requireList();
@@ -32774,7 +33030,7 @@ function requireWendoo() {
     if (services2.runtime.functions.get(definition.name)) {
       return;
     }
-    services2.runtime.functions.register(definition.id, definition.name, definition.isAsync, definition.fn, definition.callDef);
+    services2.runtime.functions.register(definition.id, definition.name, definition.isAsync, definition.fn, definition.callDef, definition.capabilities);
   }
   function registerHostActionDefinition(services2, definition) {
     ensureFunctionRegistered(services2, definition.function);
@@ -33461,13 +33717,15 @@ function requireWendoo() {
         this.status = "invalidated";
       }
     }
+    /**
+     * Whether one of `changedActionKeys` is in the program this brain runs, or a
+     * rule of its definition places its tile, which can be one that was missing.
+     */
     usesChangedBundleActions(changedActionKeys) {
-      if (changedActionKeys.isEmpty() || this.linkedActionRevisions.isEmpty()) {
-        return false;
-      }
-      const actionKeys = this.linkedActionRevisions.keys();
+      const actionKeys = changedActionKeys.keys();
       for (let i = 0; i < actionKeys.size(); i++) {
-        if (changedActionKeys.has(actionKeys.get(i))) {
+        const key = actionKeys.get(i);
+        if (this.linkedActionRevisions.has(key) || (0, user_action_use_1.brainUsesAction)(this.definition, key)) {
           return true;
         }
       }
@@ -33642,9 +33900,9 @@ function requireApp() {
   hasRequiredApp = 1;
   (function(exports$1) {
     Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.mkVariableFactoryTileId = exports$1.mkShaperTileId = exports$1.mkSensorTileId = exports$1.mkParameterTileId = exports$1.mkPageTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkOperatorTileId = exports$1.mkModifierTileId = exports$1.mkLiteralTileId = exports$1.mkLiteralFactoryTileId = exports$1.mkControlFlowTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.mkAccessorTileId = exports$1.getCatalogFallbackLabel = exports$1.createVariableFactoryTileDef = exports$1.createAccessorTileDef = exports$1.buildDescriptorOutputTiles = exports$1.BrainTileVariableDef = exports$1.BrainTileShaperDef = exports$1.BrainTileSensorDef = exports$1.BrainTileParameterDef = exports$1.BrainTileOutputDef = exports$1.BrainTileModifierDef = exports$1.BrainTileLiteralDef = exports$1.BrainTileActuatorDef = exports$1.BrainTileAccessorDef = exports$1.timingDurationMs = exports$1.timingDurationArg = exports$1.repeated = exports$1.param = exports$1.optional = exports$1.mod = exports$1.mkShaperCallDef = exports$1.mkCallDef = exports$1.conditional = exports$1.choice = exports$1.bag = exports$1.renameBrainNamespaces = exports$1.encodePersistedBrainJson = exports$1.deserializePersistedBrainJson = exports$1.decodePersistedBrainJson = exports$1.brainJsonFromPlain = exports$1.BrainDef = exports$1.createWendooEnvironment = exports$1.createHostShaper = exports$1.createHostSensor = exports$1.createHostActuator = exports$1.coreModule = void 0;
-    exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.getPresenceSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = exports$1.CoreTypeIds = exports$1.CoreOpId = exports$1.CoreVariableFactoryId = exports$1.CoreParameterId = exports$1.CoreLiteralFactoryId = exports$1.CoreControlFlowId = void 0;
-    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = exports$1.TRUE_VALUE = exports$1.NIL_VALUE = exports$1.mkStringValue = exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = void 0;
+    exports$1.mkParameterTileId = exports$1.mkPageTileId = exports$1.mkOutputVarKey = exports$1.mkOutputTileId = exports$1.mkOperatorTileId = exports$1.mkModifierTileId = exports$1.mkLiteralTileId = exports$1.mkLiteralFactoryTileId = exports$1.mkControlFlowTileId = exports$1.mkActuatorTileId = exports$1.mkActionTileId = exports$1.mkAccessorTileId = exports$1.getCatalogFallbackLabel = exports$1.createVariableFactoryTileDef = exports$1.createAccessorTileDef = exports$1.buildDescriptorOutputTiles = exports$1.BrainTileVariableDef = exports$1.BrainTileShaperDef = exports$1.BrainTileSensorDef = exports$1.BrainTileParameterDef = exports$1.BrainTileOutputDef = exports$1.BrainTileModifierDef = exports$1.BrainTileLiteralDef = exports$1.BrainTileActuatorDef = exports$1.BrainTileAccessorDef = exports$1.timingDurationMs = exports$1.timingDurationArg = exports$1.repeated = exports$1.param = exports$1.optional = exports$1.mod = exports$1.mkShaperCallDef = exports$1.mkCallDef = exports$1.conditional = exports$1.choice = exports$1.bag = exports$1.brainUsesAction = exports$1.pageHasCapability = exports$1.brainHasCapability = exports$1.renameBrainNamespaces = exports$1.encodePersistedBrainJson = exports$1.deserializePersistedBrainJson = exports$1.decodePersistedBrainJson = exports$1.brainJsonFromPlain = exports$1.BrainDef = exports$1.createWendooEnvironment = exports$1.createHostShaper = exports$1.createHostSensor = exports$1.createHostActuator = exports$1.coreModule = void 0;
+    exports$1.isUnknownValue = exports$1.isStructValue = exports$1.isStringValue = exports$1.isNumberValue = exports$1.isNilValue = exports$1.isMapValue = exports$1.isListValue = exports$1.isHandleValue = exports$1.isFunctionValue = exports$1.isEnumValue = exports$1.isBooleanValue = exports$1.getClosedStructFieldByName = exports$1.FALSE_VALUE = exports$1.extractStringValue = exports$1.extractNumberValue = exports$1.extractListValue = exports$1.setSensorOutput = exports$1.setRuleVariable = exports$1.setCallSiteState = exports$1.isCurrentRuleNew = exports$1.getWhenResult = exports$1.getRuleVariable = exports$1.getCallSiteState = exports$1.clearCallSiteState = exports$1.formatF32 = exports$1.getSlotId = exports$1.getPresenceSlotId = exports$1.TilePlacement = exports$1.CoreCapabilityBits = exports$1.APP_CAPABILITY_BIT_OFFSET = exports$1.Rng = exports$1.createEntropySeededRng = exports$1.MathOps = exports$1.NativeType = exports$1.mkTypeId = exports$1.ContextTypeNames = exports$1.ContextTypeIds = exports$1.TARGET_FUNC_ID_BASE = exports$1.TARGET_ACTION_ID_BASE = exports$1.CoreHostActions = exports$1.CoreFuncId = exports$1.CoreTypeIds = exports$1.CoreOpId = exports$1.CoreVariableFactoryId = exports$1.CoreParameterId = exports$1.CoreLiteralFactoryId = exports$1.CoreControlFlowId = exports$1.mkVariableFactoryTileId = exports$1.mkShaperTileId = exports$1.mkSensorTileId = void 0;
+    exports$1.BitSet = exports$1.Vector2 = exports$1.TypeUtils = exports$1.logger = exports$1.LogLevel = exports$1.List = exports$1.Dict = exports$1.VOID_VALUE = exports$1.TRUE_VALUE = exports$1.NIL_VALUE = exports$1.mkStringValue = exports$1.mkNumberValue = exports$1.mkNativeStructValue = exports$1.mkListValue = exports$1.mkFunctionValue = exports$1.mkClosedStructValueByName = exports$1.mkClosedStructValue = exports$1.mkBooleanValue = exports$1.isVoidValue = void 0;
     var wendoo_1 = /* @__PURE__ */ requireWendoo();
     Object.defineProperty(exports$1, "coreModule", { enumerable: true, get: function() {
       return wendoo_1.coreModule;
@@ -33679,6 +33937,17 @@ function requireApp() {
     } });
     Object.defineProperty(exports$1, "renameBrainNamespaces", { enumerable: true, get: function() {
       return model_1.renameBrainNamespaces;
+    } });
+    var tile_capabilities_1 = /* @__PURE__ */ requireTileCapabilities();
+    Object.defineProperty(exports$1, "brainHasCapability", { enumerable: true, get: function() {
+      return tile_capabilities_1.brainHasCapability;
+    } });
+    Object.defineProperty(exports$1, "pageHasCapability", { enumerable: true, get: function() {
+      return tile_capabilities_1.pageHasCapability;
+    } });
+    var user_action_use_1 = /* @__PURE__ */ requireUserActionUse();
+    Object.defineProperty(exports$1, "brainUsesAction", { enumerable: true, get: function() {
+      return user_action_use_1.brainUsesAction;
     } });
     var runtime_1 = /* @__PURE__ */ requireRuntime();
     Object.defineProperty(exports$1, "bag", { enumerable: true, get: function() {
@@ -33891,6 +34160,9 @@ function requireApp() {
     } });
     Object.defineProperty(exports$1, "getWhenResult", { enumerable: true, get: function() {
       return context_1.getWhenResult;
+    } });
+    Object.defineProperty(exports$1, "isCurrentRuleNew", { enumerable: true, get: function() {
+      return context_1.isCurrentRuleNew;
     } });
     Object.defineProperty(exports$1, "setCallSiteState", { enumerable: true, get: function() {
       return context_1.setCallSiteState;
@@ -49422,28 +49694,6 @@ function isSame(a, b) {
   return keys.length === otherKeys.length && keys.every((key, at) => key === otherKeys[at] && isSame(Reflect.get(a, key), Reflect.get(b, key)));
 }
 const CHAT_BUBBLE_RISE = 20;
-function tileSetHasCapability(tileSet, bit) {
-  const tiles2 = tileSet.tiles();
-  for (let i = 0; i < tiles2.size(); i++) {
-    if (tiles2.get(i).capabilities().get(bit) !== 0) return true;
-  }
-  return false;
-}
-function ruleHasCapability(rule2, bit) {
-  if (tileSetHasCapability(rule2.when(), bit) || tileSetHasCapability(rule2.do(), bit)) return true;
-  const children = rule2.children();
-  for (let i = 0; i < children.size(); i++) {
-    if (ruleHasCapability(children.get(i), bit)) return true;
-  }
-  return false;
-}
-function pageHasCapability(page2, bit) {
-  const rules = page2.children();
-  for (let i = 0; i < rules.size(); i++) {
-    if (ruleHasCapability(rules.get(i), bit)) return true;
-  }
-  return false;
-}
 class AnimalComp {
   constructor(actor) {
     /** The course the last think set, followed on every tick until the next one sets another. */
@@ -49572,7 +49822,7 @@ class Actor {
     __publicField(this, "debugTargetPositions", /* @__PURE__ */ new Map());
     __publicField(this, "pageActivated", ({ pageIndex }) => {
       const page2 = this.brainDef.pages().at(pageIndex);
-      this.hasVision = page2 !== void 0 && pageHasCapability(page2, TileCapabilityBits.Vision);
+      this.hasVision = page2 !== void 0 && appExports.pageHasCapability(page2, TileCapabilityBits.Vision);
       if (this.isThinking) this.look();
     });
     __publicField(this, "pageDeactivated", (_) => {
@@ -50423,6 +50673,17 @@ const _Engine = class _Engine {
     }
   }
   /**
+   * Have the brain def of every archetype, and those the live actors run, hold
+   * the tiles registered now. Call it when the environment's tiles change; an
+   * actor whose program that concerns takes it up as its brain is rebuilt.
+   */
+  resolveTiles() {
+    const defs = new Set(Object.values(this.brains ?? {}));
+    for (const actor of this.world.entities) defs.add(actor.brainDef);
+    const catalogs = appExports.List.from(this.env.tileCatalogs());
+    for (const def of defs) def.resolvePlacedTiles(catalogs);
+  }
+  /**
    * Reload the archetype's brain from the active project, as
    * {@link loadBrains} loads it, and push it onto every live actor of that
    * archetype. Does nothing until {@link loadBrains} has resolved.
@@ -51091,7 +51352,7 @@ async function createRehearsalWorld(options) {
     shutdown: () => engine.shutdown()
   };
 }
-var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "d687a1d4d8c24c45939e8d5bc48bc176b94c2f1bee4e58f224d0a4ff94d043b5" };
+var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "88b0f910215c5f0e34325b818a0727f575f832bfc5fb0dec34a1fbcae21a96bb" };
 const buildStamp = typeof define_BUILD_STAMP_default === "object" ? define_BUILD_STAMP_default : void 0;
 async function stage(shippedBrains, staging) {
   const role = staging.subject;

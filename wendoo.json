@@ -1,6 +1,6 @@
 {
   "name": "Wendoo Ecosystem Simulator",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "identity": "wendoo-lang/trg-ecosim",
   "description": "Program the brains of carnivores, herbivores, and plants in a live 2D ecosystem.",
   "targets": {
@@ -11,7 +11,7 @@
   "hostApp": {
     "path": "app",
     "files": [
-      "app/assets/anthropic-transport-dByNZsxC.js",
+      "app/assets/anthropic-transport-BkM0uhdG.js",
       "app/assets/brain/icons/above.svg",
       "app/assets/brain/icons/actor-mask.svg",
       "app/assets/brain/icons/actor-type.svg",
@@ -151,19 +151,19 @@
       "app/assets/fonts/roboto-mono/roboto-mono-latin.woff2",
       "app/assets/fonts/roboto-mono/roboto-mono-vietnamese.woff2",
       "app/assets/freeze-tag-BQb614e-.webp",
-      "app/assets/index-B5oi5Ym7.js",
-      "app/assets/index-Cb3UCNyT.js",
-      "app/assets/index-DBe7vqY0.js",
-      "app/assets/index-DsPUXBhX.js",
-      "app/assets/main-CyxB-gs6.js",
-      "app/assets/main-jJjgqCTK.css",
+      "app/assets/index-Br9VHYca.js",
+      "app/assets/index-CJZ8Esu4.js",
+      "app/assets/index-Cq6SCFHe.js",
+      "app/assets/index-CwpdPVme.js",
+      "app/assets/main-MIOTOzAl.css",
+      "app/assets/main-sbVEWxo2.js",
       "app/assets/meadow-C58XPWB6.webp",
-      "app/assets/node.browser-BortMl0f.js",
-      "app/assets/node.browser-CbW8TUYM.js",
+      "app/assets/node.browser-CfAEKF5V.js",
       "app/assets/node.browser-DBIpwvs0.js",
+      "app/assets/node.browser-Dqkjrhaa.js",
       "app/assets/phaser-BG365Q_w.js",
       "app/assets/pinball-ioloZZD8.webp",
-      "app/assets/retry-after-CJFQG4ie.js",
+      "app/assets/retry-after-17KZwdpD.js",
       "app/assets/sign-in-NZKkXzgo.js",
       "app/assets/tool-input-BTZMLfDX.js",
       "app/favicon.png",
@@ -182,5 +182,5 @@
   "declaredSurface": {
     "path": "declared-surface.json"
   },
-  "buildVersion": "0.1.17"
+  "buildVersion": "0.1.18"
 }
