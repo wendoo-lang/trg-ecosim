@@ -51352,7 +51352,7 @@ async function createRehearsalWorld(options) {
     shutdown: () => engine.shutdown()
   };
 }
-var define_BUILD_STAMP_default = { coreVersion: "0.2.20", coreDistHash: "88b0f910215c5f0e34325b818a0727f575f832bfc5fb0dec34a1fbcae21a96bb" };
+var define_BUILD_STAMP_default = { coreVersion: "0.3.0", coreDistHash: "cbfbae8cd68a8abd6ffb584685c8ec96af3bc44d711c5236497a3512639961ef" };
 const buildStamp = typeof define_BUILD_STAMP_default === "object" ? define_BUILD_STAMP_default : void 0;
 async function stage(shippedBrains, staging) {
   const role = staging.subject;
